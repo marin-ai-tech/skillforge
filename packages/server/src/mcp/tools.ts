@@ -11,6 +11,7 @@ import {
 } from "../repo.ts";
 import type { McpToolResult } from "./types.ts";
 import {
+  MAX_OCCURRENCE_ID,
   MAX_REPORT_ID,
   MAX_USES_PER_REPORT,
   USAGE_BASES,
@@ -151,6 +152,13 @@ export const TOOL_DEFS: ToolDef[] = [
           enum: [...USAGE_BASES],
           description:
             "What the report rests on: loaded (really applied) or assigned (only assigned to a role; shown separately, not counted in Transfer Rate). Omit if unknown.",
+        },
+        occurrence_id: {
+          type: "string",
+          minLength: 1,
+          maxLength: MAX_OCCURRENCE_ID,
+          description:
+            "The event that sent this report: a repeated report_id from another event is counted as a repeat, not as a new report",
         },
       },
       // No additionalProperties: false — event receivers add their own fields.
@@ -398,12 +406,13 @@ function recordUsageTool(
     helped: a.helped,
     report_id: a.report_id,
     basis: a.basis,
+    occurrence_id: a.occurrence_id,
   });
   if (!report) {
     return {
       kind: "result",
       result: errResult(
-        `uses and helped must be integers with 0 <= helped <= uses <= ${MAX_USES_PER_REPORT}; report_id at most ${MAX_REPORT_ID} characters; basis is loaded or assigned`,
+        `uses and helped must be integers with 0 <= helped <= uses <= ${MAX_USES_PER_REPORT}; report_id and occurrence_id at most ${MAX_REPORT_ID} characters; basis is loaded or assigned`,
       ),
     };
   }

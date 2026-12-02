@@ -1,16 +1,19 @@
 import fs from "node:fs";
 import type { ParseResult, SessionAdapter, SessionFact } from "./adapter.ts";
+import { isStageText, stagePreloads } from "./sdlc-stage.ts";
 import { VERIFY_RE, findSessionFiles, sessionKey } from "./walk.ts";
 
 /**
  * opencode-sessions: one OpenCode session export (`opencode export <id>`) per `*.json` file —
  * `{ info: { id }, messages: [{ info: { time }, parts: [...] }] }`, shape of OpenCode 1.18.34. A skill use is a
  * completed `skill` tool part; a check is a `bash` part whose command matches VERIFY_RE, passed when its exit code is 0.
+ * sdlc-stage-preload: a `user` text part that is an sdlc stage command preloads the skills it printed.
  * Only the skill name, the hashed session id, the time and the verdict leave this module.
  */
 
 type Part = {
   type?: unknown;
+  text?: unknown;
   tool?: unknown;
   state?: {
     status?: unknown;
@@ -19,7 +22,15 @@ type Part = {
     time?: { start?: unknown };
   };
 };
-type Message = { info?: { time?: { created?: unknown }; modelID?: unknown }; parts?: unknown };
+type Message = {
+  info?: {
+    role?: unknown;
+    time?: { created?: unknown };
+    modelID?: unknown;
+    model?: { modelID?: unknown };
+  };
+  parts?: unknown;
+};
 /** session-fact-model: `model` is `info.modelID` of the message with the call (the provider is not sent). */
 type Window = {
   skill: string;
@@ -73,47 +84,93 @@ function partsOf(msg: Message): Part[] {
   return Array.isArray(msg.parts) ? (msg.parts as Part[]) : [];
 }
 
+type Session = {
+  key: string;
+  facts: SessionFact[];
+  open: Window | null;
+  /** sdlc-stage-preload: one per skill; a call of the same skill in the session wins. */
+  preloads: Map<string, Window>;
+  called: Set<string>;
+  uses: number;
+};
+
+function factOf(key: string, w: Window, basis?: "preloaded"): SessionFact {
+  return {
+    skill: w.skill,
+    session_key: key,
+    used_at: w.used_at,
+    verification: w.verdict,
+    ...(basis ? { basis } : {}),
+    ...(w.model ? { model: w.model } : {}),
+  };
+}
+
+/** The stage skills of a `user` text part that is an sdlc stage command. */
+function notePreloads(s: Session, part: Part, msg: Message): void {
+  if (msg.info?.role !== "user" || part.type !== "text" || typeof part.text !== "string") return;
+  if (!isStageText(part.text)) return;
+  const used_at = isoTime(msg.info.time?.created);
+  if (!used_at) return;
+  const id = msg.info.model?.modelID;
+  const model = typeof id === "string" && id !== "" ? id : null;
+  for (const skill of stagePreloads(part.text)) {
+    if (s.preloads.has(skill)) continue;
+    s.preloads.set(skill, { skill, used_at, verdict: "none", model });
+    s.uses++;
+  }
+}
+
+function notePart(s: Session, part: Part, msg: Message): void {
+  const use = skillUse(part, msg);
+  if (use) {
+    if (s.open) s.facts.push(factOf(s.key, s.open));
+    s.open = { ...use, verdict: "none" };
+    s.called.add(use.skill);
+    s.uses++;
+    return;
+  }
+  const passed = checkResult(part);
+  if (passed === null) return notePreloads(s, part, msg);
+  const verdict = passed ? "pass" : "fail";
+  if (s.open) s.open.verdict = verdict;
+  for (const w of s.preloads.values()) w.verdict = verdict;
+}
+
 function sessionFacts(
   sessionId: string,
   messages: Message[],
 ): { facts: SessionFact[]; uses: number } {
-  const facts: SessionFact[] = [];
-  let open: Window | null = null;
-  const flush = () => {
-    if (open) {
-      facts.push({
-        skill: open.skill,
-        session_key: sessionKey(sessionId),
-        used_at: open.used_at,
-        verification: open.verdict,
-        ...(open.model ? { model: open.model } : {}),
-      });
-    }
+  const s: Session = {
+    key: sessionKey(sessionId),
+    facts: [],
+    open: null,
+    preloads: new Map(),
+    called: new Set(),
+    uses: 0,
   };
   for (const msg of messages) {
-    for (const part of partsOf(msg)) {
-      const use = skillUse(part, msg);
-      if (use) {
-        flush();
-        open = { ...use, verdict: "none" };
-        continue;
-      }
-      const passed = checkResult(part);
-      if (open && passed !== null) open.verdict = passed ? "pass" : "fail";
-    }
+    for (const part of partsOf(msg)) notePart(s, part, msg);
   }
-  flush();
-  return { facts, uses: facts.length };
+  if (s.open) s.facts.push(factOf(s.key, s.open));
+  for (const w of s.preloads.values()) {
+    if (!s.called.has(w.skill)) s.facts.push(factOf(s.key, w, "preloaded"));
+  }
+  return { facts: s.facts, uses: s.uses };
 }
 
-function readExport(file: string): { id: string; messages: Message[] } | null {
+function readExport(
+  file: string,
+): { id: string; directory: string | null; messages: Message[] } | null {
   try {
     const data = JSON.parse(decodeExport(fs.readFileSync(file))) as {
-      info?: { id?: unknown };
+      info?: { id?: unknown; directory?: unknown };
       messages?: unknown;
     };
     if (typeof data?.info?.id !== "string" || !Array.isArray(data.messages)) return null;
-    return { id: data.info.id, messages: data.messages as Message[] };
+    // session-fact-installed-version: the project folder stays on the machine (see SessionFact.project).
+    const dir = data.info.directory;
+    const directory = typeof dir === "string" && dir !== "" ? dir : null;
+    return { id: data.info.id, directory, messages: data.messages as Message[] };
   } catch {
     return null;
   }
@@ -128,6 +185,7 @@ export const opencodeAdapter: SessionAdapter = {
     const session = readExport(file);
     if (!session) return { facts: [], sessions: 0, invocations: 0, skipped_lines: 1 };
     const { facts, uses } = sessionFacts(session.id, session.messages);
+    if (session.directory) for (const f of facts) f.project = session.directory;
     return { facts, sessions: 1, invocations: uses, skipped_lines: 0 };
   },
 };

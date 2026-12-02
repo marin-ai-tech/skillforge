@@ -28,6 +28,7 @@ export const news = {
     settings: "New settings profile {name}",
     "mcp-server": "New MCP server {name}",
     rule: "New rule {name}",
+    "a2a-agent": "New A2A agent {name}",
   } as Record<string, string>,
   newArtifactOther: (type: string) => `New ${type} {name}`,
   newVersion: (version: string) => `{name} ${version} — stable version`,

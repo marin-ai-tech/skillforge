@@ -20,6 +20,7 @@ import { parsePlugin } from "./plugin.ts";
 import { parseSettings } from "./settings.ts";
 import { parseMcpServer } from "./mcp-server.ts";
 import { parseRule } from "./rule.ts";
+import { parseA2aAgent } from "./a2a-agent.ts";
 import type { TypeParseOk } from "./skill.ts";
 
 export type ArtifactTypeDef = {
@@ -53,6 +54,12 @@ export const ARTIFACT_TYPES: readonly ArtifactTypeDef[] = [
     mainFile: (n) => `mcp/${n}/MCP.md`,
   },
   { id: "rule", label: "Rule", plural: "Rules", mainFile: (n) => `rules/${n}.md` },
+  {
+    id: "a2a-agent",
+    label: "A2A agent",
+    plural: "A2A agents",
+    mainFile: (n) => `a2a/${n}/A2A.md`,
+  },
 ] as const;
 
 const ARTIFACT_TYPE_IDS = new Set<string>(ARTIFACT_TYPES.map((t) => t.id));
@@ -96,6 +103,8 @@ function parseByType(
       return parseMcpServer(files, rootDir, input);
     case "rule":
       return parseRule(files, input);
+    case "a2a-agent":
+      return parseA2aAgent(files, rootDir, input);
   }
 }
 
@@ -204,6 +213,9 @@ export function detectArtifactType(files: ArtifactFileInput[]): ArtifactType | n
   }
   if (stripped.some((p) => p === "MCP.md" || /(^|\/)MCP\.md$/i.test(p))) {
     return "mcp-server";
+  }
+  if (stripped.some((p) => p === "A2A.md" || /(^|\/)A2A\.md$/i.test(p))) {
+    return "a2a-agent";
   }
   const md = files.filter((_, i) => stripped[i]!.toLowerCase().endsWith(".md"));
   // rule-artifacts: one markdown file in a rules/ directory is a rule.

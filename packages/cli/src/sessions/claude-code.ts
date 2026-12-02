@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import readline from "node:readline";
 import type { ParseResult, SessionAdapter, SessionFact } from "./adapter.ts";
+import { isStageText, stagePreloads } from "./sdlc-stage.ts";
 import { VERIFY_RE, findSessionFiles, sessionKey } from "./walk.ts";
 
 export const MAX_LINE_BYTES = 1 * 1024 * 1024;
@@ -70,6 +71,9 @@ type PreloadedSkill = {
   skill: string;
   used_at: string;
   lastVerify: { success: boolean } | null;
+  /** sdlc-stage-preload: a stage preload takes the model of the run's next answer; a subagent preload has none. */
+  model: string | null;
+  wantsModel: boolean;
 };
 
 type LineState = {
@@ -83,6 +87,8 @@ type LineState = {
   windows: Map<string, SkillWindow | null>;
   pendingBash: Map<string, Map<string, BashPending>>;
   sessionIds: Set<string>;
+  /** session-fact-installed-version: the first `cwd` of each session; stays on the machine. */
+  cwds: Map<string, string>;
   invocations: number;
   skipped_lines: number;
 };
@@ -95,23 +101,64 @@ function callModel(rec: Record<string, unknown>): string | null {
   return typeof model === "string" && model !== "" && model !== "<synthetic>" ? model : null;
 }
 
-/** The skill name when this line is a `skills:` preload in a subagent log, else null. */
-function preloadedSkillName(rec: Record<string, unknown>): string | null {
-  if (rec.isSidechain !== true || rec.isMeta !== true || rec.type !== "user") return null;
+/** The first text of a `user` line with `isMeta: true` (a message the client wrote), else null. */
+function metaUserText(rec: Record<string, unknown>): string | null {
+  if (rec.isMeta !== true || rec.type !== "user") return null;
   const msg = rec.message as { role?: unknown; content?: unknown } | null | undefined;
   if (!msg || msg.role !== "user") return null;
   const first: unknown = Array.isArray(msg.content) ? msg.content[0] : msg.content;
   const text =
     typeof first === "string" ? first : ((first as { text?: unknown } | null)?.text ?? "");
-  const m = typeof text === "string" ? PRELOAD_RE.exec(text) : null;
+  return typeof text === "string" ? text : null;
+}
+
+/** The skill name when this line is a `skills:` preload in a subagent log, else null. */
+function preloadedSkillName(rec: Record<string, unknown>, text: string | null): string | null {
+  if (rec.isSidechain !== true || text === null) return null;
+  const m = PRELOAD_RE.exec(text);
   return m ? m[1]! : null;
 }
 
-function notePreload(state: LineState, sid: string, skill: string, ts: string | null): void {
+function notePreload(
+  state: LineState,
+  sid: string,
+  skill: string,
+  ts: string | null,
+  wantsModel = false,
+): void {
   const key = runKey(sid, state.agentId, skill);
   if (!ts || state.preloaded.has(key)) return;
-  state.preloaded.set(key, { sid, agentId: state.agentId, skill, used_at: ts, lastVerify: null });
+  state.preloaded.set(key, {
+    sid,
+    agentId: state.agentId,
+    skill,
+    used_at: ts,
+    lastVerify: null,
+    model: null,
+    wantsModel,
+  });
   state.invocations++;
+}
+
+/** sdlc-stage-preload: the skills an sdlc stage command printed into this client-written line. */
+function noteStagePreloads(
+  state: LineState,
+  sid: string,
+  text: string | null,
+  ts: string | null,
+): void {
+  if (text === null || !isStageText(text)) return;
+  for (const skill of stagePreloads(text)) notePreload(state, sid, skill, ts, true);
+}
+
+/** The first line with a model after a stage preload names the model that ran the stage. */
+function fillPreloadModel(state: LineState, sid: string): void {
+  if (!state.model) return;
+  for (const p of state.preloaded.values()) {
+    if (p.wantsModel && !p.model && p.sid === sid && p.agentId === state.agentId) {
+      p.model = state.model;
+    }
+  }
 }
 
 function flushPreloaded(state: LineState): void {
@@ -125,6 +172,7 @@ function flushPreloaded(state: LineState): void {
       used_at: p.used_at,
       verification,
       basis: "preloaded",
+      ...(p.model ? { model: p.model } : {}),
     });
   }
 }
@@ -242,11 +290,25 @@ function processLine(state: LineState, lineBuf: Buffer): void {
     typeof rec.timestamp === "string" && Number.isFinite(Date.parse(rec.timestamp))
       ? rec.timestamp
       : null;
+  if (typeof rec.cwd === "string" && rec.cwd !== "" && !state.cwds.has(sid))
+    state.cwds.set(sid, rec.cwd);
   state.agentId = typeof rec.agentId === "string" ? rec.agentId : "";
   state.model = callModel(rec);
-  const preloaded = preloadedSkillName(rec);
+  fillPreloadModel(state, sid);
+  const metaText = metaUserText(rec);
+  const preloaded = preloadedSkillName(rec, metaText);
   if (preloaded) notePreload(state, sid, preloaded, ts);
+  else noteStagePreloads(state, sid, metaText, ts);
   processContentBlocks(state, sid, contentBlocks(rec.message), ts);
+}
+
+/** Each fact gets the project of its session (by the hashed key the fact carries). */
+function attachProjects(state: LineState): void {
+  const byKey = new Map([...state.cwds].map(([sid, cwd]) => [sessionKey(sid), cwd]));
+  for (const f of state.facts) {
+    const project = byKey.get(f.session_key);
+    if (project) f.project = project;
+  }
 }
 
 function parseFileSync(file: string): ParseResult {
@@ -259,6 +321,7 @@ function parseFileSync(file: string): ParseResult {
     skipped_lines: 0,
     invocations: 0,
     sessionIds: new Set<string>(),
+    cwds: new Map(),
     windows: new Map(),
     pendingBash: new Map(),
   };
@@ -322,6 +385,7 @@ function parseFileSync(file: string): ParseResult {
     flushWindow(w, state.facts, sid);
   }
   flushPreloaded(state);
+  attachProjects(state);
 
   return {
     facts: state.facts,

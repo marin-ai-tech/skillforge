@@ -65,6 +65,12 @@ export const codes = {
     "Unknown package type or transport: packages are npm, pypi or oci; remote endpoints are streamable-http or sse.",
   E_MCP_POLICY:
     "The MCP policy does not allow this package type or remote origin; an admin edits the policy on the lifecycle page.",
+  E_A2A_CARD_INVALID:
+    "The agent card is not an A2A 1.0 card: a required field is missing (name, description, version, capabilities, input and output modes, supportedInterfaces, skills with id, name, description and tags).",
+  E_A2A_URL_INVALID:
+    "An address of the A2A agent is not allowed: it carries credentials or a key in the query, or uses http with anything but an internal IP address.",
+  E_A2A_POLICY:
+    "The A2A policy does not allow the address of this agent card or of one of its interfaces; an admin edits the policy on the lifecycle page.",
   E_RULE_PATHS_INVALID:
     'paths must be a list of file patterns, for example ["src/api/**/*.ts"]; leave it out for a rule that always applies.',
   E_RULE_EXTRA_FILE: "A rule is exactly one markdown file; publish other files as a skill.",
@@ -217,6 +223,9 @@ export const apiErrors = {
     "Only an admin may upload zip files and folders here; use a git source.",
   import_too_fresh: "This commit is still in quarantine; try again later.",
   invalid_policy: "Check the policy values.",
+  a2a_register_required:
+    "An A2A agent is registered by the address of its card (skillforge a2a register); the registry fetches the card itself.",
+  a2a_card_unreachable: "The registry could not fetch the agent card.",
   rubric_looser:
     "A team can only make the company's rules stricter: raise the threshold, mode or weights.",
   import_git_disabled: "Import from git is turned off on this server.",

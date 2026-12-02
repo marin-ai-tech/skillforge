@@ -1,6 +1,7 @@
 import { rubricBlock, rubricFor } from "../quality/rubric.ts";
 import { securityBlock } from "../security/policy.ts";
 import { mcpPolicyBlock } from "../mcp-policy/policy.ts";
+import { a2aPolicyBlock } from "../a2a/policy.ts";
 import {
   detectArtifactType,
   parseArtifact,
@@ -301,14 +302,32 @@ function publishGates(
     securityBlock(db, quality.security),
     rubricBlock(rubric),
     mcpPolicyBlock(db, artifact),
+    a2aPolicyBlock(db, artifact),
   ].filter((i): i is NonNullable<typeof i> => i !== null);
   return { rubric, blocked };
+}
+
+/** a2a-agent-type: a card of one's own would bypass the registry's fetch, so only the registration publishes one. */
+const A2A_REGISTER_REQUIRED = {
+  kind: "bad_request",
+  error: "a2a_register_required",
+  message:
+    "an A2A agent is registered with POST /api/v1/a2a-agents (skillforge a2a register); the registry fetches its card",
+} as const;
+
+/** The refusal for an a2a-agent outside the registration, or null. */
+function a2aGate(
+  type: ArtifactType | null,
+  actor: { a2aRegistration?: boolean } | null | undefined,
+): PrepareResult | null {
+  if (type !== "a2a-agent" || actor?.a2aRegistration === true) return null;
+  return { ...A2A_REGISTER_REQUIRED };
 }
 
 export function preparePublish(
   db: Database,
   body: PublishRequestBody,
-  actor?: { username: string; role: Role } | null,
+  actor?: { username: string; role: Role; a2aRegistration?: boolean } | null,
 ): PrepareResult {
   const basics = decodeBodyBasics(body);
   if (!basics.ok) {
@@ -317,6 +336,8 @@ export function preparePublish(
   const { files, changelog, modelCompat, name, description } = basics;
 
   const { type, detected_type } = resolveType(body.type, files);
+  const refused = a2aGate(type, actor);
+  if (refused) return refused;
 
   if (type === null) {
     return preparedFailure(

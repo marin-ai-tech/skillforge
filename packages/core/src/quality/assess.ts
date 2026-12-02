@@ -78,6 +78,8 @@ const APPLICABLE: Record<ArtifactType, ReadonlySet<QualityCode>> = {
   ]),
   // rule-artifacts: a rule is read as instructions, but skill trigger heuristics do not apply to it.
   rule: new Set<QualityCode>(["Q_DESC_SHORT", "Q_BODY_LONG", "Q_TIME_SENSITIVE", "Q_WINDOWS_PATH"]),
+  // a2a-agent-type: the card describes a service; only description and docs hygiene apply, as for an MCP server.
+  "a2a-agent": new Set<QualityCode>(["Q_DESC_SHORT", "Q_DESC_PERSON", "Q_TIME_SENSITIVE"]),
 };
 
 const TRIGGER_PHRASES = [

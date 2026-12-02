@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { deleteMySessionFacts, getMeOverview } from "../../api/client.ts";
+import { deleteMySessionFacts, getMeOverview, getMyShadowSkills } from "../../api/client.ts";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import type { LifecycleStatus, MeOverview } from "../../api/types.ts";
 import { RequireUser } from "../../components/RequireUser.tsx";
@@ -12,6 +12,7 @@ import { GradeChip } from "../../components/GradeChip.tsx";
 import { RelativeTime } from "../../components/RelativeTime.tsx";
 import { roleAtLeast } from "../../lib/auth.tsx";
 import { STR } from "../../lib/strings.ts";
+import { MeShadowSkills } from "./ShadowSkillsSection.tsx";
 import { SetupHint, UsageSection } from "./UsageSection.tsx";
 
 const STATUSES: LifecycleStatus[] = ["candidate", "active", "aging", "zombie", "retired"];
@@ -167,17 +168,101 @@ function AgentsSection({ data }: { data: MeOverview }) {
   );
 }
 
-function OverviewPage({ data }: { data: MeOverview }) {
-  const canPublish = roleAtLeast(data.user.role, "contributor");
-  const showReview = data.review != null;
+function SessionsPanel({ data }: { data: MeOverview }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const qc = useQueryClient();
+  const shadowQ = useQuery({
+    queryKey: ["me-shadow-skills"],
+    queryFn: getMyShadowSkills,
+    retry: false,
+  });
+  const facts = data.sessions?.facts ?? 0;
+  const shadowCount = shadowQ.data?.items.length ?? 0;
+  const shadowUnknown = shadowQ.isLoading || shadowQ.isError;
+  const canDelete = facts > 0 || shadowCount > 0 || shadowUnknown;
   const deleteMut = useMutation({
     mutationFn: () => deleteMySessionFacts(),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["me-overview"] });
+      void qc.invalidateQueries({ queryKey: ["me-shadow-skills"] });
     },
   });
+
+  return (
+    <section data-testid="me-sessions-panel" className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-semibold text-ink">{STR.ws.overview.sessions}</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <HelpTip action="sessions-delete">
+            <button
+              type="button"
+              data-testid="me-sessions-delete"
+              className="rounded-sf border border-line px-3 py-1.5 text-sm text-danger hover:bg-danger-bg"
+              onClick={() => setDeleteOpen(true)}
+              disabled={!canDelete}
+            >
+              {STR.ws.overview.sessionsDelete}
+            </button>
+          </HelpTip>
+          {!canDelete ? (
+            <span data-testid="me-sessions-nothing" className="text-sm text-muted">
+              {STR.ws.overview.sessionsNothing}
+            </span>
+          ) : null}
+        </div>
+      </div>
+      <p className="text-sm text-muted" data-testid="me-sessions-facts">
+        {STR.ws.overview.sessionsFacts} <strong className="text-ink">{facts}</strong>
+      </p>
+      {shadowQ.isSuccess ? (
+        <p className="text-sm text-muted" data-testid="me-sessions-shadow">
+          {STR.ws.overview.sessionsShadow} <strong className="text-ink">{shadowCount}</strong>
+        </p>
+      ) : null}
+      {(data.sessions?.skills?.length ?? 0) === 0 ? (
+        <div className="rounded-sf border border-dashed border-line bg-surface px-4 py-6 text-sm text-muted">
+          {STR.ws.overview.sessionsEmptyRun}{" "}
+          <code className="rounded-sf bg-surface-2 px-1 py-0.5 font-mono text-xs">
+            skillforge sessions import
+          </code>{" "}
+          {STR.ws.overview.sessionsEmptyEnd}
+        </div>
+      ) : (
+        <ul className="space-y-2">
+          {data.sessions.skills.map((s) => (
+            <li
+              key={s.name}
+              data-testid="me-sessions-skill"
+              className="flex justify-between rounded-sf border border-line bg-surface px-3 py-2 text-sm"
+            >
+              <span className="font-medium text-ink" translate="no">
+                {s.name}
+              </span>
+              <span className="font-mono text-xs text-muted">{s.count}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <ConfirmDialog
+        open={deleteOpen}
+        title={STR.ws.overview.sessionsDeleteTitle}
+        body={STR.ws.overview.sessionsDeleteBody}
+        helpText={STR.ws.overview.sessionsDeleteHelp}
+        helpTopic="actions/me/sessions-delete"
+        confirmLabel={STR.ws.overview.sessionsDeleteConfirm}
+        onConfirm={() => {
+          deleteMut.mutate();
+          setDeleteOpen(false);
+        }}
+        onCancel={() => setDeleteOpen(false)}
+      />
+    </section>
+  );
+}
+
+function OverviewPage({ data }: { data: MeOverview }) {
+  const canPublish = roleAtLeast(data.user.role, "contributor");
+  const showReview = data.review != null;
 
   return (
     <div className="space-y-8">
@@ -277,63 +362,9 @@ function OverviewPage({ data }: { data: MeOverview }) {
         </section>
       ) : null}
 
-      <section data-testid="me-sessions-panel" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-ink">{STR.ws.overview.sessions}</h2>
-          <HelpTip action="sessions-delete">
-            <button
-              type="button"
-              data-testid="me-sessions-delete"
-              className="rounded-sf border border-line px-3 py-1.5 text-sm text-danger hover:bg-danger-bg"
-              onClick={() => setDeleteOpen(true)}
-              disabled={!data.sessions || data.sessions.facts === 0}
-            >
-              {STR.ws.overview.sessionsDelete}
-            </button>
-          </HelpTip>
-        </div>
-        <p className="text-sm text-muted" data-testid="me-sessions-facts">
-          {STR.ws.overview.sessionsFacts}{" "}
-          <strong className="text-ink">{data.sessions?.facts ?? 0}</strong>
-        </p>
-        {(data.sessions?.skills?.length ?? 0) === 0 ? (
-          <div className="rounded-sf border border-dashed border-line bg-surface px-4 py-6 text-sm text-muted">
-            {STR.ws.overview.sessionsEmptyRun}{" "}
-            <code className="rounded-sf bg-surface-2 px-1 py-0.5 font-mono text-xs">
-              skillforge sessions import
-            </code>{" "}
-            {STR.ws.overview.sessionsEmptyEnd}
-          </div>
-        ) : (
-          <ul className="space-y-2">
-            {data.sessions.skills.map((s) => (
-              <li
-                key={s.name}
-                data-testid="me-sessions-skill"
-                className="flex justify-between rounded-sf border border-line bg-surface px-3 py-2 text-sm"
-              >
-                <span className="font-medium text-ink" translate="no">
-                  {s.name}
-                </span>
-                <span className="font-mono text-xs text-muted">{s.count}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <ConfirmDialog
-          open={deleteOpen}
-          title={STR.ws.overview.sessionsDeleteTitle}
-          body={STR.ws.overview.sessionsDeleteBody}
-          helpText={STR.ws.overview.sessionsDeleteHelp}
-          helpTopic="actions/me/sessions-delete"
-          confirmLabel={STR.ws.overview.sessionsDeleteConfirm}
-          onConfirm={() => {
-            deleteMut.mutate();
-            setDeleteOpen(false);
-          }}
-          onCancel={() => setDeleteOpen(false)}
-        />
-      </section>
+      <SessionsPanel data={data} />
+
+      <MeShadowSkills />
 
       <UsageSection usage={data.usage_reports} />
 

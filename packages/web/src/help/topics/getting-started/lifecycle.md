@@ -26,7 +26,7 @@ Contributors publish immutable versions that land as candidate. Reviewers and ad
 
 ## Aging policy and validation
 
-`SKILLFORGE_AGING_DAYS` (default 90) ages active artifacts whose latest version `validated_at` (or `published_at`) is older than the threshold. A value of `0` ages immediately for tests. Sweep runs at server start, hourly, and via admin `POST /api/v1/admin/lifecycle/sweep`. Revalidate (aging or zombie to active) refreshes `validated_at`. Reviewers can also validate a version explicitly, merging model compatibility tags and writing a validate audit event.
+`SKILLFORGE_AGING_DAYS` (default 90) ages active artifacts whose latest version `validated_at` (or `published_at`) is older than the threshold. Usage reports also count as activity that delays aging, and as usage events that can revive an aging skill, except reports with basis `assigned` (assigned to roles by an integration such as sdlc — they do not prove the skill was applied). A value of `0` ages immediately for tests. Sweep runs at server start, hourly, and via admin `POST /api/v1/admin/lifecycle/sweep`. Revalidate (aging or zombie to active) refreshes `validated_at`. Reviewers can also validate a version explicitly, merging model compatibility tags and writing a validate audit event.
 
 ## Delete today board
 

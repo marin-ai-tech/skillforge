@@ -117,6 +117,12 @@ short definition and links to the page that explains the term in full.
 
 - **Maintainer.** A co-author who may publish new versions of an artifact next to its owner. See
   [Teams, visibility and ownership](11-teams-visibility-ownership.md).
+- **A2A agent (artifact type).** A running agent other agents call over A2A 1.0, described by its agent card, which
+  the registry fetches itself (`skillforge a2a register`). See [Artifact types](05-artifact-types.md#a2a-agent).
+- **A2A policy.** The admin's list of origins an A2A agent card and its interfaces may come from. See
+  [Artifact types](05-artifact-types.md#a2a-agent).
+- **Agent card.** The JSON an A2A agent serves at `/.well-known/agent-card.json`: its addresses, authorization,
+  capabilities and skills.
 - **Marketplace.** The Claude Code plugin marketplace that SkillForge serves at `marketplace.json`. See
   [Claude Code](agents/claude-code.md#install-through-the-plugin-marketplace).
 - **MCP.** The Model Context Protocol. SkillForge is an MCP server that lets agents search and read active artifacts.

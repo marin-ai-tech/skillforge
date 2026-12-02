@@ -45,6 +45,35 @@ export const art = {
     fromVersion: (v: string) => `from ${v}`,
     count: (n: number) => `Agents: ${n}`,
   },
+  a2a: {
+    title: "A2A agent",
+    interfaces: "Addresses",
+    auth: "Authorization",
+    authNone: "The card names no authorization.",
+    tokenNote:
+      "Ask the agent's owner for a token: the owner issues it, the registry does not store tokens.",
+    schemeKind: {
+      "http-bearer": "Bearer token (HTTP)",
+      http: "HTTP authentication",
+      "api-key": "API key",
+      oauth2: "OAuth 2.0",
+      "openid-connect": "OpenID Connect",
+      mtls: "Mutual TLS",
+      unknown: "Unknown scheme",
+    } as Record<string, string>,
+    skills: "Skills",
+    noSkills: "The agent named no skills.",
+    agentVersion: "Agent version",
+    capabilities: "Capabilities",
+    streaming: (on: boolean) => `Streaming: ${on ? "yes" : "no"}`,
+    push: (on: boolean) => `Push notifications: ${on ? "yes" : "no"}`,
+    cardUrl: "Agent card",
+    fetched: "Snapshot of the card taken",
+    policyOk: "Allowed by the current A2A policy.",
+    policyViolated:
+      "Outside the current A2A policy: a new registration from these addresses would be refused.",
+    policyHint: "An admin allows an address in the A2A agents policy on the lifecycle page.",
+  },
   mcp: {
     title: "MCP server",
     secret: "secret",
@@ -373,7 +402,9 @@ export const art = {
   metrics: {
     sessionUsage: "Session usage",
     sessions: "Sessions",
+    invokedSessions: "Invoked",
     preloadedSessions: "Only preloaded",
+    assignedUses: "Assigned to roles",
     users: "Users",
     lastUsed: "Last used",
     passRate: "Verification pass rate",
@@ -396,6 +427,18 @@ export const art = {
     byModel: "By model",
     byModelCols: { model: "Model" },
     otherModel: "Other or not reported",
+    byVersion: "By version",
+    byVersionCols: { version: "Version", sessions: "Sessions", note: "Note" },
+    setByTime: (n: number, of: number) => `by publish date: ${n} of ${of}`,
+    installedOnly: "—",
+    byTimeHintBefore: "A version marked by publish date was not reported by the machine: re-run ",
+    byTimeHintAfter: " with a current CLI to replace it with the installed version.",
+    versionUnknown: (n: number) =>
+      `Version unknown: ${n} ${n === 1 ? "session" : "sessions"} — no single install of this skill made no later than the session was found on the machine.`,
+    byModelEmpty:
+      "No models shown yet: a model appears once at least two people in the registry have reported it, so one person's model stays private.",
+    sessionsNote:
+      "Sessions = Invoked + Only preloaded. Assigned to roles counts uses in usage reports, not sessions.",
     hiddenOneUser: "Hidden: one user",
   },
   ownership: {

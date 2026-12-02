@@ -12,6 +12,7 @@ export const ui = {
     settings: "settings",
     "mcp-server": "MCP server",
     rule: "rule",
+    "a2a-agent": "A2A agent",
   },
   /** Plural type caption by type id (unknown types show the server `plural`). */
   typePlural: {
@@ -23,6 +24,7 @@ export const ui = {
     settings: "Settings profiles",
     "mcp-server": "MCP servers",
     rule: "Rules",
+    "a2a-agent": "A2A agents",
   },
   confirm: {
     confirm: "Confirm",

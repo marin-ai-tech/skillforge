@@ -4,10 +4,12 @@
 // Comparison is case-insensitive, word by word.
 export const TERMS = [
   // product, protocols and formats
-  "SkillForge", "MCP", "CLI", "API", "SSO", "OIDC", "LDAP", "URL", "HTTP", "HTTPS", "stdio", "JSON", "YAML", "Markdown",
+  "SkillForge", "MCP", "CLI", "API", "SSO", "OIDC", "LDAP", "URL", "HTTP", "HTTPS", "stdio", "JSON", "YAML", "Markdown", "A2A", "OAuth", "OpenID", "Connect", "TLS",
   "Authorization", "Bearer", "README", "SKILL", "md", "git", "GitHub", "zip", "tar", "gz", "tgz", "semver", "UTC", "KiB", "MiB", "GiB", "Atom",
   // agents and clients
   "Claude", "Code", "Codex", "Cursor", "OpenCode", "Qwen", "Gemini", "Devin", "Reckon",
+  // partner tools named in the interface (usage-breakdown: reports of the sdlc integration)
+  "sdlc",
   // API and CLI values: statuses, roles, visibility, channels
   "candidate", "active", "aging", "zombie", "retired", "admin", "reviewer", "contributor", "viewer", "org", "team",
   "stable", "beta",

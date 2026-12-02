@@ -129,6 +129,8 @@ const actionTips = {
   "candidate-select": "Include or exclude this candidate from the import run.",
   "import-select-all": "Select or clear all import candidates.",
   "import-provenance": "Optional provenance override for all selected candidates.",
+  "a2a-policy-save":
+    "Save which addresses A2A agent cards and their interfaces may come from; a registration outside the policy is refused with E_A2A_POLICY.",
   "mcp-policy-save":
     "Save which MCP package types and remote origins may be published; versions outside the policy are refused with E_MCP_POLICY.",
   "security-policy-save":

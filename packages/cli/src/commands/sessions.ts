@@ -7,8 +7,16 @@ import { requireClient, setExit } from "../context.ts";
 import { EXIT } from "../exit.ts";
 import { fetchAllArtifacts } from "./list.ts";
 import { getAdapter, type SessionFact } from "../sessions/index.ts";
+import { createVersionResolver } from "../sessions/installed-version.ts";
+import {
+  createLocalSkillResolver,
+  isLocalSkillName,
+  toLocalSkillFact,
+  type LocalSkillFact,
+} from "../sessions/local-skills.ts";
 
 const BATCH = 1000;
+const LOCAL_BATCH = 500;
 
 export type SessionsImportFlags = {
   harness?: string;
@@ -17,6 +25,8 @@ export type SessionsImportFlags = {
   dryRun?: boolean;
   /** session-fact-model: send no model in any fact. */
   noModel?: boolean;
+  /** skill-value-evidence: also collect local (unregistered) skills as local_facts. */
+  includeLocal?: boolean;
 };
 
 /** Claude Code keeps transcripts in ~/.claude/projects; OpenCode has no documented store (opencode-sessions). */
@@ -43,8 +53,30 @@ type Uploaded = {
   rejected: number;
 };
 
+type ShadowCounters = {
+  accepted: number;
+  duplicates: number;
+  matched: number;
+  rejected: number;
+};
+
+type UploadResult = Uploaded & { shadow?: ShadowCounters };
+
+type Collected = {
+  sessions: number;
+  invocations: number;
+  skipped_lines: number;
+  skipped_unknown: number;
+  facts: SessionFact[];
+  local_facts?: LocalSkillFact[];
+};
+
 function emptyUploaded(): Uploaded {
   return { accepted: 0, duplicates: 0, unknown: 0, rejected: 0 };
+}
+
+function emptyShadow(): ShadowCounters {
+  return { accepted: 0, duplicates: 0, matched: 0, rejected: 0 };
 }
 
 function addUploaded(a: Uploaded, b: Uploaded): Uploaded {
@@ -52,6 +84,15 @@ function addUploaded(a: Uploaded, b: Uploaded): Uploaded {
     accepted: a.accepted + b.accepted,
     duplicates: a.duplicates + b.duplicates,
     unknown: a.unknown + b.unknown,
+    rejected: a.rejected + b.rejected,
+  };
+}
+
+function addShadow(a: ShadowCounters, b: ShadowCounters): ShadowCounters {
+  return {
+    accepted: a.accepted + b.accepted,
+    duplicates: a.duplicates + b.duplicates,
+    matched: a.matched + b.matched,
     rejected: a.rejected + b.rejected,
   };
 }
@@ -86,18 +127,17 @@ function collectSessionFacts(
   sinceMs: number | null,
   /** session-fact-model: false with --no-model. */
   withModel: boolean,
-): {
-  sessions: number;
-  invocations: number;
-  skipped_lines: number;
-  skipped_unknown: number;
-  facts: SessionFact[];
-} {
+  /** session-fact-installed-version: the installed version of a fact, or null. */
+  installedVersion: (fact: SessionFact) => string | null,
+  /** skill-value-evidence: when set, unknown registry names may become local_facts. */
+  localResolver: ((project: string | undefined, name: string) => string | null) | null,
+): Collected {
   let sessions = 0;
   let invocations = 0;
   let skipped_lines = 0;
   let skipped_unknown = 0;
   const facts: SessionFact[] = [];
+  const local_facts: LocalSkillFact[] = [];
 
   for (const file of files) {
     const parsed = adapter.parse(file);
@@ -111,6 +151,9 @@ function collectSessionFacts(
       }
       if (!skillNames.has(f.skill)) {
         skipped_unknown++;
+        if (localResolver && isLocalSkillName(f.skill)) {
+          local_facts.push(toLocalSkillFact(f, localResolver(f.project, f.skill), withModel));
+        }
         continue;
       }
       facts.push({
@@ -120,23 +163,21 @@ function collectSessionFacts(
         verification: f.verification,
         ...(f.basis ? { basis: f.basis } : {}),
         ...(withModel && f.model ? { model: f.model } : {}),
+        version: installedVersion(f),
       });
     }
   }
-  return { sessions, invocations, skipped_lines, skipped_unknown, facts };
+  return {
+    sessions,
+    invocations,
+    skipped_lines,
+    skipped_unknown,
+    facts,
+    ...(localResolver ? { local_facts } : {}),
+  };
 }
 
-function printDryRun(
-  ctx: AppContext,
-  filesCount: number,
-  collected: {
-    sessions: number;
-    invocations: number;
-    skipped_lines: number;
-    skipped_unknown: number;
-    facts: SessionFact[];
-  },
-): void {
+function printDryRun(ctx: AppContext, filesCount: number, collected: Collected): void {
   const uploaded = emptyUploaded();
   if (ctx.out.json) {
     ctx.out.printJson({
@@ -144,40 +185,105 @@ function printDryRun(
       sessions: collected.sessions,
       invocations: collected.invocations,
       facts: collected.facts,
+      ...(collected.local_facts ? { local_facts: collected.local_facts } : {}),
       skipped_unknown: collected.skipped_unknown,
       skipped_lines: collected.skipped_lines,
       uploaded,
     });
   } else {
+    const local =
+      collected.local_facts !== undefined ? ` local_facts=${collected.local_facts.length}` : "";
     ctx.out.write(
-      `files=${filesCount} sessions=${collected.sessions} invocations=${collected.invocations} facts=${collected.facts.length} skipped_unknown=${collected.skipped_unknown} skipped_lines=${collected.skipped_lines}`,
+      `files=${filesCount} sessions=${collected.sessions} invocations=${collected.invocations} facts=${collected.facts.length} skipped_unknown=${collected.skipped_unknown} skipped_lines=${collected.skipped_lines}${local}`,
     );
   }
+}
+
+function asCount(value: unknown): number {
+  return Number(value ?? 0);
+}
+
+function shadowFrom(data: unknown): ShadowCounters {
+  const raw =
+    data && typeof data === "object" && "shadow" in data
+      ? (data as { shadow?: unknown }).shadow
+      : undefined;
+  const s = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  return {
+    accepted: asCount(s.accepted),
+    duplicates: asCount(s.duplicates),
+    matched: asCount(s.matched),
+    rejected: asCount(s.rejected),
+  };
 }
 
 async function uploadSessionFacts(
   client: ReturnType<typeof requireClient>["client"],
   harness: string,
   facts: SessionFact[],
-): Promise<Uploaded> {
+  localFacts?: LocalSkillFact[],
+): Promise<UploadResult> {
+  const includeLocal = localFacts !== undefined;
+  const locals = localFacts ?? [];
+  const total = includeLocal ? Math.max(facts.length, locals.length) : facts.length;
+  if (total === 0) {
+    return includeLocal ? { ...emptyUploaded(), shadow: emptyShadow() } : emptyUploaded();
+  }
+
   let uploaded = emptyUploaded();
-  for (let i = 0; i < facts.length; i += BATCH) {
-    const batch = facts.slice(i, i + BATCH);
-    const res = await client.request("POST", "/api/v1/me/session-facts", {
-      body: { source: harness, facts: batch },
-    });
+  let shadow = emptyShadow();
+  const batchSize = includeLocal ? LOCAL_BATCH : BATCH;
+  for (let i = 0; i < total; i += batchSize) {
+    const body: { source: string; facts: SessionFact[]; local_facts?: LocalSkillFact[] } = {
+      source: harness,
+      facts: facts.slice(i, i + batchSize),
+    };
+    if (includeLocal) body.local_facts = locals.slice(i, i + batchSize);
+    const res = await client.request("POST", "/api/v1/me/session-facts", { body });
     if (!res.ok) {
       throw client.errorFromResult(res);
     }
     const data = res.data as Uploaded;
     uploaded = addUploaded(uploaded, {
-      accepted: Number(data.accepted ?? 0),
-      duplicates: Number(data.duplicates ?? 0),
-      unknown: Number(data.unknown ?? 0),
-      rejected: Number(data.rejected ?? 0),
+      accepted: asCount(data.accepted),
+      duplicates: asCount(data.duplicates),
+      unknown: asCount(data.unknown),
+      rejected: asCount(data.rejected),
     });
+    if (includeLocal) shadow = addShadow(shadow, shadowFrom(res.data));
   }
-  return uploaded;
+  return includeLocal ? { ...uploaded, shadow } : uploaded;
+}
+
+function printUploadSummary(
+  ctx: AppContext,
+  filesCount: number,
+  collected: Collected,
+  uploaded: UploadResult,
+): void {
+  const summary = {
+    files: filesCount,
+    sessions: collected.sessions,
+    invocations: collected.invocations,
+    facts: collected.facts.length,
+    skipped_unknown: collected.skipped_unknown,
+    skipped_lines: collected.skipped_lines,
+    uploaded,
+    ...(collected.local_facts ? { local_facts: collected.local_facts } : {}),
+  };
+  if (ctx.out.json) {
+    ctx.out.printJson(summary);
+  } else {
+    const local =
+      collected.local_facts !== undefined ? ` local_facts=${collected.local_facts.length}` : "";
+    const shadow =
+      uploaded.shadow !== undefined
+        ? ` shadow accepted=${uploaded.shadow.accepted} matched=${uploaded.shadow.matched}`
+        : "";
+    ctx.out.write(
+      `files=${summary.files} sessions=${summary.sessions} facts=${summary.facts} uploaded accepted=${uploaded.accepted} duplicates=${uploaded.duplicates}${local}${shadow}`,
+    );
+  }
 }
 
 export async function runSessionsImport(
@@ -229,7 +335,17 @@ export async function runSessionsImport(
   }
 
   const files = adapter.findFiles(root);
-  const collected = collectSessionFacts(files, adapter, skillNames, sinceMs, !flags.noModel);
+  const resolveVersion = createVersionResolver(harness);
+  const localResolver = flags.includeLocal ? createLocalSkillResolver(harness) : null;
+  const collected = collectSessionFacts(
+    files,
+    adapter,
+    skillNames,
+    sinceMs,
+    !flags.noModel,
+    (f) => resolveVersion(f.project, f.skill, f.used_at),
+    localResolver,
+  );
 
   if (flags.dryRun) {
     printDryRun(ctx, files.length, collected);
@@ -237,24 +353,14 @@ export async function runSessionsImport(
     return;
   }
 
-  const uploaded = await uploadSessionFacts(client, harness, collected.facts);
+  const uploaded = await uploadSessionFacts(
+    client,
+    harness,
+    collected.facts,
+    collected.local_facts,
+  );
 
   // Empty facts: still success with zeros.
-  const summary = {
-    files: files.length,
-    sessions: collected.sessions,
-    invocations: collected.invocations,
-    facts: collected.facts.length,
-    skipped_unknown: collected.skipped_unknown,
-    skipped_lines: collected.skipped_lines,
-    uploaded,
-  };
-  if (ctx.out.json) {
-    ctx.out.printJson(summary);
-  } else {
-    ctx.out.write(
-      `files=${summary.files} sessions=${summary.sessions} facts=${summary.facts} uploaded accepted=${uploaded.accepted} duplicates=${uploaded.duplicates}`,
-    );
-  }
+  printUploadSummary(ctx, files.length, collected, uploaded);
   setExit(EXIT.OK);
 }

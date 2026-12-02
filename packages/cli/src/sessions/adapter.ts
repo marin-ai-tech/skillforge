@@ -7,6 +7,13 @@ export type SessionFact = {
   basis?: "preloaded";
   /** session-fact-model: the model that called the skill, when the log names one. */
   model?: string;
+  /** session-fact-installed-version: the installed version found on the machine, or null (sent). */
+  version?: string | null;
+  /**
+   * session-fact-installed-version: the project folder of the session, read locally to find the installed version.
+   * Internal: never sent, never printed (the facts that leave are built field by field).
+   */
+  project?: string;
 };
 
 export type ParseResult = {

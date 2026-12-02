@@ -1,6 +1,7 @@
 import { CompanyRubricPanel } from "../../components/QualityRubricPanels.tsx";
 import { SecurityPolicyPanel } from "../../components/SecurityPolicyPanel.tsx";
 import { McpPolicyPanel } from "../../components/McpPolicyPanel.tsx";
+import { A2aPolicyPanel } from "../../components/A2aPolicyPanel.tsx";
 import { Fragment, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, getLifecyclePolicy, sweepLifecycle } from "../../api/client.ts";
@@ -179,6 +180,7 @@ function AdminLifecycleBody() {
 
       <SecurityPolicyPanel />
       <McpPolicyPanel />
+      <A2aPolicyPanel />
       <CompanyRubricPanel />
 
       <section className="space-y-3 rounded-sf border border-line bg-surface p-4">

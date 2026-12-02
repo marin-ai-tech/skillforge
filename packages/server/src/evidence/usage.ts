@@ -5,6 +5,7 @@ export const MAX_USES_PER_REPORT = 100000;
 export const MAX_USAGE_SOURCE = 64;
 export const MAX_REPORT_ID = 128;
 export const MAX_REPORTS_PER_DAY = 200;
+export const MAX_OCCURRENCE_ID = 128;
 
 export type UsageStats = { uses: number; helped: number; transfer_rate: number | null };
 
@@ -19,6 +20,8 @@ export type UsageInput = {
   source: string | null;
   report_id: string | null;
   basis: UsageBasis | null;
+  /** usage-breakdown: the event that sent the report; a repeat from another event adds to `repeats`. */
+  occurrence_id: string | null;
 };
 
 export function transferRate(uses: number, helped: number): number | null {
@@ -63,7 +66,8 @@ export function parseUsageInput(body: unknown): UsageInput | undefined {
   const reportId = optionalString(b.report_id, MAX_REPORT_ID);
   if (source === undefined || reportId === undefined) return undefined;
   const basis = parseUsageBasis(b.basis);
-  if (basis === undefined) return undefined;
+  const occurrenceId = optionalString(b.occurrence_id, MAX_OCCURRENCE_ID);
+  if (basis === undefined || occurrenceId === undefined) return undefined;
   return {
     version,
     uses: b.uses,
@@ -71,6 +75,7 @@ export function parseUsageInput(body: unknown): UsageInput | undefined {
     source,
     report_id: reportId,
     basis,
+    occurrence_id: occurrenceId,
   };
 }
 
@@ -112,6 +117,48 @@ function versionCounters(
     { use_count: number | bigint; help_count: number | bigint } | undefined;
   if (!row) return null;
   return { use_count: Number(row.use_count), help_count: Number(row.help_count) };
+}
+
+type PriorReport = {
+  id: number | bigint;
+  artifact_id: string;
+  version: string;
+  occurrence_id: string | null;
+};
+
+/**
+ * usage-breakdown: a report key the author already sent. From another event (`occurrence_id` given and not the last
+ * one) it adds a repeat and remembers the event; a retry of the same event or a repeat without one changes nothing.
+ * Returns whether the transaction wrote anything.
+ */
+function noteRepeat(db: Database, prior: PriorReport, occurrenceId: string | null): boolean {
+  if (occurrenceId === null || occurrenceId === prior.occurrence_id) return false;
+  db.prepare(
+    "UPDATE artifact_usage_reports SET repeats = repeats + 1, occurrence_id = ? WHERE id = ?",
+  ).run(occurrenceId, prior.id);
+  return true;
+}
+
+/**
+ * A report key the author already sent: ends the transaction (a commit when it noted a repeat) and answers with the
+ * counters of the earlier report's version. `null` — a new report key, the transaction stays open.
+ */
+function answerRepeat(
+  db: Database,
+  reporter: string,
+  report: UsageInput,
+): RecordUsageResult | null {
+  if (report.report_id === null) return null;
+  const prior = db
+    .prepare(
+      "SELECT id, artifact_id, version, occurrence_id FROM artifact_usage_reports WHERE reporter = ? AND report_id = ?",
+    )
+    .get(reporter, report.report_id) as PriorReport | undefined;
+  if (!prior) return null;
+  const counters = versionCounters(db, prior.artifact_id, prior.version);
+  db.exec(noteRepeat(db, prior, report.occurrence_id) ? "COMMIT" : "ROLLBACK");
+  if (!counters) return { kind: "not_found" };
+  return { kind: "duplicate", version: prior.version, ...counters };
 }
 
 function utcDayStart(now: Date): string {
@@ -170,20 +217,8 @@ export function recordUsage(
     }
 
     const { report } = input;
-    if (report.report_id !== null) {
-      const prior = db
-        .prepare(
-          "SELECT artifact_id, version FROM artifact_usage_reports WHERE reporter = ? AND report_id = ?",
-        )
-        .get(input.reporter, report.report_id) as
-        { artifact_id: string; version: string } | undefined;
-      if (prior) {
-        const counters = versionCounters(db, prior.artifact_id, prior.version);
-        db.exec("ROLLBACK");
-        if (!counters) return { kind: "not_found" };
-        return { kind: "duplicate", version: prior.version, ...counters };
-      }
-    }
+    const repeated = answerRepeat(db, input.reporter, report);
+    if (repeated) return repeated;
 
     const version = report.version ?? row.latest_version;
     const counters = version ? versionCounters(db, row.id, version) : null;
@@ -205,8 +240,8 @@ export function recordUsage(
 
     db.prepare(
       `INSERT INTO artifact_usage_reports
-         (artifact_id, version, reporter, uses, helped, source, report_id, reported_at, basis)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (artifact_id, version, reporter, uses, helped, source, report_id, reported_at, basis, occurrence_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       row.id,
       version,
@@ -217,6 +252,7 @@ export function recordUsage(
       report.report_id,
       at,
       report.basis,
+      report.occurrence_id,
     );
     // An assigned report stays in the reports only: Transfer Rate and lifecycle read these counters.
     const counted = report.basis === "assigned" ? { uses: 0, helped: 0 } : report;
@@ -246,11 +282,19 @@ export type UsageBySource = {
   basis: UsageBasis | null;
   reports: number;
   reporters: number;
+  repeats: number;
 } & UsageStats;
+
+/** usage-breakdown: reports with basis `assigned` — not counted in `total` or Transfer Rate. */
+export type AssignedUsage = { reports: number; uses: number; helped: number; repeats: number };
 
 export type UsageSummary = {
   versions: Array<{ version: string } & UsageStats>;
+  /** Counted uses: the version counters; assigned reports never enter them. */
   total: UsageStats;
+  assigned: AssignedUsage;
+  /** Counted and assigned uses together — one unit (reports), never added to sessions. */
+  all_uses: number;
   by_source: UsageBySource[];
 };
 
@@ -263,12 +307,12 @@ function usageBySource(db: Database, artifactId: string): UsageBySource[] {
   const rows = db
     .prepare(
       `SELECT source, basis, COUNT(*) AS reports, COUNT(DISTINCT reporter) AS reporters,
-              SUM(uses) AS uses, SUM(helped) AS helped
+              SUM(uses) AS uses, SUM(helped) AS helped, SUM(repeats) AS repeats
        FROM artifact_usage_reports WHERE artifact_id = ?
        GROUP BY source, basis ORDER BY SUM(uses) DESC, source ASC, basis ASC`,
     )
     .all(artifactId) as Array<
-    Record<"reports" | "reporters" | "uses" | "helped", number | bigint> & {
+    Record<"reports" | "reporters" | "uses" | "helped" | "repeats", number | bigint> & {
       source: string;
       basis: UsageBasis | null;
     }
@@ -280,10 +324,23 @@ function usageBySource(db: Database, artifactId: string): UsageBySource[] {
       basis: r.basis,
       reports: Number(r.reports),
       reporters: Number(r.reporters),
+      repeats: Number(r.repeats),
       ...stats,
       transfer_rate: r.basis === "assigned" ? null : stats.transfer_rate,
     };
   });
+}
+
+function assignedOf(bySource: readonly UsageBySource[]): AssignedUsage {
+  const a: AssignedUsage = { reports: 0, uses: 0, helped: 0, repeats: 0 };
+  for (const r of bySource) {
+    if (r.basis !== "assigned") continue;
+    a.reports += r.reports;
+    a.uses += r.uses;
+    a.helped += r.helped;
+    a.repeats += r.repeats;
+  }
+  return a;
 }
 
 export function usageSummary(db: Database, artifactId: string): UsageSummary {
@@ -305,5 +362,13 @@ export function usageSummary(db: Database, artifactId: string): UsageSummary {
       return { version: r.version, ...usageStats(u, h) };
     })
     .sort((a, b) => semver.rcompare(a.version, b.version));
-  return { versions, total: usageStats(uses, helped), by_source: usageBySource(db, artifactId) };
+  const bySource = usageBySource(db, artifactId);
+  const assigned = assignedOf(bySource);
+  return {
+    versions,
+    total: usageStats(uses, helped),
+    assigned,
+    all_uses: uses + assigned.uses,
+    by_source: bySource,
+  };
 }

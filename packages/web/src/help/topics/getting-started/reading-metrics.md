@@ -34,7 +34,7 @@ The card's metrics tab also splits the session facts by the agent they were impo
 
 ## By model
 
-Under **By agent**, the **By model** table (`by_model`) splits the same sessions by agent and the model that called the skill, as `skillforge sessions import` reports it. A model is named only when at least two people in the registry reported it; any other model, and sessions without one, count as **Other or not reported**. The pass rate of a one-user row is hidden as in **By agent**. Compare models of one agent first: the same model behaves differently in another agent.
+Under **By agent**, the **By model** table (`by_model`) splits the same sessions by agent and the model that called the skill, as `skillforge sessions import` reports it. A model is named only when at least two people in the registry reported it; any other model, and sessions without one, count as **Other or not reported**. The pass rate of a one-user row is hidden as in **By agent**. Without such a model the table is not shown, and a line under **By agent** says why. Compare models of one agent first: the same model behaves differently in another agent.
 
 ## Agents and models in evals
 

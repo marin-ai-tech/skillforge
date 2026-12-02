@@ -72,6 +72,17 @@ function usageStats(version: VersionDetail) {
   );
 }
 
+/** usage-breakdown: reports assigned to roles, outside the numbers of the panel and Transfer Rate. */
+function AssignedLine({ summary }: { summary: UsageSummary }) {
+  const a = summary.assigned;
+  if (!a || a.reports === 0) return null;
+  return (
+    <p data-testid="usage-assigned" className="mt-1 text-xs text-muted">
+      {STR.evidence.assignedLine(a.reports, a.uses, a.repeats)}
+    </p>
+  );
+}
+
 /** Usage by source over all versions (evidence-usage-sources): agent self-reports apart from other data. */
 function UsageBySource({ summary }: { summary: UsageSummary }) {
   const rows = summary.by_source ?? [];
@@ -303,6 +314,7 @@ export function Evidence({ type, name, artifact, version }: Props) {
             {formatTransferRate(total.transfer_rate)}
           </p>
         ) : null}
+        {usageQ.data ? <AssignedLine summary={usageQ.data} /> : null}
         {usageQ.data ? <UsageBySource summary={usageQ.data} /> : null}
         {user ? (
           <form

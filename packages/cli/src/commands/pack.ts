@@ -1,8 +1,9 @@
-import { ApiError } from "../client.ts";
+import { ApiError, type SkillforgeClient } from "../client.ts";
 import type { AppContext } from "../context.ts";
 import { requireClient, setExit } from "../context.ts";
 import { EXIT } from "../exit.ts";
-import { installOne, type InstallFlags } from "./install.ts";
+import { resolveTarget } from "../runtime.ts";
+import { installableMethod, installOne, type InstallFlags } from "./install.ts";
 
 /**
  * `skillforge pack install|list` (method-packs): a team method pack — roles with artifacts at exact versions — in one
@@ -46,6 +47,42 @@ function itemsFor(pack: PackVersion, role: string | undefined): PackItem[] {
   return [...seen.values()];
 }
 
+const specOf = (item: PackItem): string => `${item.type}/${item.name}@${item.version}`;
+
+/**
+ * pack-rules: every item is checked as `install` checks it before downloading; one refusal stops the whole pack before
+ * any file is written. Each line names the item, then the install refusal without repeating the item.
+ */
+async function assertInstallable(
+  client: SkillforgeClient,
+  label: string,
+  items: PackItem[],
+  flags: InstallFlags,
+): Promise<void> {
+  resolveTarget(flags); // a wrong --runtime or --scope is one refusal, not one per item
+  const refused: string[] = [];
+  for (const item of items) {
+    try {
+      await installableMethod(client, specOf(item), flags);
+    } catch (e) {
+      if (!(e instanceof ApiError)) throw e;
+      const key = `${item.type}/${item.name}`;
+      refused.push(
+        `  ${key}: ${e.message.startsWith(`${key}: `) ? e.message.slice(key.length + 2) : e.message}`,
+      );
+    }
+  }
+  if (refused.length === 0) return;
+  const target = flags.into ?? `${flags.runtime ?? "claude-code"} (${flags.scope ?? "project"})`;
+  const what = refused.length === 1 ? "1 item cannot" : `${refused.length} items cannot`;
+  throw new ApiError(
+    [`pack ${label}: nothing installed; ${what} be installed for ${target}:`, ...refused].join(
+      "\n",
+    ),
+    EXIT.VALIDATION,
+  );
+}
+
 export async function runPackInstall(
   ctx: AppContext,
   spec: string,
@@ -54,18 +91,10 @@ export async function runPackInstall(
   const pack = await fetchVersion(ctx, spec);
   const items = itemsFor(pack, flags.role);
   const { client, url } = requireClient(ctx);
+  await assertInstallable(client, `${splitSpec(spec).name}@${pack.version}`, items, flags);
   const installed = [];
   for (const item of items) {
-    installed.push(
-      await installOne(
-        ctx,
-        client,
-        url,
-        `${item.type}/${item.name}@${item.version}`,
-        flags,
-        ctx.out.json,
-      ),
-    );
+    installed.push(await installOne(ctx, client, url, specOf(item), flags, ctx.out.json));
   }
   if (ctx.out.json) {
     ctx.out.printJson({

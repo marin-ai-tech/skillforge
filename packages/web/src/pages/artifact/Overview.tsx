@@ -1,4 +1,5 @@
 import { McpServerCard } from "../../components/McpServerCard.tsx";
+import { A2aAgentCard } from "../../components/A2aAgentCard.tsx";
 import { ReplacementPanel } from "../../components/ReplacementPanel.tsx";
 import { AvailabilityPanel } from "../../components/AvailabilityPanel.tsx";
 import { OverlaysPanel } from "../../components/OverlaysPanel.tsx";
@@ -272,6 +273,8 @@ export function Overview({ artifact, version, canManage }: OverviewProps) {
         version={version.version}
         canManage={canManage}
       />
+
+      <A2aAgentCard type={artifact.type} name={artifact.name} version={version.version} />
 
       <AgentsSection artifact={artifact} />
 

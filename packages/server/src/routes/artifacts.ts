@@ -216,7 +216,7 @@ const SIMPLE_PUBLISH_FAILURE_STATUS: Record<SimplePublishFailure, number> = {
   agents_invalid: 400,
 };
 
-function sendPublishFailure(reply: PublishReply, result: PublishFailure): unknown {
+export function sendPublishFailure(reply: PublishReply, result: PublishFailure): unknown {
   switch (result.kind) {
     case "validation_failed":
       return reply.code(422).send({
@@ -225,7 +225,9 @@ function sendPublishFailure(reply: PublishReply, result: PublishFailure): unknow
         warnings: result.warnings,
       });
     case "bad_request":
-      return reply.code(400).send({ error: "bad_request", message: result.message });
+      return reply
+        .code(400)
+        .send({ error: result.error ?? "bad_request", message: result.message });
     case "agents_invalid":
       return reply.code(400).send({ error: "agents_invalid", detail: result.detail });
     case "not_owner": {
@@ -458,7 +460,9 @@ export const artifactsRoutes: FastifyPluginAsync<ArtifactsPluginOpts> = async (a
       role: request.user!.role,
     });
     if (prepared.kind === "bad_request") {
-      return reply.code(400).send({ error: "bad_request", message: prepared.message });
+      return reply
+        .code(400)
+        .send({ error: prepared.error ?? "bad_request", message: prepared.message });
     }
     return reply.code(200).send({
       ok: prepared.ok,

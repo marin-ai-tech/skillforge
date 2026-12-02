@@ -27,7 +27,7 @@ validation at once (`E_TYPE_UNKNOWN`).
 Frontmatter that is not valid YAML is read line by line with the warning `W_FRONTMATTER_LOOSE`; a key that is
 not known for the type gives `W_UNKNOWN_FRONTMATTER_KEY`, often a typo.
 
-## The eight types at a glance
+## The nine types at a glance
 
 | Type | Use it for | Required files | Canonical path |
 |---|---|---|---|
@@ -39,6 +39,7 @@ not known for the type gives `W_UNKNOWN_FRONTMATTER_KEY`, often a typo.
 | `settings` | an approved Claude Code settings baseline | `SETTINGS.md` + `settings.json` | `settings/<name>/` |
 | `mcp-server` | a description of an approved MCP server | `MCP.md` + `server.json` | `mcp/<name>/` |
 | `rule` | a project rule the agent follows always or for some files | exactly one Markdown file | `rules/<name>.md` |
+| `a2a-agent` | a running A2A agent other agents call | `A2A.md` + `agent-card.json`, fetched by the registry | `a2a/<name>/` |
 
 ## skill
 
@@ -170,6 +171,36 @@ with code 5 until `--force`, and Codex reads at most 32 KiB of `AGENTS.md` by de
 whole body: every turn without `paths`, on use with them. Nobody "uses" a rule, so it ages by confirmation: a fresh
 `validate` by a reviewer or a `gate` evidence by the owner brings an aging rule back to `active`.
 
+## a2a-agent
+
+A running agent that other agents call over the A2A protocol (version 1.0): `A2A.md` (name, description, tags,
+`card_url`) and `agent-card.json`, the agent card exactly as the registry fetched it. Nobody publishes a card of
+their own: the registry fetches it.
+
+```bash
+skillforge a2a register reckon --card-url http://172.17.0.1:7710/.well-known/agent-card.json
+```
+
+The registry checks the address against the company A2A policy before it sends anything, then makes one `GET`
+without credentials and without following redirects (10 s, 256 KiB), checks the card and publishes a candidate for
+review. The version is the card's `version` when it is semver, or `--version`. The same card again is
+`digest_exists`; a changed card needs a new version and goes through review again. A package with `A2A.md` sent to
+publish, validate or import is refused with `a2a_register_required`.
+
+| Refused | Code |
+|---|---|
+| a card that lacks a field A2A 1.0 requires (`name`, `description`, `version`, `capabilities`, input and output modes, `supportedInterfaces`, `skills` with `id`, `name`, `description`, `tags`) | `E_A2A_CARD_INVALID` |
+| an address with credentials or a key in the query, or `http` with anything but an internal IP literal | `E_A2A_URL_INVALID` |
+| a card or interface address outside the A2A policy | `E_A2A_POLICY` |
+
+The A2A policy (admin, `/admin/lifecycle`, `GET`/`PUT /api/v1/admin/a2a-policy`) lists `card_origins`:
+`https://host[:port]`, `https://*.domain` (subdomains only) or `http://<internal IP>:<port>` for an agent without TLS
+inside the network (10/8, 172.16/12, 192.168/16, 127/8, fc00::/7). With an empty list nothing is registered. The
+Overview of an A2A agent shows its addresses, the kind of authorization (never a value), its skills, when the card
+was fetched and whether it matches the current policy (`GET /api/v1/artifacts/a2a-agent/<name>/a2a`). The agent's
+owner issues its token; the registry stores none. An A2A agent is not a marketplace plugin, a pack item or anything
+to install: `skillforge install a2a-agent/<name>` refuses with the reason.
+
 ## Which agents each type reaches
 
 Skills, commands and agents install into every supported agent that has a format for them; the CLI translates
@@ -185,6 +216,7 @@ in [Agents](agents/README.md) and in-app help: `getting-started/agent-support`.
 - Several of the above shipped together for Claude Code: `plugin`.
 - A company baseline of Claude Code settings: `settings`.
 - An MCP server people may configure: `mcp-server`.
+- A running agent other agents call over A2A: `a2a-agent`.
 
 Choosing the wrong type is the most common cause of `E_SKILL_MD_MISSING` and `E_HOOKS_JSON_MISSING`. Check a
 package before you publish it:

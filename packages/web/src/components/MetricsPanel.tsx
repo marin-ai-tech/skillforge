@@ -121,6 +121,84 @@ function UsageSplit({
   );
 }
 
+/**
+ * session-fact-installed-version: sessions by the version the person's machine had installed; a version set by publish
+ * time (an older client) is marked, and sessions whose version is unknown get their own line.
+ */
+function ByVersion({ m }: { m: ArtifactMetrics }) {
+  // Newest version first, by numbers (0.10.0 after 0.9.0), not as strings.
+  const rows = [...(m.versions ?? [])].sort((a, b) =>
+    b.version.localeCompare(a.version, undefined, { numeric: true }),
+  );
+  const byTime = rows.some((r) => (r.time_sessions_count ?? 0) > 0);
+  const unknown = m.version_unknown_sessions_count ?? 0;
+  if (rows.length === 0 && unknown === 0) return null;
+  const t = STR.art.metrics;
+  const cell = "py-1 pr-3";
+  const head = `${cell} font-medium`;
+  return (
+    <div data-testid="metrics-by-version" className="mt-5">
+      <h3
+        id="metrics-by-version-title"
+        className="mb-2 text-sm font-medium uppercase tracking-wide text-muted"
+      >
+        {t.byVersion}
+      </h3>
+      {rows.length > 0 ? (
+        <div
+          className="overflow-x-auto"
+          role="region"
+          aria-labelledby="metrics-by-version-title"
+          tabIndex={0}
+        >
+          <table aria-labelledby="metrics-by-version-title" className="w-full text-left text-xs">
+            <thead className="text-muted">
+              <tr>
+                <th scope="col" className={head}>
+                  {t.byVersionCols.version}
+                </th>
+                <th scope="col" className={head}>
+                  {t.byVersionCols.sessions}
+                </th>
+                <th scope="col" className={head}>
+                  {t.byVersionCols.note}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="text-ink">
+              {rows.map((r) => (
+                <tr key={r.version} data-version={r.version} className="border-t border-line">
+                  <th scope="row" className={`${cell} font-mono font-normal`} translate="no">
+                    {r.version}
+                  </th>
+                  <td className={`${cell} font-mono`}>{r.sessions_count}</td>
+                  <td className={`${cell} text-muted`}>
+                    {(r.time_sessions_count ?? 0) > 0
+                      ? t.setByTime(r.time_sessions_count ?? 0, r.sessions_count)
+                      : t.installedOnly}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      {byTime ? (
+        <p data-testid="metrics-by-version-hint" className="mt-2 text-xs text-muted">
+          {t.byTimeHintBefore}
+          <code translate="no">skillforge sessions import</code>
+          {t.byTimeHintAfter}
+        </p>
+      ) : null}
+      {unknown > 0 ? (
+        <p data-testid="metrics-version-unknown" className="mt-2 text-xs text-ink-2">
+          {t.versionUnknown(unknown)}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function MetricsPanel({ type, name }: Props) {
   const q = useQuery({
     queryKey: ["artifact-metrics", type, name],
@@ -152,7 +230,7 @@ export function MetricsPanel({ type, name }: Props) {
       <h3 className="mb-3 text-sm font-medium uppercase tracking-wide text-muted">
         {t.sessionUsage}
       </h3>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div>
           <dt className="text-xs uppercase text-muted">{t.sessions}</dt>
           <dd data-testid="metrics-sessions" className="mt-1 font-mono text-ink">
@@ -160,9 +238,21 @@ export function MetricsPanel({ type, name }: Props) {
           </dd>
         </div>
         <div>
+          <dt className="text-xs uppercase text-muted">{t.invokedSessions}</dt>
+          <dd data-testid="metrics-invoked" className="mt-1 font-mono text-ink">
+            {m.invoked_sessions_count ?? m.sessions_count - (m.preloaded_sessions_count ?? 0)}
+          </dd>
+        </div>
+        <div>
           <dt className="text-xs uppercase text-muted">{t.preloadedSessions}</dt>
           <dd data-testid="metrics-preloaded" className="mt-1 font-mono text-ink">
             {m.preloaded_sessions_count ?? 0}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs uppercase text-muted">{t.assignedUses}</dt>
+          <dd data-testid="metrics-assigned" className="mt-1 font-mono text-ink">
+            {m.assigned_uses ?? 0}
           </dd>
         </div>
         <div>
@@ -191,6 +281,10 @@ export function MetricsPanel({ type, name }: Props) {
         </div>
       </dl>
 
+      <p data-testid="metrics-sessions-note" className="mt-2 text-xs text-muted">
+        {t.sessionsNote}
+      </p>
+
       <UsageSplit
         id="metrics-by-runtime"
         title={t.byRuntime}
@@ -198,6 +292,12 @@ export function MetricsPanel({ type, name }: Props) {
         withModel={false}
       />
       <UsageSplit id="metrics-by-model" title={t.byModel} rows={m.by_model ?? []} withModel />
+      {(m.by_model ?? []).length === 0 && m.sessions_count > 0 ? (
+        <p data-testid="metrics-by-model-empty" className="mt-3 text-xs text-muted">
+          {t.byModelEmpty}
+        </p>
+      ) : null}
+      <ByVersion m={m} />
 
       <h3 className="mb-3 mt-5 text-sm font-medium uppercase tracking-wide text-muted">
         {t.qualitySignals}

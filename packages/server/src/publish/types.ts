@@ -28,6 +28,8 @@ export type PublishCtx = {
   dataDir: string;
   actor: string;
   role: Role;
+  /** a2a-agent-type: only the registration, which fetched the card itself, may publish an `a2a-agent`. */
+  a2aRegistration?: boolean;
 };
 
 export type PublishRequestBody = {
@@ -104,7 +106,8 @@ export type PrepareOk = {
   agents?: AgentDeclaration[];
 };
 
-export type PrepareResult = PrepareOk | { kind: "bad_request"; message: string };
+/** `error` names a specific refusal (a2a-agent-type: `a2a_register_required`); without it the answer is `bad_request`. */
+export type PrepareResult = PrepareOk | { kind: "bad_request"; message: string; error?: string };
 
 export type PublishResult =
   | {
@@ -128,6 +131,6 @@ export type PublishResult =
   | { kind: "team_required" }
   | { kind: "team_unknown" }
   | { kind: "not_team_member" }
-  | { kind: "bad_request"; message: string }
+  | { kind: "bad_request"; message: string; error?: string }
   | { kind: "agents_invalid"; detail: string }
   | { kind: "eval_gate_required" };

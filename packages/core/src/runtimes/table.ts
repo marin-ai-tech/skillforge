@@ -84,6 +84,13 @@ function mcpServerNotInstalled(id: RuntimeId): RuntimeTypeSupport {
   };
 }
 
+/** a2a-agent-type: an A2A agent is a running service that is called over A2A, nothing to install. */
+const A2A_NOT_INSTALLED: RuntimeTypeSupport = {
+  method: null,
+  reason:
+    "an A2A agent is called over A2A, not installed; connect a client to the address on the artifact page",
+};
+
 /** rules-block: the file in the project root where an agent without a rules folder reads its rules. */
 const SHARED_RULE_FILES: Partial<Record<RuntimeId, string>> = {
   codex: "AGENTS.md",
@@ -125,6 +132,7 @@ function nonClaudeTypes(
     settings: settingsOnlyClaude(id),
     "mcp-server": mcpServerNotInstalled(id),
     rule,
+    "a2a-agent": A2A_NOT_INSTALLED,
   };
 }
 
@@ -145,6 +153,7 @@ export const RUNTIMES: readonly RuntimeDef[] = [
       settings: { method: "settings" },
       "mcp-server": mcpServerNotInstalled("claude-code"),
       rule: { method: "files" },
+      "a2a-agent": A2A_NOT_INSTALLED,
     },
   },
   {

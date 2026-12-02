@@ -10,6 +10,7 @@ import { BADGE_TONES } from "../src/plugins/badges.ts";
 import { USAGE_BASES } from "../src/evidence/usage.ts";
 import { FACT_BASES, VERIFICATIONS } from "../src/sessions/facts.ts";
 import { STATES } from "../src/availability.ts";
+import { VERSION_BASES } from "../src/sessions/version-basis.ts";
 import { makeConfig } from "./helpers.ts";
 
 /** Extensible lists: the table must allow exactly what the code accepts. */
@@ -19,6 +20,9 @@ const EXTENSIBLE: Record<string, readonly string[]> = {
   "artifact_usage_reports.basis": USAGE_BASES,
   "session_facts.verification": [...VERIFICATIONS],
   "session_facts.basis": [...FACT_BASES],
+  "session_facts.version_basis": VERSION_BASES,
+  "shadow_skill_facts.verification": [...VERIFICATIONS],
+  "shadow_skill_facts.basis": [...FACT_BASES],
   "artifact_badges.tone": BADGE_TONES,
   // `available` is stored as no row.
   "artifact_availability.state": STATES.filter((s) => s !== "available"),

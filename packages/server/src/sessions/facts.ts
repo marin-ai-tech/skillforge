@@ -17,6 +17,13 @@ import {
   type RuntimeMetricsRow,
 } from "./by-runtime.ts";
 import { fillMissingModel, parseModel } from "./model.ts";
+import {
+  factVersion,
+  fixTimeFact,
+  parseVersionField,
+  versionMetrics,
+  type VersionField,
+} from "./version-basis.ts";
 
 export const MAX_SESSION_FACTS_BATCH = 1000;
 export const MAX_SESSION_FACTS_BODY = 512 * 1024;
@@ -37,6 +44,8 @@ export type SessionFactInput = {
   basis: string;
   /** session-fact-model: parsed model id, or null when absent or malformed. */
   model: string | null;
+  /** session-fact-installed-version: the installed version the machine reported, null, or no field. */
+  version: VersionField;
 };
 
 export type AcceptCounters = {
@@ -51,7 +60,7 @@ export type AcceptResult =
   | { kind: "rate_limited" }
   | { kind: "bad_request"; error: string };
 
-function utcDayStart(now: Date): string {
+export function utcDayStart(now: Date): string {
   return new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
   ).toISOString();
@@ -70,6 +79,7 @@ export function parseFactFields(raw: unknown): SessionFactInput | null {
     verification: o.verification as Verification,
     basis: o.basis === undefined ? "invoked" : (o.basis as string),
     model: parseModel(o.model),
+    version: parseVersionField(o),
   };
 }
 
@@ -84,16 +94,20 @@ export function parseSkillName(skill: string): string | null {
   return skill;
 }
 
-export function validateFactShape(fact: SessionFactInput, now: Date): "ok" | "rejected" {
+export function validateFactShape(
+  fact: SessionFactInput,
+  now: Date,
+  retentionDays = 0,
+): "ok" | "rejected" {
   if (!SESSION_KEY_RE.test(fact.session_key)) return "rejected";
   if (!VERIFICATIONS.has(fact.verification)) return "rejected";
   if (!FACT_BASES.has(fact.basis)) return "rejected";
+  if (fact.version.kind === "invalid") return "rejected";
   const t = Date.parse(fact.used_at);
   if (!Number.isFinite(t)) return "rejected";
-  const maxFuture = now.getTime() + 86400000;
-  const minPast = now.getTime() - 2 * 365.25 * 86400000;
-  if (t > maxFuture) return "rejected";
-  if (t < minPast) return "rejected";
+  if (t > now.getTime() + 86400000) return "rejected";
+  if (t < now.getTime() - 2 * 365.25 * 86400000) return "rejected";
+  if (retentionDays !== 0 && t < now.getTime() - retentionDays * 86_400_000) return "rejected";
   return "ok";
 }
 
@@ -134,13 +148,23 @@ export function skillAgeDays(db: Database, artifactId: string, now = new Date())
 
 export type ArtifactMetrics = {
   sessions_count: number;
+  /** usage-breakdown: sessions with at least one call; with the preloaded-only ones they make `sessions_count`. */
+  invoked_sessions_count: number;
   /** Sessions where the skill was only preloaded, never called. */
   preloaded_sessions_count: number;
   users_count: number;
   last_used_at: string | null;
   verification: { pass: number; fail: number; none: number; pass_rate: number | null };
   skill_age_days: number;
-  versions: Array<{ version: string; sessions_count: number }>;
+  /** session-fact-installed-version: sessions by version from facts `installed` and `time`. */
+  versions: Array<{
+    version: string;
+    sessions_count: number;
+    installed_sessions_count: number;
+    time_sessions_count: number;
+  }>;
+  /** Sessions where the skill's version is only unknown. */
+  version_unknown_sessions_count: number;
   /** metrics-by-runtime: the same facts split by the agent they came from. */
   by_runtime: RuntimeMetricsRow[];
   /** session-fact-model: the same facts by agent and model (a model shows when two people reported it). */
@@ -153,9 +177,13 @@ export type ArtifactMetrics = {
     at: string | null;
     by: string | null;
   } | null;
+  /** Counted uses from usage reports (`total`); reports are never added to sessions. */
   uses: number;
   helped: number;
   transfer_rate: number | null;
+  /** usage-breakdown: uses and repeats of the reports with basis `assigned`, outside `uses` and Transfer Rate. */
+  assigned_uses: number;
+  assigned_repeats: number;
   ablation_score: number | null;
   token_cost: number;
   token_efficiency: number | null;
@@ -199,31 +227,31 @@ export function artifactMetrics(
   }
   const denom = pass + fail;
   const pass_rate = denom === 0 ? null : Math.round((pass / denom) * 1000) / 1000;
-  const versionRows = db
-    .prepare(
-      `SELECT version, COUNT(DISTINCT session_key) AS n FROM session_facts
-       WHERE artifact_id = ? GROUP BY version ORDER BY version ASC`,
-    )
-    .all(artifactId) as Array<{ version: string; n: number | bigint }>;
-  const usage = usageSummary(db, artifactId).total;
+  const byVersion = versionMetrics(db, artifactId);
+  const summary = usageSummary(db, artifactId);
+  const usage = summary.total;
   const filesJson = latestNonPurgedFilesJson(db, artifactId);
   const token_cost = filesJson ? tokenCostFromFilesJson(filesJson) : 0;
   const transfer_rate = transferRate(usage.uses, usage.helped);
   const ablation_score = ablationScore(artifactAblationReports(db, artifactId));
   return {
     sessions_count: Number(sessions.n),
+    invoked_sessions_count: Number(sessions.n) - Number(preloaded.n),
     preloaded_sessions_count: Number(preloaded.n),
     users_count: Number(users.n),
     last_used_at: last.t ?? null,
     verification: { pass, fail, none, pass_rate },
     skill_age_days: skillAgeDays(db, artifactId, now),
-    versions: versionRows.map((r) => ({ version: r.version, sessions_count: Number(r.n) })),
+    versions: byVersion.versions,
+    version_unknown_sessions_count: byVersion.version_unknown_sessions_count,
     by_runtime: metricsByRuntime(db, artifactId, Number(users.n)),
     by_model: metricsByModel(db, artifactId, Number(users.n)),
     ablation: latestAblation(db, artifactId),
     uses: usage.uses,
     helped: usage.helped,
     transfer_rate,
+    assigned_uses: summary.assigned.uses,
+    assigned_repeats: summary.assigned.repeats,
     ablation_score,
     token_cost,
     token_efficiency: tokenEfficiency(transfer_rate, token_cost),
@@ -259,7 +287,9 @@ export function userSessionsSummary(db: Database, reporter: string): UserSession
 
 export function parseAcceptBody(
   body: unknown,
-): { ok: true; source: string; facts: unknown[] } | { ok: false; error: string } {
+):
+  | { ok: true; source: string; facts: unknown[]; localFacts?: unknown[] }
+  | { ok: false; error: string } {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return { ok: false, error: "invalid_body" };
   }
@@ -268,7 +298,126 @@ export function parseAcceptBody(
     return { ok: false, error: "invalid_source" };
   }
   if (!Array.isArray(b.facts)) return { ok: false, error: "invalid_facts" };
-  return { ok: true, source: b.source, facts: b.facts };
+  if (b.local_facts === undefined) {
+    return { ok: true, source: b.source, facts: b.facts };
+  }
+  if (!Array.isArray(b.local_facts)) return { ok: false, error: "invalid_local_facts" };
+  return { ok: true, source: b.source, facts: b.facts, localFacts: b.local_facts };
+}
+
+export function countTodaysSessionInserts(
+  db: Database,
+  reporter: string,
+  dayStart: string,
+): number {
+  const facts = db
+    .prepare("SELECT COUNT(*) AS n FROM session_facts WHERE reporter = ? AND created_at >= ?")
+    .get(reporter, dayStart) as { n: number | bigint };
+  const shadow = db
+    .prepare("SELECT COUNT(*) AS n FROM shadow_skill_facts WHERE reporter = ? AND created_at >= ?")
+    .get(reporter, dayStart) as { n: number | bigint };
+  return Number(facts.n) + Number(shadow.n);
+}
+
+export type TodayInserts = { n: number };
+
+type OrdinaryFactOutcome = "accepted" | "duplicates" | "unknown" | "rejected" | "rate_limited";
+
+function processOneOrdinaryFact(
+  db: Database,
+  raw: unknown,
+  input: {
+    reporter: string;
+    source: string;
+    now: Date;
+    createdAt: string;
+    viewer?: Viewer;
+    todayNew: TodayInserts;
+    retentionDays: number;
+  },
+): OrdinaryFactOutcome {
+  const parsed = parseFactFields(raw);
+  if (!parsed) return "rejected";
+  const skillName = parseSkillName(parsed.skill);
+  if (!skillName) return "rejected";
+  if (validateFactShape(parsed, input.now, input.retentionDays) === "rejected") {
+    return "rejected";
+  }
+
+  const artifact = db
+    .prepare(
+      "SELECT id, visibility, owner_team, owner FROM artifacts WHERE type = 'skill' AND name = ?",
+    )
+    .get(skillName) as
+    { id: string; visibility: string; owner_team: string | null; owner: string } | undefined;
+  if (!artifact || !canView(db, input.viewer ?? null, artifact)) return "unknown";
+
+  const existing = db
+    .prepare(
+      "SELECT id FROM session_facts WHERE reporter = ? AND artifact_id = ? AND session_key = ? AND used_at = ?",
+    )
+    .get(input.reporter, artifact.id, parsed.session_key, parsed.used_at) as
+    { id: number } | undefined;
+  if (existing) {
+    fillMissingModel(db, existing.id, parsed.model);
+    fixTimeFact(
+      db,
+      { id: existing.id, artifactId: artifact.id },
+      parsed.version,
+      resolveVersionForUsedAt(db, artifact.id, parsed.used_at),
+    );
+    return "duplicates";
+  }
+
+  if (input.todayNew.n >= MAX_SESSION_FACTS_PER_DAY) return "rate_limited";
+
+  const byTime = resolveVersionForUsedAt(db, artifact.id, parsed.used_at);
+  if (!byTime) return "unknown";
+  const stored = factVersion(db, artifact.id, parsed.version, byTime);
+
+  db.prepare(
+    "INSERT INTO session_facts (artifact_id, version, reporter, session_key, used_at, verification, source, created_at, basis, model, version_basis) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  ).run(
+    artifact.id,
+    stored.version,
+    input.reporter,
+    parsed.session_key,
+    parsed.used_at,
+    parsed.verification,
+    input.source,
+    input.createdAt,
+    parsed.basis,
+    parsed.model,
+    stored.basis,
+  );
+  input.todayNew.n++;
+  return "accepted";
+}
+
+/**
+ * Process ordinary facts inside an already open IMMEDIATE transaction.
+ * Mutates todayNew for each new insert; returns rate_limited without committing.
+ */
+export function acceptOrdinaryFactsInTx(
+  db: Database,
+  input: {
+    reporter: string;
+    source: string;
+    facts: unknown[];
+    now: Date;
+    createdAt: string;
+    viewer?: Viewer;
+    todayNew: TodayInserts;
+    retentionDays: number;
+  },
+): AcceptResult {
+  const counters: AcceptCounters = { accepted: 0, duplicates: 0, unknown: 0, rejected: 0 };
+  for (const raw of input.facts) {
+    const outcome = processOneOrdinaryFact(db, raw, input);
+    if (outcome === "rate_limited") return { kind: "rate_limited" };
+    counters[outcome]++;
+  }
+  return { kind: "ok", counters };
 }
 
 /**
@@ -277,7 +426,14 @@ export function parseAcceptBody(
  */
 export function acceptSessionFacts(
   db: Database,
-  input: { reporter: string; source: string; facts: unknown[]; now?: Date; viewer?: Viewer },
+  input: {
+    reporter: string;
+    source: string;
+    facts: unknown[];
+    now?: Date;
+    viewer?: Viewer;
+    retentionDays?: number;
+  },
 ): AcceptResult {
   if (input.facts.length > MAX_SESSION_FACTS_BATCH) {
     return { kind: "bad_request", error: "batch_too_large" };
@@ -285,91 +441,29 @@ export function acceptSessionFacts(
   const now = input.now ?? new Date();
   const dayStart = utcDayStart(now);
   const createdAt = now.toISOString();
-  const counters: AcceptCounters = { accepted: 0, duplicates: 0, unknown: 0, rejected: 0 };
+  const retentionDays = input.retentionDays ?? 0;
 
   db.exec("BEGIN IMMEDIATE");
   try {
-    const todayRow = db
-      .prepare(
-        `SELECT COUNT(*) AS n FROM session_facts
-         WHERE reporter = ? AND created_at >= ?`,
-      )
-      .get(input.reporter, dayStart) as { n: number | bigint };
-    let todayNew = Number(todayRow.n);
-
-    for (const raw of input.facts) {
-      const parsed = parseFactFields(raw);
-      if (!parsed) {
-        counters.rejected++;
-        continue;
-      }
-      const skillName = parseSkillName(parsed.skill);
-      if (!skillName) {
-        counters.rejected++;
-        continue;
-      }
-      if (validateFactShape(parsed, now) === "rejected") {
-        counters.rejected++;
-        continue;
-      }
-
-      const artifact = db
-        .prepare(
-          "SELECT id, visibility, owner_team, owner FROM artifacts WHERE type = 'skill' AND name = ?",
-        )
-        .get(skillName) as
-        { id: string; visibility: string; owner_team: string | null; owner: string } | undefined;
-      if (!artifact || !canView(db, input.viewer ?? null, artifact)) {
-        counters.unknown++;
-        continue;
-      }
-
-      const existing = db
-        .prepare(
-          `SELECT id FROM session_facts
-           WHERE reporter = ? AND artifact_id = ? AND session_key = ? AND used_at = ?`,
-        )
-        .get(input.reporter, artifact.id, parsed.session_key, parsed.used_at) as
-        { id: number } | undefined;
-      if (existing) {
-        fillMissingModel(db, existing.id, parsed.model);
-        counters.duplicates++;
-        continue;
-      }
-
-      if (todayNew >= MAX_SESSION_FACTS_PER_DAY) {
-        db.exec("ROLLBACK");
-        return { kind: "rate_limited" };
-      }
-
-      const version = resolveVersionForUsedAt(db, artifact.id, parsed.used_at);
-      if (!version) {
-        counters.unknown++;
-        continue;
-      }
-
-      db.prepare(
-        `INSERT INTO session_facts
-           (artifact_id, version, reporter, session_key, used_at, verification, source, created_at, basis, model)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).run(
-        artifact.id,
-        version,
-        input.reporter,
-        parsed.session_key,
-        parsed.used_at,
-        parsed.verification,
-        input.source,
-        createdAt,
-        parsed.basis,
-        parsed.model,
-      );
-      counters.accepted++;
-      todayNew++;
+    const todayNew: TodayInserts = {
+      n: countTodaysSessionInserts(db, input.reporter, dayStart),
+    };
+    const result = acceptOrdinaryFactsInTx(db, {
+      reporter: input.reporter,
+      source: input.source,
+      facts: input.facts,
+      now,
+      createdAt,
+      viewer: input.viewer,
+      todayNew,
+      retentionDays,
+    });
+    if (result.kind !== "ok") {
+      db.exec("ROLLBACK");
+      return result;
     }
-
     db.exec("COMMIT");
-    return { kind: "ok", counters };
+    return result;
   } catch (e) {
     try {
       db.exec("ROLLBACK");

@@ -118,6 +118,7 @@ configuration error that names the variable, and the process does not start.
 | `SKILLFORGE_ADMIN_PASSWORD` | (generated) | Admin password for an empty database |
 | `SKILLFORGE_PUBLIC_READ` | `true` | Anonymous GET of the catalog |
 | `SKILLFORGE_SESSION_TTL_DAYS` | `30` | Session lifetime in days (1–365) |
+| `SKILLFORGE_SESSION_DATA_RETENTION_DAYS` | `365` | Days to keep session facts and shadow skill facts; `0` keeps everything; older facts are refused on intake |
 | `SKILLFORGE_AGING_DAYS` | `90` | Days before active → aging |
 | `SKILLFORGE_CANDIDATE_TTL_DAYS` | `30` | Candidate lifetime in days (≥ 0) |
 | `SKILLFORGE_DATA_LIFECYCLE` | `on` | Data-based lifecycle rules: `on`/`off` |

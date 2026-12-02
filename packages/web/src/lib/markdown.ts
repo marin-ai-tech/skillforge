@@ -115,6 +115,15 @@ const PRIMARY_BY_TYPE = new Map<string, (name: string, files: FileList) => strin
         (f) => f.path === `mcp/${name}/server.json` || /(^|\/)server\.json$/i.test(f.path),
       ),
   ],
+  [
+    "a2a-agent",
+    (name, files) =>
+      firstMatch(
+        files,
+        (f) => f.path === `a2a/${name}/A2A.md` || /(^|\/)A2A\.md$/i.test(f.path),
+        (f) => f.path === `a2a/${name}/agent-card.json` || /(^|\/)agent-card\.json$/i.test(f.path),
+      ),
+  ],
 ]);
 
 export function primaryFile(type: string, name: string, files: FileList): string | null {

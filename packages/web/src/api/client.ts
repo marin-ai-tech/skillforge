@@ -9,6 +9,8 @@ import type {
   SecurityPolicy,
   McpPolicy,
   McpCard,
+  A2aSection,
+  A2aPolicy,
   McpRelease,
   CommentDto,
   CommentsListResponse,
@@ -752,6 +754,32 @@ export async function postMcpReleaseCheck(name: string): Promise<{ release: McpR
   );
   if (!res.ok) throw await parseError(res);
   return (await res.json()) as { release: McpRelease };
+}
+
+export async function getA2aSection(name: string, version: string): Promise<A2aSection> {
+  const res = await fetch(
+    `/api/v1/artifacts/a2a-agent/${encodeURIComponent(name)}/a2a?version=${encodeURIComponent(version)}`,
+    { credentials: "include" },
+  );
+  if (!res.ok) throw await parseError(res);
+  return (await res.json()) as A2aSection;
+}
+
+export async function getA2aPolicy(): Promise<{ policy: A2aPolicy }> {
+  const res = await fetch("/api/v1/admin/a2a-policy", { credentials: "include" });
+  if (!res.ok) throw await parseError(res);
+  return (await res.json()) as { policy: A2aPolicy };
+}
+
+export async function putA2aPolicy(body: A2aPolicy): Promise<{ policy: A2aPolicy }> {
+  const res = await fetch("/api/v1/admin/a2a-policy", {
+    method: "PUT",
+    credentials: "include",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw await parseError(res);
+  return (await res.json()) as { policy: A2aPolicy };
 }
 
 export async function getMcpPolicy(): Promise<{ policy: McpPolicy }> {
@@ -1971,6 +1999,24 @@ export async function getInventory(): Promise<import("./types.ts").OrganisationI
   const res = await fetch("/api/v1/admin/inventory");
   if (!res.ok) throw await parseError(res);
   return (await res.json()) as import("./types.ts").OrganisationInventory;
+}
+
+/** Organisation summary of locally used skills that are not in the registry (admin). */
+export async function getAdminShadowSkills(): Promise<
+  import("./types.ts").AdminShadowSkillsResponse
+> {
+  const res = await fetch("/api/v1/admin/shadow-skills");
+  if (!res.ok) throw await parseError(res);
+  return (await res.json()) as import("./types.ts").AdminShadowSkillsResponse;
+}
+
+/** The signed-in person's own shadow skills. */
+export async function getMyShadowSkills(): Promise<{
+  items: import("./types.ts").MeShadowSkill[];
+}> {
+  const res = await fetch("/api/v1/me/shadow-skills");
+  if (!res.ok) throw await parseError(res);
+  return (await res.json()) as { items: import("./types.ts").MeShadowSkill[] };
 }
 
 export async function listRollouts(): Promise<{

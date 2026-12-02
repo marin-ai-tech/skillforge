@@ -1,5 +1,13 @@
 export type ArtifactType =
-  "skill" | "command" | "agent" | "hook" | "plugin" | "settings" | "mcp-server" | "rule";
+  | "skill"
+  | "command"
+  | "agent"
+  | "hook"
+  | "plugin"
+  | "settings"
+  | "mcp-server"
+  | "rule"
+  | "a2a-agent";
 
 export type PluginComponentType = "skill" | "command" | "agent" | "hook" | "mcp_server";
 
@@ -76,6 +84,9 @@ export const ISSUE_CODES = {
   E_RULE_PATHS_INVALID: "E_RULE_PATHS_INVALID",
   E_RULE_EXTRA_FILE: "E_RULE_EXTRA_FILE",
   E_RULE_ALWAYS_LONG: "E_RULE_ALWAYS_LONG",
+  E_A2A_CARD_INVALID: "E_A2A_CARD_INVALID",
+  E_A2A_URL_INVALID: "E_A2A_URL_INVALID",
+  E_A2A_POLICY: "E_A2A_POLICY",
 } as const;
 
 export type IssueCode = keyof typeof ISSUE_CODES;

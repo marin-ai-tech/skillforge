@@ -164,6 +164,8 @@ export const ws = {
     sessions: "My sessions",
     sessionsDelete: "Delete my session facts",
     sessionsFacts: "Facts:",
+    sessionsShadow: "Shadow skills:",
+    sessionsNothing: "Nothing to delete.",
     sessionsEmptyRun: "No session usage facts yet. Run",
     sessionsEmptyEnd: "locally to upload privacy-safe facts.",
     usageTitle: "My usage reports",
@@ -180,14 +182,28 @@ export const ws = {
     usageBasis: "reports by basis:",
     usageEmptyA: "No usage reports yet. An agent reports after using a skill with the MCP tool",
     usageEmptyB: "; from a terminal —",
+    usageEmptyIntegration:
+      "Reports sent by an integration token (for example sdlc) are recorded for that token's user.",
+    usageAssignedUses: (n: number) => `assigned to roles: ${n} ${n === 1 ? "use" : "uses"}`,
+    usageReportCount: (n: number) => `${n} ${n === 1 ? "report" : "reports"}`,
     setupTitle: "First steps",
     setupA: "You have API tokens but no agent snapshot or session facts yet. Send a snapshot with",
     setupB: " and session facts with",
-    sessionsDeleteTitle: "Delete session facts",
+    sessionsDeleteTitle: "Delete session data",
     sessionsDeleteBody:
-      "This removes all session usage facts attributed to your account. Artifact metrics will update for other readers.",
-    sessionsDeleteHelp: "Only your facts are deleted. Local transcripts stay on your machine.",
+      "This removes all session usage facts and shadow skills attributed to your account. Artifact metrics will update for other readers.",
+    sessionsDeleteHelp:
+      "Only your own data is deleted: session facts and shadow skills. Local transcripts and skill files stay on your machine.",
     sessionsDeleteConfirm: "Delete",
+    shadowTitle: "My shadow skills",
+    shadowPublishA: "To share one with your team, publish it:",
+    shadowEmptyA: "No shadow skills sent yet. The command",
+    shadowEmptyB:
+      "sends the names and fingerprints of skills you use that are not in the registry.",
+    shadowSessions: (n: number) => `${n} ${n === 1 ? "session" : "sessions"}`,
+    shadowLastUsed: "last used",
+    shadowLoadFailed: "Could not load shadow skills.",
+    shadowLoading: "Loading shadow skills…",
     activity: "Recent activity",
     activityEmpty: "No recent activity yet.",
     activityOn: "on",
@@ -268,7 +284,8 @@ export const ws = {
     roleName: (n: number) => `Role ${n} name`,
     roleDescription: (n: number) => `Role ${n} description`,
     items: (role: string) => `Items of ${role || "the role"}`,
-    itemsHint: "One per line: type/name@version, e.g. skill/plan-it@0.1.0",
+    itemsHint:
+      "One per line: type/name@version, e.g. skill/plan-it@0.1.0 or rule/no-secrets-in-logs@1.0.0",
     lineError: (n: number) => `Line ${n}: expected type/name@version`,
     addRole: "Add role",
     roleLegend: (n: number) => `Role ${n}`,
@@ -283,8 +300,9 @@ export const ws = {
     ready: (name: string, v: string) => `Ready to publish ${name}@${v}`,
     problems: (n: number) => `${n} ${n === 1 ? "problem" : "problems"} — fix and check again`,
     published: (name: string, v: string) => `Published ${name}@${v}`,
-    problemText: (code: string, latest?: string) =>
+    problemText: (code: string, latest?: string, type?: string, allowed?: string[]) =>
       ({
+        item_type_not_allowed: `type ${type ?? ""} cannot be in a method pack (allowed: ${(allowed ?? []).join(", ")})`,
         unknown_item: "not found",
         item_not_active: "not active",
         item_not_org: "not visible to the whole organization",

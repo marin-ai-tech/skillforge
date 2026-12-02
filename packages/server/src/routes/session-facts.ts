@@ -1,14 +1,15 @@
 import type { FastifyPluginAsync } from "fastify";
 import { actorFromRequest } from "../actor.ts";
-import { requireUser } from "../auth/guard.ts";
+import { requireRole, requireUser } from "../auth/guard.ts";
 import type { AppConfig } from "../config.ts";
 import type { Database } from "../repo.ts";
+import { MAX_SESSION_FACTS_BODY, deleteSessionFacts, parseAcceptBody } from "../sessions/facts.ts";
 import {
-  MAX_SESSION_FACTS_BODY,
-  acceptSessionFacts,
-  deleteSessionFacts,
-  parseAcceptBody,
-} from "../sessions/facts.ts";
+  acceptFactsAndShadow,
+  deleteShadowFacts,
+  listAdminShadowSkills,
+  listMyShadowSkills,
+} from "../sessions/shadow.ts";
 
 export type SessionFactsPluginOpts = {
   db: Database;
@@ -16,7 +17,7 @@ export type SessionFactsPluginOpts = {
 };
 
 export const sessionFactsRoutes: FastifyPluginAsync<SessionFactsPluginOpts> = async (app, opts) => {
-  const { db } = opts;
+  const { db, config } = opts;
 
   app.post(
     "/api/v1/me/session-facts",
@@ -27,11 +28,13 @@ export const sessionFactsRoutes: FastifyPluginAsync<SessionFactsPluginOpts> = as
       if (!requireUser(request, reply)) return;
       const parsed = parseAcceptBody(request.body);
       if (!parsed.ok) return reply.code(400).send({ error: parsed.error });
-      const result = acceptSessionFacts(db, {
+      const result = acceptFactsAndShadow(db, {
         reporter: actorFromRequest(request),
         source: parsed.source,
         facts: parsed.facts,
+        localFacts: parsed.localFacts,
         viewer: { username: request.user!.username, role: request.user!.role },
+        retentionDays: config.sessionDataRetentionDays,
       });
       if (result.kind === "bad_request") {
         return reply.code(400).send({ error: result.error });
@@ -39,16 +42,32 @@ export const sessionFactsRoutes: FastifyPluginAsync<SessionFactsPluginOpts> = as
       if (result.kind === "rate_limited") {
         return reply.code(429).send({ error: "rate_limited" });
       }
-      return reply.code(200).send(result.counters);
+      // Without local_facts the answer is the one older clients know.
+      const shadow = parsed.localFacts === undefined ? {} : { shadow: result.shadow };
+      return reply.code(200).send({ ...result.counters, ...shadow });
     },
   );
+
+  app.get("/api/v1/admin/shadow-skills", async (request, reply) => {
+    if (!requireRole(request, reply, "admin")) return;
+    return reply.code(200).send(listAdminShadowSkills(db));
+  });
+
+  app.get("/api/v1/me/shadow-skills", async (request, reply) => {
+    if (!requireUser(request, reply)) return;
+    return reply.code(200).send({
+      items: listMyShadowSkills(db, actorFromRequest(request)),
+    });
+  });
 
   app.delete<{ Querystring: { source?: string } }>(
     "/api/v1/me/session-facts",
     async (request, reply) => {
       if (!requireUser(request, reply)) return;
       const source = typeof request.query.source === "string" ? request.query.source : undefined;
-      const deleted = deleteSessionFacts(db, actorFromRequest(request), source);
+      const reporter = actorFromRequest(request);
+      const deleted =
+        deleteSessionFacts(db, reporter, source) + deleteShadowFacts(db, reporter, source);
       return reply.code(200).send({ deleted });
     },
   );

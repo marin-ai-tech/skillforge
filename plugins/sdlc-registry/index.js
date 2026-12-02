@@ -202,14 +202,30 @@ export async function register(ctx) {
     return [...skills].sort();
   }
 
-  async function reportOne(call, eventId, skill, helped) {
+  /**
+   * usage-breakdown: the report key. An event of a change is keyed by project, change, stage, outcome and skill, so a
+   * repeated check of the same change is a repeat (`occurrence_id` is the event), not a second report; sdlc's event id
+   * hashes the time of the log entry and is new on every repeat. Without a change — the event id, as before.
+   */
+  function reportKey(event, stage, skill, helped) {
+    if (typeof event.change !== "string" || event.change === "") {
+      return { report_id: `${event.id}-${skill}`.slice(0, 128) };
+    }
+    const project = typeof event.project === "string" ? event.project : "";
+    const digest = createHash("sha256")
+      .update([project, event.change, stage, String(helped), skill].join("\n"), "utf8")
+      .digest("hex");
+    return { report_id: `sdlc-${digest.slice(0, 32)}`, occurrence_id: event.id.slice(0, 128) };
+  }
+
+  async function reportOne(call, event, stage, skill, helped) {
     const args = {
       type: "skill",
       name: skill,
       uses: 1,
       helped,
       basis: "assigned",
-      report_id: `${eventId}-${skill}`.slice(0, 128),
+      ...reportKey(event, stage, skill, helped),
     };
     try {
       const r = await call.registry("record_usage", args);
@@ -227,7 +243,7 @@ export async function register(ctx) {
       return { event: name, reported: [], skipped: name || "no event" };
     const reported = [];
     for (const s of await stageSkills(call, outcome.stage)) {
-      reported.push(await reportOne(call, event.id, s, outcome.helped));
+      reported.push(await reportOne(call, event, outcome.stage, s, outcome.helped));
     }
     return { event: name, reported };
   }

@@ -34,6 +34,26 @@ export type SecurityReport = {
 
 export type SecurityPolicy = { block_publish_on: "none" | "high" | "medium" };
 
+/** A2A part of an a2a-agent card (a2a-agent-type): the snapshot's whitelist and the current policy's verdict. */
+export type A2aSchemeKind =
+  "http-bearer" | "http" | "api-key" | "oauth2" | "openid-connect" | "mtls" | "unknown";
+export type A2aSection = {
+  version: string;
+  card_url: string | null;
+  fetched_at: string;
+  name: string | null;
+  description: string | null;
+  agent_version: string | null;
+  provider: { organization: string; url: string } | null;
+  documentation_url: string | null;
+  interfaces: Array<{ url: string; protocol_binding: string; protocol_version: string }>;
+  security_schemes: Array<{ id: string; kind: A2aSchemeKind }>;
+  capabilities: { streaming: boolean; push_notifications: boolean };
+  skills: Array<{ id: string; name: string; description: string | null; tags: string[] }>;
+  policy: { allowed: boolean; reasons: string[] };
+};
+export type A2aPolicy = { card_origins: string[] };
+
 /** MCP part of an mcp-server card (mcp-server-card): names and flags, never values. */
 export type McpCardInput = {
   name: string;
@@ -234,12 +254,22 @@ export type ArtifactRuntimeMetrics = {
 
 export type ArtifactMetrics = {
   sessions_count: number;
+  invoked_sessions_count?: number;
   preloaded_sessions_count?: number;
+  assigned_uses?: number;
+  assigned_repeats?: number;
   users_count: number;
   last_used_at: string | null;
   verification: { pass: number; fail: number; none: number; pass_rate: number | null };
   skill_age_days: number;
-  versions: Array<{ version: string; sessions_count: number }>;
+  /** session-fact-installed-version: by version from facts installed and set by time (older servers lack the splits). */
+  versions: Array<{
+    version: string;
+    sessions_count: number;
+    installed_sessions_count?: number;
+    time_sessions_count?: number;
+  }>;
+  version_unknown_sessions_count?: number;
   /** metrics-by-runtime: the same facts by agent; `runtime: null` is every other source. */
   by_runtime?: ArtifactRuntimeMetrics[];
   /** session-fact-model: by agent and model; `model: null` is any model not shown or not reported. */
@@ -321,11 +351,17 @@ export type UsageBySource = {
   basis?: "loaded" | "assigned" | null;
   reports: number;
   reporters: number;
+  repeats?: number;
 } & UsageStats;
+
+/** usage-breakdown: reports with basis `assigned`, outside `total` and Transfer Rate. */
+export type AssignedUsage = { reports: number; uses: number; helped: number; repeats: number };
 
 export type UsageSummary = {
   versions: Array<{ version: string } & UsageStats>;
   total: UsageStats;
+  assigned?: AssignedUsage;
+  all_uses?: number;
   by_source?: UsageBySource[];
 };
 
@@ -984,6 +1020,7 @@ export type MeUsageItem = {
   uses: number;
   helped: number;
   not_helped: number;
+  assigned_uses?: number;
   basis: { loaded: number; assigned: number; unspecified: number };
   last_version: string | null;
   last_reported_at: string;
@@ -1385,6 +1422,30 @@ export type InventoryMcp = {
   servers: InventoryMcpServer[];
 };
 
+/** Shadow skills used locally and not in the registry (admin inventory). */
+export type AdminShadowSkill = {
+  name: string;
+  fingerprint: string | null;
+  people: number;
+  agents: number;
+  sessions: number;
+  pass_rate: number | null;
+};
+
+/** Admin inventory summary: named skills (two or more people) plus the hidden count. */
+export type AdminShadowSkillsResponse = {
+  items: AdminShadowSkill[];
+  single_person_skills: number;
+};
+
+/** The signed-in person's own shadow skills (My space). */
+export type MeShadowSkill = {
+  name: string;
+  fingerprint: string;
+  sessions: number;
+  last_used_at: string;
+};
+
 /** Rollout through pull requests (pr-rollout). */
 export type Rollout = {
   id: number;
@@ -1435,6 +1496,8 @@ export type MethodPackProblem = {
   code: string;
   message: string;
   latest?: string;
+  /** item_type_not_allowed (pack-rules): the types a method pack may hold. */
+  allowed?: string[];
 };
 
 /** The body of POST /api/v1/packs and /api/v1/packs/check. */

@@ -40,7 +40,8 @@ export function diffMethodPackVersions(a: PackVersion, b: PackVersion): MethodPa
   return out;
 }
 
-const LINE_RE = /^([a-z]+)\/([a-z0-9]+(?:-[a-z0-9]+)*)@(\S+)$/;
+// pack-rules: the type is a word with hyphens (mcp-server, a2a-agent), so the registry can name a type outside the pack.
+const LINE_RE = /^([a-z0-9]+(?:-[a-z0-9]+)*)\/([a-z0-9]+(?:-[a-z0-9]+)*)@(\S+)$/;
 
 /** Items from the form's text: one `type/name@version` per line; blank lines are skipped. */
 export function parseItemLines(text: string): {

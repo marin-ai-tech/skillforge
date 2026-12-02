@@ -80,6 +80,7 @@ The canonical formats follow Claude Code plugins and the agentskills.io skill fo
 | `settings` | `SETTINGS.md` + `settings.json` | `settings/<name>/…` | `skillforge settings apply`, not the marketplace |
 | `mcp-server` | `MCP.md` + `server.json` | `mcp/<name>/…` | described in the catalog; configured in the agent by hand |
 | `rule` | one `<name>.md` with frontmatter (optional `paths`) | `rules/<name>.md` | Claude Code, Cursor and OpenCode; not the marketplace |
+| `a2a-agent` | `A2A.md` + `agent-card.json`, fetched by the registry (`POST /api/v1/a2a-agents`) | `a2a/<name>/…` | called over A2A; not installed |
 
 The author's frontmatter is never rewritten: the digest covers exactly what was published. Registry metadata (status,
 provenance, evidence, counters) lives in the database. Bundle limits: 64 MiB in total, 16 MiB per file, at most
@@ -98,7 +99,7 @@ provenance, evidence, counters) lives in the database. Bundle limits: 64 MiB in 
 
 - **Marketplace.** `GET /marketplace.json` (also `/api/v1/marketplace.json`) returns a Claude Code
   `.claude-plugin/marketplace.json`. By default it lists `active` artifacts; `?status=candidate,active` gives a preview
-  and `?type=` filters by type. `settings`, `mcp-server` and `rule` are not listed. Each entry's source follows
+  and `?type=` filters by type. `settings`, `mcp-server`, `rule` and `a2a-agent` are not listed. Each entry's source follows
   `SKILLFORGE_MARKETPLACE_SOURCE`: an `archive` (a zip with its `sha256`) or a `command` that runs
   `skillforge plugin-dir` on the client.
 - **Plugin archives.** `GET /api/v1/plugins/<type>/<name>/<version>.zip` (plugin root at the archive root) and

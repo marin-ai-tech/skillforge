@@ -24,8 +24,8 @@ A method pack is how a team works, as roles with artifacts at pinned versions. T
 ## Common tasks
 
 1. To publish a new version, the owner or an admin presses **New version** (`pack-new-version`). The form is filled from the latest version, with the next patch version suggested.
-2. Edit the roles: each role has a name, a description and its items, one per line as `type/name@version`, for example `skill/plan-it@0.2.0`.
-3. Press **Check** (`pack-check`). The registry lists every problem at once (`pack-problems`): an item not found, not active, not visible to the whole organization or with security findings not cleared, and problems of the pack itself (not the owner, a version not higher than the latest). Nothing is published by a check.
+2. Edit the roles: each role has a name, a description and its items, one per line as `type/name@version`, for example `skill/plan-it@0.2.0` or `rule/no-secrets-in-logs@1.0.0`. A pack holds skills, commands, agents, hooks, plugins, settings profiles and rules; an MCP server cannot be in a pack yet.
+3. Press **Check** (`pack-check`). The registry lists every problem at once (`pack-problems`): a type that cannot be in a pack (with the allowed types), an item not found, not active, not visible to the whole organization or with security findings not cleared, and problems of the pack itself (not the owner, a version not higher than the latest). Nothing is published by a check.
 4. **Publish** (`pack-publish`) becomes available after a successful check of exactly the current content; any edit needs a new check. After publishing, the page shows the new version.
 
 > [!TIP]

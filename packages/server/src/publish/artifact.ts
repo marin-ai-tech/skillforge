@@ -162,7 +162,11 @@ export function prepareArtifactPublish(
     return { kind: "provenance_invalid" };
   }
 
-  const prepared = preparePublish(ctx.db, body, { username: ctx.actor, role: ctx.role });
+  const prepared = preparePublish(ctx.db, body, {
+    username: ctx.actor,
+    role: ctx.role,
+    ...(ctx.a2aRegistration ? { a2aRegistration: true } : {}),
+  });
   if (prepared.kind === "bad_request") {
     return prepared;
   }

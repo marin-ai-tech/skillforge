@@ -3,7 +3,7 @@ import type { Role } from "../auth/users.ts";
 import { getArtifactByTypeName, getVersion, type Database } from "../repo.ts";
 import { securityGate } from "../security/clearance.ts";
 import { canView } from "../visibility/index.ts";
-import { getPack, type PackItem, type PackManifest } from "./packs.ts";
+import { getPack, METHOD_PACK_TYPES, type PackItem, type PackManifest } from "./packs.ts";
 
 /** One problem of a method pack draft (pack-authoring): of an item in a role, or of the pack itself (`role: null`). */
 export type MethodPackProblem = {
@@ -14,9 +14,26 @@ export type MethodPackProblem = {
   code: string;
   message: string;
   latest?: string;
+  /** item_type_not_allowed: the types a method pack may hold. */
+  allowed?: string[];
 };
 
 export type MethodPackActor = { username: string; role: Role };
+
+/** pack-rules: a type outside the pack, checked before the registry lookup, so it says nothing about what exists. */
+function typeProblem(
+  at: { role: string; type: string; name: string; version: string },
+  label: string,
+): MethodPackProblem | null {
+  if (METHOD_PACK_TYPES.includes(at.type)) return null;
+  const allowed = [...METHOD_PACK_TYPES];
+  return {
+    ...at,
+    code: "item_type_not_allowed",
+    message: `${label}: type ${at.type} cannot be in a method pack; allowed: ${allowed.join(", ")}`,
+    allowed,
+  };
+}
 
 /**
  * The first problem of one item, in the order the registry always used. An item the actor cannot see is unknown, so
@@ -30,6 +47,8 @@ function itemProblem(
 ): MethodPackProblem | null {
   const label = `${item.type}/${item.name}@${item.version}`;
   const at = { role, type: item.type, name: item.name, version: item.version };
+  const wrongType = typeProblem(at, label);
+  if (wrongType) return wrongType;
   const row = getArtifactByTypeName(db, item.type, item.name);
   const visible = row && !row.purged_at && canView(db, actor, row);
   const version = visible ? getVersion(db, row.id, item.version) : null;

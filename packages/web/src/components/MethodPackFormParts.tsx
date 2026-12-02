@@ -83,7 +83,7 @@ export function HeadFields({
 
 function problemLine(p: MethodPackProblem): string {
   const S = STR.ws.packs;
-  const what = S.problemText(p.code, p.latest);
+  const what = S.problemText(p.code, p.latest, p.type, p.allowed);
   return p.role === null
     ? `${S.packProblem}: ${what}`
     : `${p.role} — ${p.type}/${p.name}@${p.version}: ${what}`;

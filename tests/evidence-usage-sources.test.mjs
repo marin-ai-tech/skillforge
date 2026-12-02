@@ -63,8 +63,8 @@ test("by_source: api and mcp separately, in descending order of uses; a source o
   const r = await api(base, "GET", "/api/v1/artifacts/skill/sourced/usage");
   assert.equal(r.status, 200);
   assert.deepEqual(r.data.by_source, [
-    { source: "api", basis: null, reports: 1, reporters: 1, uses: 10, helped: 4, transfer_rate: 0.4 },
-    { source: "mcp", basis: null, reports: 2, reporters: 1, uses: 6, helped: 6, transfer_rate: 1 },
+    { source: "api", basis: null, reports: 1, reporters: 1, repeats: 0, uses: 10, helped: 4, transfer_rate: 0.4 },
+    { source: "mcp", basis: null, reports: 2, reporters: 1, repeats: 0, uses: 6, helped: 6, transfer_rate: 1 },
   ]);
   assert.equal(r.data.total.uses, 16);
 });

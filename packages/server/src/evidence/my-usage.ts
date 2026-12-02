@@ -11,6 +11,8 @@ export type MyUsageItem = {
   uses: number;
   helped: number;
   not_helped: number;
+  /** usage-breakdown: uses of the assigned reports; `uses` and `helped` count only the counted ones. */
+  assigned_uses: number;
   basis: { loaded: number; assigned: number; unspecified: number };
   last_version: string | null;
   last_reported_at: string;
@@ -33,6 +35,7 @@ type Row = {
   reports: number | bigint;
   uses: number | bigint;
   helped: number | bigint;
+  assigned_uses: number | bigint;
   loaded: number | bigint;
   assigned: number | bigint;
   unspecified: number | bigint;
@@ -60,6 +63,7 @@ function toItem(db: Database, reporter: string, r: Row): MyUsageItem {
     uses,
     helped,
     not_helped: uses - helped,
+    assigned_uses: Number(r.assigned_uses),
     basis: {
       loaded: Number(r.loaded),
       assigned: Number(r.assigned),
@@ -78,7 +82,10 @@ export function myUsageSummary(db: Database, viewer: NonNullable<Viewer>): MyUsa
   const rows = db
     .prepare(
       `SELECT a.id, a.type, a.name, a.visibility, a.owner_team, a.owner,
-              COUNT(*) AS reports, SUM(r.uses) AS uses, SUM(r.helped) AS helped,
+              COUNT(*) AS reports,
+              SUM(CASE WHEN r.basis = 'assigned' THEN 0 ELSE r.uses END) AS uses,
+              SUM(CASE WHEN r.basis = 'assigned' THEN 0 ELSE r.helped END) AS helped,
+              SUM(CASE WHEN r.basis = 'assigned' THEN r.uses ELSE 0 END) AS assigned_uses,
               SUM(CASE WHEN r.basis = 'loaded' THEN 1 ELSE 0 END) AS loaded,
               SUM(CASE WHEN r.basis = 'assigned' THEN 1 ELSE 0 END) AS assigned,
               SUM(CASE WHEN r.basis IS NULL THEN 1 ELSE 0 END) AS unspecified,

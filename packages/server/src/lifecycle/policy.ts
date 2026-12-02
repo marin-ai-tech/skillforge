@@ -125,7 +125,9 @@ export function lastActivityAt(
     .get(artifactId) as { t: string | null } | undefined;
   bump(sess?.t ?? null);
   const usage = db
-    .prepare("SELECT MAX(reported_at) AS t FROM artifact_usage_reports WHERE artifact_id = ?")
+    .prepare(
+      "SELECT MAX(reported_at) AS t FROM artifact_usage_reports WHERE artifact_id = ? AND basis IS NOT 'assigned'",
+    )
     .get(artifactId) as { t: string | null } | undefined;
   bump(usage?.t ?? null);
   return max;
@@ -155,7 +157,7 @@ export function loadWindowReports(
   return db
     .prepare(
       `SELECT reporter, uses, helped FROM artifact_usage_reports
-       WHERE artifact_id = ? AND reported_at >= ?`,
+       WHERE artifact_id = ? AND reported_at >= ? AND basis IS NOT 'assigned'`,
     )
     .all(artifactId, windowStartIso) as Array<{ reporter: string; uses: number; helped: number }>;
 }
@@ -201,7 +203,7 @@ export function countUsageEventsInWindow(
   const reports = db
     .prepare(
       `SELECT COUNT(*) AS n FROM artifact_usage_reports
-       WHERE artifact_id = ? AND reported_at >= ?`,
+       WHERE artifact_id = ? AND reported_at >= ? AND basis IS NOT 'assigned'`,
     )
     .get(artifactId, windowStartIso) as { n: number | bigint };
   return Number(sessions.n) + Number(reports.n);

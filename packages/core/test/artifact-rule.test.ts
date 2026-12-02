@@ -22,8 +22,10 @@ const parse = (files: Array<{ path: string; content: Buffer }>) =>
   parseArtifact({ type: "rule", files });
 const codes = (r: ReturnType<typeof parse>) => (r.ok ? [] : r.errors.map((e) => e.code));
 
-test("the type table ends with rule", () => {
-  const last = ARTIFACT_TYPES.at(-1)!;
+// a2a-agent-type: the A2A agent type follows rule.
+test("rule is followed only by a2a-agent in the type table", () => {
+  assert.equal(ARTIFACT_TYPES.at(-1)!.id, "a2a-agent");
+  const last = ARTIFACT_TYPES.at(-2)!;
   assert.equal(last.id, "rule");
   assert.equal(last.label, "Rule");
   assert.equal(last.plural, "Rules");

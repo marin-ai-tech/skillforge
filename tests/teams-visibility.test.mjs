@@ -490,6 +490,8 @@ test("route inventory: every path with /:type/:name is known to the test (a new 
     "/api/v1/artifacts/:type/:name/mcp",
     // mcp-version-tracking: manual release check; the outsider case is below.
     "/api/v1/artifacts/:type/:name/mcp/release-check",
+    // a2a-agent-type: covered by the visibility gate; tests/a2a-agent-type.test.mjs checks a team artifact.
+    "/api/v1/artifacts/:type/:name/a2a",
     "/api/v1/artifacts/:type/:name/comments",
     "/api/v1/artifacts/:type/:name/watch",
     "/api/v1/artifacts/:type/:name/metadata",

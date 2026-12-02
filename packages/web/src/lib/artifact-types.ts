@@ -11,6 +11,7 @@ export const FALLBACK_TYPE_IDS = [
   "settings",
   "mcp-server",
   "rule",
+  "a2a-agent",
 ] as const;
 
 export type ArtifactType = (typeof FALLBACK_TYPE_IDS)[number];

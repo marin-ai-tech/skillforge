@@ -30,7 +30,14 @@ function UsageRow({ item }: { item: MeUsageItem }) {
         >
           {item.type}/{item.name}
         </Link>
-        <span className="text-ink-2">{S.usageCounts(item.reports, item.helped, item.uses)}</span>
+        <span className="text-ink-2">
+          {item.uses === 0 && item.assigned_uses
+            ? S.usageReportCount(item.reports)
+            : S.usageCounts(item.reports, item.helped, item.uses)}
+          {item.assigned_uses ? (
+            <span className="text-muted"> · {S.usageAssignedUses(item.assigned_uses)}</span>
+          ) : null}
+        </span>
       </div>
       <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
         <span>{bases(item)}</span>
@@ -71,7 +78,7 @@ export function UsageSection({ usage }: { usage: MeOverview["usage_reports"] }) 
           <code className={code}>
             {"skillforge report-usage <type>/<name> --uses N --helped M"}
           </code>
-          .
+          . {S.usageEmptyIntegration}
         </div>
       ) : (
         <>

@@ -72,6 +72,7 @@ import {
 } from "./commands/hooks.ts";
 
 import { runMcp } from "./commands/mcp.ts";
+import { runA2aRegister, type A2aRegisterFlags } from "./commands/a2a.ts";
 import { runPluginDir } from "./commands/plugin-dir.ts";
 import { runSettingsApply } from "./commands/settings.ts";
 import {
@@ -348,6 +349,32 @@ addGlobals(
   const ctx = createContext(globalsFrom(cmd));
   try {
     await runSuggest(ctx, opts);
+  } catch (e) {
+    handleError(ctx, e);
+  }
+});
+
+const a2a = program
+  .command("a2a")
+  .description("A2A agents in the registry: the registry fetches the agent card itself");
+addGlobals(
+  a2a
+    .command("register")
+    .description("Register an A2A agent by the address of its agent card (a candidate for review)")
+    .argument("<name>", "Artifact name, kebab-case")
+    .option(
+      "--card-url <url>",
+      "Address of the agent card, e.g. https://host/.well-known/agent-card.json",
+    )
+    .option("--description <text>", "Description (default: the card's)")
+    .option("--tag <tag>", "Tag (repeatable)", (v: string, prev: string[] = []) => [...prev, v])
+    .option("--version <semver>", "Version (default: the card's version when it is semver)")
+    .option("--visibility <scope>", "org or team")
+    .option("--team <name>", "Owner team when --visibility team"),
+).action(async (name: string, opts: A2aRegisterFlags, cmd: Command) => {
+  const ctx = createContext(globalsFrom(cmd));
+  try {
+    await runA2aRegister(ctx, name, opts);
   } catch (e) {
     handleError(ctx, e);
   }
@@ -1098,10 +1125,18 @@ addGlobals(
     .option("--root <dir>", "Sessions root directory")
     .option("--since <date>", "Only facts with used_at >= date (ISO)")
     .option("--no-model", "Send no model name with the facts")
+    .option("--include-local", "Also send name and fingerprint of local skills not in the registry")
     .option("--dry-run", "Print facts without uploading", false),
 ).action(
   async (
-    opts: { harness?: string; root?: string; since?: string; dryRun?: boolean; model?: boolean },
+    opts: {
+      harness?: string;
+      root?: string;
+      since?: string;
+      dryRun?: boolean;
+      model?: boolean;
+      includeLocal?: boolean;
+    },
     cmd: Command,
   ) => {
     const ctx = createContext(globalsFrom(cmd));
@@ -1112,6 +1147,7 @@ addGlobals(
         since: opts.since,
         dryRun: Boolean(opts.dryRun),
         noModel: opts.model === false,
+        includeLocal: Boolean(opts.includeLocal),
       });
     } catch (e) {
       handleError(ctx, e);

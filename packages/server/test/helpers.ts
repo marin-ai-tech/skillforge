@@ -22,6 +22,7 @@ export function makeConfig(overrides: Partial<AppConfig> = {}): {
     adminPassword: TEST_ADMIN_PASSWORD,
     publicRead: true,
     sessionTtlDays: 30,
+    sessionDataRetentionDays: 365,
     agingDays: 90,
     candidateTtlDays: 30,
     dataLifecycleEnabled: true,

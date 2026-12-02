@@ -13,6 +13,7 @@ const DEFAULT_AGING_DAYS = 90;
 const DEFAULT_CANDIDATE_TTL_DAYS = 30;
 const DEFAULT_IMPORT_TTL_MINUTES = 15;
 const DEFAULT_RUN_OUTPUT_RETENTION_DAYS = 30;
+const DEFAULT_SESSION_DATA_RETENTION_DAYS = 365;
 const DEFAULT_RUN_OUTPUT_MAX_BYTES = 1024 * 1024;
 
 /**
@@ -120,6 +121,8 @@ export type AppConfig = {
   evalAblationAuto: boolean;
   /** SKILLFORGE_RUN_OUTPUT_RETENTION_DAYS (default 30, 0 = keep forever). */
   runOutputRetentionDays: number;
+  /** SKILLFORGE_SESSION_DATA_RETENTION_DAYS (default 365, 0 = keep forever). */
+  sessionDataRetentionDays: number;
   /** SKILLFORGE_RUN_OUTPUT_MAX_BYTES (default 1 MiB per stored stream). */
   runOutputMaxBytes: number;
   /** SKILLFORGE_ORCHESTRATION_ENABLED (default false): workflows/routines/hooks-runtime API + scheduler. */
@@ -772,6 +775,7 @@ export function parseConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   let evalMaxRunsPerDay: number;
   let evalAblationAuto: boolean;
   let runOutputRetentionDays: number;
+  let sessionDataRetentionDays: number;
   let runOutputMaxBytes: number;
   let orchestrationEnabled: boolean;
   let routinesDisabled: boolean;
@@ -862,6 +866,11 @@ export function parseConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       env.SKILLFORGE_RUN_OUTPUT_RETENTION_DAYS,
       DEFAULT_RUN_OUTPUT_RETENTION_DAYS,
       "SKILLFORGE_RUN_OUTPUT_RETENTION_DAYS",
+    );
+    sessionDataRetentionDays = parseNonNegIntDays(
+      env.SKILLFORGE_SESSION_DATA_RETENTION_DAYS,
+      DEFAULT_SESSION_DATA_RETENTION_DAYS,
+      "SKILLFORGE_SESSION_DATA_RETENTION_DAYS",
     );
     runOutputMaxBytes = parsePosInt(
       env.SKILLFORGE_RUN_OUTPUT_MAX_BYTES,
@@ -964,6 +973,7 @@ export function parseConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     evalMaxRunsPerDay,
     evalAblationAuto,
     runOutputRetentionDays,
+    sessionDataRetentionDays,
     runOutputMaxBytes,
     orchestrationEnabled,
     routinesDisabled,

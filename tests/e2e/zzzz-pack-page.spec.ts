@@ -97,6 +97,23 @@ test.describe("method pack page", () => {
     await expect(page.locator(tid("pack-header"))).toContainText("1.1.1");
   });
 
+  // pack-rules: a type outside the pack is a problem of its line that names the allowed types; the hint shows a rule.
+  test("new version form: a type outside the pack names the allowed types and blocks publishing", async ({ page }, info) => {
+    const n = await setUp(page, info);
+    await page.goto(`/packs/${n.pack}`);
+    await page.locator(tid("pack-new-version")).click();
+    const form = page.locator(tid("pack-form"));
+    await expect(form).toContainText("rule/no-secrets-in-logs@1.0.0");
+    const items = form.getByLabel(/items/i).first();
+    await items.fill(`skill/${n.plan}@0.2.0\nmcp-server/${n.plan}-mcp@0.1.0`);
+    await form.locator(tid("pack-check")).click();
+    const problems = form.locator(tid("pack-problems"));
+    await expect(problems).toContainText(`mcp-server/${n.plan}-mcp@0.1.0`);
+    await expect(problems).toContainText("skill, command, agent, hook, plugin, settings, rule");
+    await expect(problems).not.toContainText(`skill/${n.plan}@0.2.0`);
+    await expect(form.locator(tid("pack-publish"))).toBeDisabled();
+  });
+
   test("/packs: the name links to the page, roles open with aria-expanded", async ({ page }, info) => {
     const n = await setUp(page, info);
     await page.goto("/packs");

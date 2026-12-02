@@ -344,6 +344,8 @@ function ensureUsage(db: Database, summary: SummaryLine[]): void {
       report_id: USAGE_REPORT_ID,
       // A demo report is not based on anything measured; `basis` is required since session-sources.
       basis: null,
+      // usage-breakdown: no event sent this report, so it has no occurrence.
+      occurrence_id: null,
     },
   });
   if (result.kind === "not_found") {

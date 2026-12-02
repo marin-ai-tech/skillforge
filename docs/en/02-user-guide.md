@@ -13,7 +13,7 @@ section links to the page with the details. Support table: help topic
 
 - **Artifact** — a registry unit with a name, a type, and a version history.
   Types: `skill`, `command`, `agent`, `hook`, `plugin`, `settings`, `mcp-server`,
-  `rule` ([Artifact types](05-artifact-types.md)).
+  `rule`, `a2a-agent` ([Artifact types](05-artifact-types.md)).
 - **Version** — an immutable content snapshot with a semver version, a digest
   (sha256), and provenance (where it came from). A version is never overwritten.
 - **Version channel** — every version is in exactly one channel, `stable` or
@@ -176,9 +176,12 @@ skillforge harvest sessions --out <dir> --name <name>
   registry artifacts whose tags match those signals. It runs only after
   consent: `--accept` agrees, `--revoke` withdraws.
 - **Method packs.** `/packs` lists team method packs: a versioned set of
-  roles, each with artifacts at pinned versions.
+  roles, each with artifacts at pinned versions — skills, commands, agents,
+  hooks, plugins, settings profiles and rules (not MCP servers yet).
   `skillforge pack install team-method@1.0.0 --role developer` installs one
-  role (all roles without `--role`); `sync` keeps the pinned versions, installing a
+  role (all roles without `--role`); a rule goes where `install rule/<name>`
+  puts it for that agent, and an item the agent cannot take stops the install
+  before anything is written; `sync` keeps the pinned versions, installing a
   newer pack version moves them. `skillforge pack list` lists packs. A pack has its own page,
   `/packs/<name>`, with versions, who published them and a diff between two versions; its owner
   publishes a new version there after a check, or with `skillforge pack publish pack.json`
@@ -201,6 +204,9 @@ skillforge harvest sessions --out <dir> --name <name>
 - `skillforge settings apply` — settings profiles (Claude Code only).
 - `mcp-server` — an approved MCP server: not installed into agents yet; configure it
   by hand as its artifact page shows. Admins set the MCP policy on `/admin/lifecycle`.
+- `a2a-agent` — a running A2A agent: `skillforge a2a register <name> --card-url <url>`;
+  nothing is installed, clients call it over A2A with a token its owner issues. Admins set the
+  A2A policy on `/admin/lifecycle`.
 - MCP server: `<server>/mcp` over HTTP, or the `skillforge mcp` stdio bridge, with an
   MCP token — gives the agent read access to the registry. A ready prompt lets the
   agent connect itself ([Connect with a prompt](13-mcp.md#connect-with-a-prompt)).
@@ -271,7 +277,8 @@ For management (admin): `/admin/report` — use by consuming team and by
 artifact over a period, the trend, a context token estimate and the artifacts
 nobody used. The artifact card's metrics show session usage **by agent** and **by model**:
 sessions, users and verification pass rate per agent the sessions were imported
-from and per model that called the skill. Reviewers also see, at the bottom of
+from and per model that called the skill, sessions that invoked the skill apart from those that only
+preloaded it, and uses assigned to roles (for example by sdlc gates) apart from counted uses. Reviewers also see, at the bottom of
 `/metrics`, how each eval runtime (agent and model) solved the eval tasks of all skills.
 Definitions: [Metrics dashboard](15-metrics-dashboard.md); how session usage is
 collected: [Session metrics](16-session-metrics.md).

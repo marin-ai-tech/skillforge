@@ -6,7 +6,18 @@ import type { Database } from "../repo.ts";
  * at exact versions. The pack holds references, not copies, so installing goes through the usual `install`.
  */
 const NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const TYPES = new Set(["skill", "command", "agent", "hook", "plugin", "settings"]);
+// a2a-agent-type: a type id may hold digits (a2a-agent).
+const TYPE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** pack-rules: the only list of the types a method pack may hold — every catalog type except mcp-server. */
+export const METHOD_PACK_TYPES: readonly string[] = [
+  "skill",
+  "command",
+  "agent",
+  "hook",
+  "plugin",
+  "settings",
+  "rule",
+];
 const MAX_ROLES = 20;
 const MAX_ITEMS = 100;
 
@@ -35,8 +46,9 @@ function text(v: unknown, max: number, what: string): string {
 
 function parseItem(v: unknown): PackItem {
   const o = (v ?? {}) as Record<string, unknown>;
-  if (typeof o.type !== "string" || !TYPES.has(o.type))
-    throw bad("item type is not an artifact type");
+  // The shape only: a type outside the pack is a problem of the item (item_type_not_allowed), not a bad body.
+  if (typeof o.type !== "string" || o.type.length > 32 || !TYPE_RE.test(o.type))
+    throw bad("item type must be a lowercase kebab-case word");
   if (typeof o.name !== "string" || !NAME_RE.test(o.name))
     throw bad("item name must be kebab-case");
   if (typeof o.version !== "string" || !semver.valid(o.version))

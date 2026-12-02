@@ -11,6 +11,7 @@ export {
 } from "./artifact/index.ts";
 export { KNOWN_SETTINGS_KEYS, KNOWN_SETTINGS_KEYS_AS_OF } from "./artifact/settings.ts";
 export { validateName } from "./artifact/skill.ts";
+export { a2aUrlProblem, checkAgentCard, isInternalIpLiteral } from "./artifact/a2a-agent-checks.ts";
 export type {
   ArtifactType,
   ArtifactTypeDef,

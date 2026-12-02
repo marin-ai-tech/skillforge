@@ -1,0 +1,35 @@
+## Skills of this stage (build)
+
+## Skill pdf-tools
+
+# PDF tools
+
+Extract text with the bundled script.
+
+## Skill other-skill
+
+A heading inside this skill's own text.
+
+## Skill review-kit
+
+# Review kit
+
+Read the diff before the summary.
+
+## Skill absent-skill
+
+Missing: this skill is not installed in the project. Load it by name if your tool has it.
+
+## Skill big-skill
+
+Past the 48 KiB limit of this output: load it by name.
+If the output above is missing, run `npx --no-install sdlc team skills --stage build`.
+
+Build the change task by task.
+
+## Stage resources (build)
+
+- First step, before any stage work: follow the stage's skills printed at the start of this command. Load the skills `pdf-tools`, `review-kit`, `absent-skill`, `big-skill` by name only when their text is missing there.
+- Skills for this stage: `pdf-tools`, `review-kit`, `absent-skill`, `big-skill`.
+- In your final report, name the skills loaded and explain why any listed skill could not be loaded.
+- Other skills, subagents and MCP servers of the project are not for this stage.

@@ -218,6 +218,8 @@ export const base = {
       rate: "Transfer Rate",
     },
     bySourceGap: "Part of the uses was recorded without reports (for example by an import).",
+    assignedLine: (reports: number, uses: number, repeats: number) =>
+      `Assigned to roles, not confirmed as applied: ${reports} ${reports === 1 ? "report" : "reports"}, ${uses} ${uses === 1 ? "use" : "uses"} — not counted in Uses, Helped or Transfer Rate. Sent again by later events: ${repeats}.`,
     report: "Report usage",
     listTitle: "Evidence for",
     validatedAt: "validated",

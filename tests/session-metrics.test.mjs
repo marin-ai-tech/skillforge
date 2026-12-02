@@ -116,7 +116,9 @@ test("--dry-run: only facts of registry skills, hash instead of sessionId, no te
   const facts = out.facts;
   assert.ok(Array.isArray(facts), "--dry-run --json prints facts");
   assert.ok(facts.every((f) => f.skill === "pdf-tools"), "only skills from the registry");
-  assert.deepEqual(Object.keys(facts[0]).sort(), ["session_key", "skill", "used_at", "verification"]);
+  // session-fact-installed-version: the fact also carries the installed version (null: no install found for the session).
+  assert.deepEqual(Object.keys(facts[0]).sort(), ["session_key", "skill", "used_at", "verification", "version"]);
+  assert.equal(facts[0].version, null);
   const byKey = Object.fromEntries(facts.map((f) => [f.session_key, f.verification]));
   const want = Object.fromEntries(Object.entries(EXPECT).map(([sid, v]) => [key(sid), v]));
   assert.deepEqual(byKey, want, "check results and session hashes");
@@ -142,7 +144,9 @@ test("import: intake, idempotency, metrics, Skill Age, versions", async () => {
   assert.deepEqual(m.verification, { pass: 3, fail: 1, none: 2, pass_rate: 0.75 });
   assert.ok(m.last_used_at && Date.parse(m.last_used_at) > Date.parse("2026-09-01"));
   assert.equal(m.skill_age_days, 0);
-  assert.deepEqual(m.versions, [{ version: "0.1.0", sessions_count: 6 }]);
+  // session-fact-installed-version: these logs name no project with an install, so every version is unknown.
+  assert.deepEqual(m.versions, []);
+  assert.equal(m.version_unknown_sessions_count, 6);
   assert.equal((await api("GET", A)).data.artifact.skill_age_days, 0);
   const empty = await api("GET", `${A}-nope/metrics`);
   assert.equal(empty.status, 404);

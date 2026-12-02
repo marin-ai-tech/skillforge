@@ -16,7 +16,7 @@ test("FALLBACK_TYPE_IDS equals the ARTIFACT_TYPES ids of the core", async () => 
   assert.ok(existsSync(LIST), "no packages/web/src/lib/artifact-types.ts");
   const m = /FALLBACK_TYPE_IDS\s*=\s*\[([^\]]*)\]/.exec(readFileSync(LIST, "utf8"));
   assert.ok(m, "no FALLBACK_TYPE_IDS = [...]");
-  const webIds = [...m[1].matchAll(/"([a-z-]+)"/g)].map((x) => x[1]);
+  const webIds = [...m[1].matchAll(/"([a-z0-9-]+)"/g)].map((x) => x[1]);
   assert.deepEqual(webIds, coreIds);
 });
 

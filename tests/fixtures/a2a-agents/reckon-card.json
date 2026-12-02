@@ -1,0 +1,88 @@
+{
+  "name": "Reckon",
+  "description": "A local coding agent that finishes when a check you name passes, and says DONE or NOT DONE with the reasons.",
+  "version": "3.221.0",
+  "provider": {
+    "organization": "marin-ai technologies",
+    "url": "https://github.com/marin-ai-tech"
+  },
+  "documentationUrl": "https://github.com/marin-ai-tech/reckon-agent",
+  "supportedInterfaces": [
+    {
+      "url": "http://127.0.0.1:7710/a2a/v1",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {
+    "streaming": true,
+    "pushNotifications": false,
+    "extendedAgentCard": false
+  },
+  "defaultInputModes": [
+    "text/plain",
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "text/plain",
+    "application/json"
+  ],
+  "securitySchemes": {
+    "bearer": {
+      "httpAuthSecurityScheme": {
+        "scheme": "Bearer"
+      }
+    }
+  },
+  "securityRequirements": [
+    {
+      "schemes": {
+        "bearer": {
+          "list": []
+        }
+      }
+    }
+  ],
+  "skills": [
+    {
+      "id": "rescue",
+      "name": "Rescue (implement or fix)",
+      "description": "Hand Reckon a coding task in an allowed workspace. With metadata.reckon.until it keeps working until that command passes, then reports DONE or NOT DONE with named reasons.",
+      "tags": [
+        "coding",
+        "fix",
+        "implement",
+        "verification"
+      ],
+      "examples": [
+        "Fix the failing date parser test",
+        "Add input validation to the signup form; until: npm test"
+      ]
+    },
+    {
+      "id": "review",
+      "name": "Review",
+      "description": "A read-only review of the working tree or of a branch against metadata.reckon.base; the message text is the focus.",
+      "tags": [
+        "review",
+        "read-only"
+      ],
+      "examples": [
+        "Review my changes for correctness"
+      ]
+    },
+    {
+      "id": "adversarial-review",
+      "name": "Adversarial review",
+      "description": "A read-only review by independent critics looking for what breaks; the message text is the focus.",
+      "tags": [
+        "review",
+        "adversarial",
+        "read-only"
+      ],
+      "examples": [
+        "Try to break the new cache invalidation"
+      ]
+    }
+  ]
+}

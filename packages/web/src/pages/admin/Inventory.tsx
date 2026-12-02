@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { getInventory } from "../../api/client.ts";
+import { ShadowSkills } from "./ShadowSkills.tsx";
 import type {
   InventoryArtifact,
   InventoryMcp,
@@ -296,6 +297,7 @@ function InventoryPage() {
           <McpServers inv={q.data} />
         </>
       ) : null}
+      <ShadowSkills />
     </div>
   );
 }

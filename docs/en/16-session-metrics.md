@@ -16,28 +16,41 @@ these fields per use of a skill that is visible in the registry:
 | `session_key` | a 32-hex hash of the session id, not the id itself |
 | `used_at` | when the skill was used |
 | `verification` | `pass`, `fail` or `none` (see below) |
-| `basis` | `invoked`, or `preloaded` when a subagent got the skill through `skills:` |
+| `basis` | `invoked`, or `preloaded` when a subagent got the skill through `skills:` or an sdlc stage command printed its text into itself (`## Skills of this stage`) |
 | `model` | the model that called the skill (`message.model` in Claude Code, `modelID` in OpenCode); not sent with `--no-model` |
 
-Prompts, commands, file paths, raw session ids, providers, token counts and the names of your private local skills
-are never sent or stored. The server keeps a model only in the form `^[a-z0-9][a-z0-9._:-]{0,63}$` (lower case) and
-names it on a card only when at least two people in the registry reported it. The server table `session_facts` has no columns for text, paths, commands or raw session ids. You can
-delete everything you uploaded at any time (see API below).
+Prompts, commands, file paths, raw session ids, providers and token counts are never sent or stored. Without
+`--include-local`, the names of your private local skills are never sent either. With `--include-local`,
+`skillforge sessions import` also sends `local_facts`: the skill name and a fingerprint of the `SKILL.md` body
+(`mainFileFingerprint`, the same as a version's `body_sha256`; frontmatter is excluded), never the text. A copy of a
+registry skill (the same body fingerprint) is counted for that skill, not as a shadow skill. An administrator sees a
+summary without people (`GET /api/v1/admin/shadow-skills`): a skill is named only when at least two people sent it;
+the rest is one number without names. You see only your own (`GET /api/v1/me/shadow-skills`).
+The server table `session_facts` has no columns for text, paths, commands or raw session ids. You can delete everything
+you uploaded at any time (see API below).
 
 ## Definitions
 
 | Metric | Meaning |
 |---|---|
 | `sessions_count` | distinct `session_key` values across all reporters |
+| `invoked_sessions_count` | sessions with at least one `invoked` fact; with `preloaded_sessions_count` (only `preloaded` facts) they make `sessions_count` |
+| `assigned_uses`, `assigned_repeats` | uses and repeats of usage reports with basis `assigned`; they are not in `uses` or Transfer Rate, and reports are never added to sessions |
 | `users_count` | distinct reporters |
 | Verification Pass Rate | `round(pass / (pass + fail), 3)`; empty (shown as "—") when pass + fail = 0 |
 | Skill Age | whole days from the first version's `published_at` to now |
-| `versions[].sessions_count` | distinct sessions attributed to that version |
-| `by_model[]` | the same metrics per agent and model; `model` is `null` for any model fewer than two people reported and for facts without one |
+| `versions[].sessions_count` | distinct sessions on that version, from facts whose version was installed or set by time; `installed_sessions_count` and `time_sessions_count` split them |
+| `version_unknown_sessions_count` | sessions where every fact's version is unknown (the CLI found no single install made before the session) |
+| `by_model[]` | the same metrics per agent and model; `model` is `null` for any model fewer than two people reported and for facts without one; empty when no row names a model — the card then says why |
 | `by_runtime[]` | the same metrics per agent the facts were imported from: `runtime` and `label` from the runtime table, or `null` for every other source in one row; `verification` is `null` when the row has one user and the artifact has more |
 
-The server decides which version a fact belongs to: the newest version with `published_at <= used_at`, otherwise
-the earliest published version.
+A fact stands on the version installed on the person's machine. The CLI finds the session's project locally (the `cwd`
+of a Claude Code log, the `directory` of an OpenCode export), reads the SkillForge lock files of the agent folder in the
+project and in the home folder and the sdlc record `openspec/.sdlc/team.json`, and sends the one version all installs
+made no later than the session name, or `null`. No path or file content is sent. The server keeps `version_basis`:
+`installed` (the sent version exists for the skill), `unknown` (`null` or a version the skill lacks) or `time` (no
+`version`: an older CLI and facts imported before — the newest version with `published_at <= used_at`, otherwise the
+earliest). A repeat import with the new CLI replaces a version set by time; an installed or unknown one is kept.
 
 ## How verification is detected
 
@@ -55,13 +68,15 @@ otherwise. When no such command ran, the fact is `none` and does not count towar
 
 | Limit | Answer |
 |---|---|
-| more than 1000 facts in one batch | `400 batch_too_large` |
+| more than 1000 facts in one batch, or more than 500 facts or 500 `local_facts` when `local_facts` are sent | `400 batch_too_large` for a request the server rejects; the CLI splits `--include-local` uploads into at most 500 of each (without `local_facts` the batch stays 1000) |
 | body larger than 512 KiB | `413` |
 | more than 5000 **new** facts per user per UTC day | `429 rate_limited` |
 | an MCP token | `403 mcp_token_forbidden` |
 | `used_at` more than a day in the future or older than about two years | counted as `rejected` |
+| `used_at` older than `SKILLFORGE_SESSION_DATA_RETENTION_DAYS` (when it is not `0`) | counted as `rejected` on intake; does not count against the daily limit |
 | an unknown skill, or one you cannot see | counted as `unknown` (whether it exists is not revealed) |
 | a fact already uploaded (same reporter, artifact, `session_key` and `used_at`) | counted as `duplicates`; uploads are idempotent |
+| `SKILLFORGE_SESSION_DATA_RETENTION_DAYS` | default 365: session facts and shadow facts older than this many days are deleted on start and once a day; `0` keeps everything; applies to facts already stored; older facts are also refused on intake |
 
 ## CLI
 
@@ -76,6 +91,9 @@ skillforge sessions import [--harness claude-code|opencode] [--root <dir>] [--si
 - `--since` uploads only facts with `used_at` on or after that ISO date.
 - `--dry-run` prints the facts that would be sent and uploads nothing, so you can check exactly what leaves the
   machine.
+- `--include-local` also sends `local_facts` for skills that are not in the registry (name and body fingerprint only).
+  The `--json` output includes `local_facts` (also with `--dry-run`); the upload result includes `uploaded.shadow`.
+  With `local_facts`, the CLI sends at most 500 facts and 500 `local_facts` per request (without `local_facts` the batch stays 1000).
 
 Exit codes: 0 success, 2 bad arguments, 3 no registry configured, 4 not signed in, 6 sessions root not found.
 
@@ -83,8 +101,10 @@ Exit codes: 0 success, 2 bad arguments, 3 no registry configured, 4 not signed i
 
 | Request | Purpose |
 |---|---|
-| `POST /api/v1/me/session-facts` `{ source, facts }` | upload facts |
-| `DELETE /api/v1/me/session-facts[?source=]` | delete your facts (all, or from one source); returns `{ deleted }` |
+| `POST /api/v1/me/session-facts` `{ source, facts, local_facts? }` | upload facts; with `local_facts`, the response includes `shadow` |
+| `DELETE /api/v1/me/session-facts[?source=]` | delete your facts and shadow facts (all, or from one source); returns `{ deleted }` (both counted) |
+| `GET /api/v1/admin/shadow-skills` | admin summary of shadow skills, without usernames; a skill is named only when at least two people sent it |
+| `GET /api/v1/me/shadow-skills` | your own shadow skills |
 | `GET /api/v1/artifacts/:type/:name/metrics` | per-artifact metrics (public read, subject to visibility) |
 | `GET /api/v1/me/overview` | your overview, including `sessions` |
 

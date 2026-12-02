@@ -3,6 +3,24 @@
 All notable changes to SkillForge. Versions follow [Semantic Versioning](https://semver.org/); while the major version
 is 0, a minor version may change behavior.
 
+## 0.7.0 — 2026-12-01
+
+### Added
+- A2A agents in the catalog: the new type `a2a-agent`. `skillforge a2a register <name> --card-url <url>` (or `POST /api/v1/a2a-agents`) has the registry fetch the agent card itself — no redirects, size and time limits — check it and publish a version through the usual review. A changed card gives a new version. An administrator sets the A2A policy (allowed card and interface origins; `http` only on a private address) next to the MCP policy; without a policy registration is refused. The artifact card shows interfaces, auth schemes (types only, never values), skills and the policy verdict. A2A agents are called over A2A and are not installed.
+- Shadow skills. `skillforge sessions import --include-local` also sends skills used in sessions that are not in the registry: only the skill name and a fingerprint of the `SKILL.md` body, never the text or paths. A copy of a registry skill with the same body counts for that skill. The administrator's inventory page lists shadow skills without people's names; a skill is named only when at least two people sent it, the rest is one count. Each person sees their own shadow skills in My space and deletes them together with their session facts. Without the flag nothing about unregistered skills is sent.
+- A session fact carries the installed version of the skill. `sessions import` reads the lock files of the session's project and of the user, and the sdlc team file, when the installation is not newer than the use; the path itself is not sent. `/metrics` counts versions only from installed and time-based facts and reports `version_unknown_sessions_count`; the metrics panel marks versions found by time and shows «Version unknown». Importing the same sessions again corrects facts recorded by a former client.
+- Skills sdlc inserts into a stage command are recorded as `preloaded` session facts (Claude Code and OpenCode), with the model that ran the stage. A call of the same skill in the same run stays one `invoked` fact.
+- Usage breakdown in one unit: `GET …/usage` adds `assigned` and `all_uses`, `GET …/metrics` adds `invoked_sessions_count`, `assigned_uses` and `assigned_repeats`; reports assigned to roles are shown apart and do not enter uses or the transfer rate. `record_usage` and `POST …/usage` accept `occurrence_id`: a repeated stage event of the same change adds a repeat instead of a second report.
+- Packs may contain rules (`rule`). `pack install` installs them like `install rule/…` and checks every item before writing any file: an item the chosen agent or scope cannot take stops the command with exit code 1 and names the item and the reason.
+
+### Changed
+- On the first start of 0.7.0, the retention limit `SKILLFORGE_SESSION_DATA_RETENTION_DAYS` (default 365) removes session facts and shadow skill facts older than 365 days and then runs daily; facts older than the limit are refused on intake. Set it to `0` to keep everything; an invalid value stops the server at start.
+- A pack item of a type packs do not allow is an item problem `item_type_not_allowed` naming the allowed types (`check` lists it, publishing answers 422), not a 400.
+- `sessions import --include-local` sends batches of at most 500 facts and 500 local facts; without the flag a batch stays 1000.
+
+### Fixed
+- Reports assigned to roles no longer keep a skill alive in the lifecycle: the last activity, the `low_transfer` rule window and the return from `aging` count only reports of real use. A skill sdlc only assigns to stage roles now ages like an unused one.
+
 ## 0.6.3 — 2026-11-26
 
 ### Changed

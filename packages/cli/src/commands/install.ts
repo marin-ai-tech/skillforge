@@ -776,6 +776,26 @@ function reuseInstalled(
   );
 }
 
+/**
+ * Every refusal `install` gives before it downloads anything: a bad version spec, settings for Claude Code, a hook or
+ * plugin (marketplace), a type the agent or scope does not take. pack-rules: `pack install` runs it for every item
+ * before the first write, so a refused item leaves nothing behind.
+ */
+export async function installableMethod(
+  client: SkillforgeClient,
+  spec: string,
+  flags: InstallFlags,
+): Promise<FileMethod> {
+  const target = resolveTarget(flags);
+  const runtime = target.runtime ?? runtimeDef("claude-code");
+  const { type, name, version: specArg } = parseTypeName(spec);
+  validateInstallSpec(type, name, `${type}/${name}`, specArg, runtime);
+  if (type === "plugin" || type === "hook") {
+    throw await marketplaceOnly(client, runtime, target.scope, type, name);
+  }
+  return fileMethod(runtime, target.scope, type, name);
+}
+
 export async function installOne(
   ctx: AppContext,
   client: SkillforgeClient,
@@ -789,13 +809,7 @@ export async function installOne(
   const runtime = target.runtime ?? runtimeDef("claude-code");
   const { type, name, version: specArg } = parseTypeName(spec);
   const key = `${type}/${name}`;
-  validateInstallSpec(type, name, key, specArg, runtime);
-
-  if (type === "plugin" || type === "hook") {
-    throw await marketplaceOnly(client, runtime, target.scope, type, name);
-  }
-
-  const method = fileMethod(runtime, target.scope, type, name);
+  const method = await installableMethod(client, spec, flags);
   const lock = readLock(into, quiet ? undefined : (k) => ctx.out.error(invalidPinWarning(k)));
   const existing = lock.artifacts[key];
   const { version, digest, pin } = await resolveInstallTarget(

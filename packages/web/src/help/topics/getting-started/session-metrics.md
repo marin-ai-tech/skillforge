@@ -7,6 +7,7 @@ learn:
   - Which fields are uploaded, including the model, and how to leave the model out
   - How Verification Pass Rate is computed
   - How to delete your session facts
+  - What `--include-local` sends and who can see it
 related: getting-started/evidence-and-usage, getting-started/cli, pages/me, pages/artifact, actions/me/sessions-delete
 ---
 
@@ -16,11 +17,11 @@ SkillForge can learn **how often registry skills are used in agent sessions** wi
 
 Claude Code writes JSONL under `~/.claude/projects` (override with `SKILLFORGE_SESSIONS_ROOT` or `--root`). The `claude-code` adapter streams line-by-line, reads only `*.jsonl` inside the root, skips lines over 1 MiB and files over 200 MiB, ignores bad JSON, and **does not follow symlinks or junctions outside the root**. Nothing from a transcript is executed.
 
-A skill call is a `tool_use` with `name: "Skill"` and `input.skill`. A skill preloaded to a subagent through its `skills:` field is seen in the subagent's log and counts too, with `basis: preloaded`; a call and a preload in one agent run are one fact. The metrics panel shows how many sessions only preloaded the skill. The verification window runs from that call until the next **different** skill or the end of the session. The last matching test/build command in the window sets `verification` to `pass`, `fail`, or `none`.
+A skill call is a `tool_use` with `name: "Skill"` and `input.skill`. A skill preloaded to a subagent through its `skills:` field is seen in the subagent's log and counts too, with `basis: preloaded`; a call and a preload in one agent run are one fact. The skills an sdlc stage command prints into itself (the `## Skills of this stage (<stage>)` block of `/sdlc:build`, `/sdlc-build` and the other stages) count the same way: one `preloaded` fact for each skill whose text is there. The block counts only at the start of the message the client wrote for the command: the same text in an answer, in a command's output or later in a message counts for nothing, and a skill marked `Missing` or past the size limit has no fact. The metrics panel shows how many sessions only preloaded the skill. The verification window runs from that call until the next **different** skill or the end of the session. The last matching test/build command in the window sets `verification` to `pass`, `fail`, or `none`.
 
 ## What is uploaded
 
-Each fact is exactly `{ skill, session_key, used_at, verification, basis, model }`. `model` is the model that called the skill: `message.model` of the Claude Code line with the call (never `<synthetic>`) or `modelID` of the OpenCode message; a preloaded skill has none. The provider, tokens, cost and message text are not sent. Add `--no-model` to send no model at all. `session_key` is the first 32 hex characters of `sha256(sessionId)` — the raw session id never leaves your machine. Prompts, commands, paths, cwd, and private local skill names are never sent. Private local skills are counted only as `skipped_unknown` (a number, no names).
+Each fact is exactly `{ skill, session_key, used_at, verification, basis, model }`. `model` is the model that called the skill: `message.model` of the Claude Code line with the call (never `<synthetic>`) or `modelID` of the OpenCode message; for an sdlc stage skill, the model that ran the stage command; a skill preloaded to a subagent through `skills:` has none. The provider, tokens, cost and message text are not sent. Add `--no-model` to send no model at all. `session_key` is the first 32 hex characters of `sha256(sessionId)` — the raw session id never leaves your machine. Prompts, commands, paths and cwd are never sent. Without `--include-local`, private local skill names are never sent either; those skills are counted only as `skipped_unknown` (a number, no names). With the flag, see **Shadow skills and privacy**.
 
 ```bash
 skillforge sessions import --dry-run --json
@@ -31,15 +32,32 @@ skillforge sessions import --no-model
 > [!TIP]
 > `--dry-run` prints the same facts and uploads nothing.
 
-Batches are at most 1000 facts; the server also caps the body at 512 KiB and 5000 **new** facts per user per UTC day.
+Without `--include-local`, batches are at most 1000 facts. With `--include-local`, a request has at most 500 facts and 500 `local_facts`. The server also caps the body at 512 KiB and 5000 **new** facts per user per UTC day.
+
+## Shadow skills and privacy
+
+Without `--include-local`, `skillforge sessions import` sends only facts for skills already in the registry you can see; skills that are not in the registry are counted only as `skipped_unknown` (a number, no names). The skill text, paths and descriptions are never sent.
+
+With `--include-local`, the CLI also sends `local_facts`: the skill name and a fingerprint of the `SKILL.md` body (`mainFileFingerprint`, the same value as a version's `body_sha256`; metadata at the start of the file (frontmatter) is excluded). A local copy whose body fingerprint matches a registry version you can see is counted for that registry skill, not as a shadow skill.
+
+An administrator sees a summary on the inventory page (`GET /api/v1/admin/shadow-skills`): name, fingerprint, and counts of people, agents, sessions and checks passed — never usernames. A skill is named only when at least two people sent it; skills of a single person are one number, without names. You see only your own shadow skills in My space (`GET /api/v1/me/shadow-skills`).
+
+The server deletes session facts and shadow skill data older than `SKILLFORGE_SESSION_DATA_RETENTION_DAYS` (default 365, including facts already stored). Set the variable to `0` to keep everything. A fact older than the limit is refused on intake.
+
+`DELETE /api/v1/me/session-facts` also deletes your shadow skill data; the `deleted` count includes both.
 
 ## Definitions
 
 - **Skill Age** — whole days from the first published version's `published_at` to now (shown on the artifact card and metrics panel).
 - **Verification Pass Rate** — `round(pass / (pass + fail), 3)`, or "—" / null when there are no pass/fail outcomes (only `none`).
 - **sessions_count** — distinct `session_key` values across reporters; **users_count** — distinct reporters.
-- **By model** (`by_model`) — the same numbers per agent and model; a model shows by name only when at least two people in the registry reported it, otherwise it counts as **Other or not reported**.
+- **Invoked** (`invoked_sessions_count`) — sessions with at least one call of the skill; with **Only preloaded** they make `sessions_count`. **Assigned to roles** (`assigned_uses`) is the number of uses in usage reports with basis `assigned`: reports count uses, sessions count sessions, and the two are never added.
+- **By model** (`by_model`) — the same numbers per agent and model; a model shows by name only when at least two people in the registry reported it, otherwise it counts as **Other or not reported**. When no model passes this rule, the panel says so instead of the table.
 - **By agent** (`by_runtime`) — the same numbers per agent the facts were imported from (the `--harness` of `skillforge sessions import`); a source that is not a known agent counts as **Other sources** and is not shown. See [How to read metrics](getting-started/reading-metrics).
+
+## Which version a fact stands on
+
+The CLI finds the project of each session on your machine (the `cwd` of a Claude Code log, the `directory` of an OpenCode export) and reads the installs there: the SkillForge lock file of the agent folder in the project and in your home folder (`.skillforge-lock.json`, the `skill/<name>` entry with `installed_at`) and the sdlc record `openspec/.sdlc/team.json` (registry skills, with `at`). It sends `version`: the one version all installs made no later than the session name, or `null` when there is none or they disagree — a lock file keeps only the latest install, so the CLI does not guess. The project path and the files never leave your machine. The server keeps why the fact stands on its version (`version_basis`): `installed` (the version you sent), `unknown` (`null`, or a version the skill does not have) or `time` (no `version` at all: an older CLI and every fact imported before; the newest version published before the session, as before). Run `skillforge sessions import` again with a new CLI to replace a version set by time; an installed or unknown version is never rewritten. The metrics panel shows **By version** — a version set by time is marked — and **Version unknown: N** for the rest.
 
 ## Command patterns (heuristic)
 
@@ -47,6 +65,6 @@ Verification matches (word boundaries, case-insensitive) include: `npm test`, `n
 
 ## Limits and deletion
 
-MCP tokens cannot upload or delete session facts. Use the cabinet panel **My sessions** (`me-sessions-delete`) or `DELETE /api/v1/me/session-facts` to remove your facts. Metrics on the artifact Overview update after the next refresh.
+MCP tokens cannot upload or delete session facts. Use the cabinet panel **My sessions** (`me-sessions-delete`) or `DELETE /api/v1/me/session-facts` to remove your facts and shadow skill data. Metrics on the artifact Overview update after the next refresh.
 
 Supported harnesses: **claude-code** and **opencode**. OpenCode has no documented session store, so its sessions are read from exports: run `opencode export <session-id> > <dir>/<session-id>.json` for the sessions you want counted, then `skillforge sessions import --harness opencode --root <dir>`. A completed `skill` tool call is a use; the last test or build command after it (`bash` with exit code 0 or not) gives `pass` or `fail`. Exports in UTF-8 or UTF-16 (a `>` redirect in Windows PowerShell) are both read; a file that is not a session export is skipped and counted in `skipped_lines`.

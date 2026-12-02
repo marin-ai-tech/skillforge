@@ -109,7 +109,9 @@ test("--dry-run: facts of registry skills with verdicts, hashed session ids, no 
   const want = { ...Object.fromEntries(Object.entries(SESSIONS).map(([s, v]) => [key(s), v.verdict])), [key(UTF16)]: "pass" };
   assert.deepEqual(got, want);
   for (const f of out.facts) {
-    assert.deepEqual(Object.keys(f).sort(), ["session_key", "skill", "used_at", "verification"]);
+    // session-fact-installed-version: plus the installed version (null: the export folder has no install).
+    assert.deepEqual(Object.keys(f).sort(), ["session_key", "skill", "used_at", "verification", "version"]);
+    assert.equal(f.version, null);
     assert.equal(f.skill, "pdf-tools");
   }
   assert.ok(!Object.keys(got).includes(key(FAILED_CALL)), "a failed skill call counted as a use");

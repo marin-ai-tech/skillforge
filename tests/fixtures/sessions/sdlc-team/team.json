@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "roles": {},
+  "skills": {
+    "pdf-tools": {
+      "version": "0.1.0",
+      "checksum": "sha256:3e889993167e0e3d4e1a8035ed61d6de8ce948caa29a6e83f98706f4f376cc24",
+      "source": "registry",
+      "server": "skillforge",
+      "by": "Dev <dev@example.test>",
+      "at": "2026-11-20T08:00:00.000Z",
+      "dir": ".opencode/skills/pdf-tools",
+      "dirs": [
+        ".opencode/skills/pdf-tools"
+      ],
+      "files": {
+        "SKILL.md": "1ff10d9c590343b7ea6c802f8948d1cfcfb51f54827d6642ed45360321072aea"
+      },
+      "scripts": []
+    }
+  },
+  "rules": {}
+}

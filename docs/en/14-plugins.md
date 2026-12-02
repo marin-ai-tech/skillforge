@@ -221,7 +221,10 @@ skill in one call, with sdlc's checksum), `list_rules` and `get_rule`. It reads 
 calling token. `report_outcome`, for integration tokens only, turns an approved or rejected sdlc gate into `assigned`
 usage reports for the skills of the roles of its stage; they do not change Transfer Rate. The stage is the event's
 `stage` field (sdlc 0.32.1 and later), or for an older event the stage of its gate (intent → plan, spec → design,
-plan → build, verify and qa → test, review and release → deploy); roles list stages, not gate names. The plugin is off until an
+plan → build, verify and qa → test, review and release → deploy); roles list stages, not gate names. An event of a
+change is keyed by project, change, stage and outcome (`report_id` is a hash of them, `occurrence_id` the event id), so a
+repeated check of the same change adds to the report's `repeats` instead of a second report; an event without a change
+is keyed by its id. The plugin is off until an
 administrator turns it on (`enabled_by_default: false` in its manifest). The in-app help topic
 `getting-started/sdlc-registry` describes it for users.
 

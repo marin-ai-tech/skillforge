@@ -29,6 +29,8 @@ import { adminImportPolicyRoutes } from "./routes/admin-import-policy.ts";
 import { adminSecurityPolicyRoutes } from "./routes/admin-security-policy.ts";
 import { adminMcpPolicyRoutes } from "./routes/admin-mcp-policy.ts";
 import { mcpServerCardRoutes } from "./routes/mcp-server-card.ts";
+import { adminA2aPolicyRoutes } from "./routes/admin-a2a-policy.ts";
+import { a2aAgentsRoutes } from "./routes/a2a-agents.ts";
 import { adminMirrorRoutes } from "./routes/admin-mirrors.ts";
 import { versionDiffRoutes } from "./routes/version-diff.ts";
 import { availabilityRoutes } from "./routes/availability.ts";
@@ -54,6 +56,7 @@ import { newsTickMs, startNewsDelivery } from "./news/delivery.ts";
 import { linkBase } from "./news/links.ts";
 import { newsDeliveryRoutes } from "./routes/news-delivery.ts";
 import { sessionFactsRoutes } from "./routes/session-facts.ts";
+import { pruneSessionData } from "./sessions/shadow.ts";
 import { metricsRoutes } from "./routes/metrics.ts";
 import { evalsRoutes } from "./routes/evals.ts";
 import { runOutputsRoutes } from "./routes/run-outputs.ts";
@@ -155,6 +158,7 @@ const CONFIG_DEFAULTS: ConfigDefaults = {
   evalConcurrency: () => 2,
   evalMaxRunsPerDay: () => 20,
   runOutputRetentionDays: () => 30,
+  sessionDataRetentionDays: () => 365,
   runOutputMaxBytes: () => 1024 * 1024,
   llmApiKey: () => null,
   llmKeyOrigins: () => [],
@@ -233,6 +237,14 @@ export async function buildApp(config: AppConfig) {
     log: logger.error,
   });
 
+  pruneSessionData(db, config.sessionDataRetentionDays, new Date());
+  const sessionRetentionTask = startBackgroundTask({
+    task: "session_data_retention",
+    everyMs: 24 * 60 * 60 * 1000,
+    run: () => pruneSessionData(db, config.sessionDataRetentionDays, new Date()),
+    log: logger.error,
+  });
+
   ensureImportsRoot(config.dataDir);
   cleanupExpiredImports(config.dataDir);
   const importCleanupTask = startImportCleanupTimer(config.dataDir, logger.error);
@@ -307,6 +319,7 @@ export async function buildApp(config: AppConfig) {
     stopBatchPump();
     stopRoutinesScheduler();
     sweepTask.stop();
+    sessionRetentionTask.stop();
     importCleanupTask.stop();
     try {
       db.close();
@@ -322,6 +335,8 @@ export async function buildApp(config: AppConfig) {
   await app.register(adminSecurityPolicyRoutes, { db });
   await app.register(adminMcpPolicyRoutes, { db });
   await app.register(mcpServerCardRoutes, { db, config });
+  await app.register(adminA2aPolicyRoutes, { db });
+  await app.register(a2aAgentsRoutes, { db, config });
   await app.register(adminMirrorRoutes, { db, config });
   await app.register(versionDiffRoutes, { db, config });
   await app.register(availabilityRoutes, { db });

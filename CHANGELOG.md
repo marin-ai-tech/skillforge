@@ -3,6 +3,11 @@
 All notable changes to SkillForge. Versions follow [Semantic Versioning](https://semver.org/); while the major version
 is 0, a minor version may change behavior.
 
+## 0.7.2 — 2026-12-02
+
+### Added
+- The web app has an icon in the browser tab: a white spark on the brand color.
+
 ## 0.7.1 — 2026-12-02
 
 ### Added

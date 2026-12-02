@@ -4,7 +4,7 @@ import { z } from "zod";
 import { actorFromRequest } from "../actor.ts";
 import { requireRole, requireUser } from "../auth/guard.ts";
 import { roleAtLeast, type Role } from "../auth/users.ts";
-import { bumpMarketplaceVersion } from "../distribution/marketplace.ts";
+import { bumpMarketplaceVersion, NOT_PLUGINS } from "../distribution/marketplace.ts";
 import { canPublishVersion, recheckManageRight } from "../ownership.ts";
 import { canView, type Viewer } from "../visibility/index.ts";
 import { recordVersionNews } from "../news/record.ts";
@@ -37,6 +37,7 @@ import { findRegistryDuplicates } from "../duplicates/registry.ts";
 import { usageSummary } from "../evidence/usage.ts";
 import { appendProvenance, listProvenance } from "../provenance/ledger.ts";
 import { artifactMetrics, skillAgeDays } from "../sessions/facts.ts";
+import { skillSessionComparison } from "../sessions/records.ts";
 import type { AppConfig } from "../config.ts";
 import type { ArtifactRow, Database } from "../repo.ts";
 import { pluginName } from "../distribution/plugin.ts";
@@ -601,12 +602,21 @@ export const artifactsRoutes: FastifyPluginAsync<ArtifactsPluginOpts> = async (a
           ? latest.frontmatter.scope
           : "project";
       const plugin = pluginName(type, name);
-      const install: Record<string, string> = {
+      const install: {
+        marketplace_name: string;
+        marketplace_url: string;
+        plugin_name: string;
+        tgz_url: string;
+        zip_url: string;
+        marketplace: boolean;
+        cli?: string;
+      } = {
         marketplace_name: config.marketplaceName,
         marketplace_url: `${base}/marketplace.json`,
         plugin_name: plugin,
         tgz_url: `${base}/api/v1/plugins/${type}/${name}/${ver}.tar.gz`,
         zip_url: `${base}/api/v1/artifacts/${type}/${name}/versions/${ver}/bundle.zip`,
+        marketplace: !NOT_PLUGINS.has(type),
       };
       if (type === "settings") {
         install.cli = `skillforge settings apply settings/${name} --scope ${scopeFromFm}`;
@@ -660,7 +670,10 @@ export const artifactsRoutes: FastifyPluginAsync<ArtifactsPluginOpts> = async (a
       if (!row) {
         return reply.code(404).send({ error: "not_found" });
       }
-      return reply.send(artifactMetrics(db, row.id));
+      return reply.send({
+        ...artifactMetrics(db, row.id),
+        comparison: skillSessionComparison(db, row.id),
+      });
     },
   );
 

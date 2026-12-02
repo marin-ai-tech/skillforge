@@ -33,8 +33,10 @@ export function A2aPolicyPanel() {
   if (q.isError) {
     return (
       <section
+        id="policies-a2a"
+        tabIndex={-1}
         data-testid="a2a-policy"
-        className="space-y-2 rounded-sf border border-line bg-surface p-4 text-sm"
+        className="space-y-2 rounded-sf border border-line bg-surface p-4 text-sm scroll-mt-[calc(var(--sf-header-h)+8px)]"
       >
         <h2 className="text-sm font-medium uppercase tracking-wide text-muted">{S.a2aTitle}</h2>
         <p role="alert" className="text-danger">
@@ -51,11 +53,24 @@ export function A2aPolicyPanel() {
       </section>
     );
   }
-  if (!q.data) return null;
+  if (!q.data) {
+    return (
+      <section
+        id="policies-a2a"
+        tabIndex={-1}
+        data-testid="a2a-policy"
+        className="space-y-3 rounded-sf border border-line bg-surface p-4 text-sm scroll-mt-[calc(var(--sf-header-h)+8px)]"
+      >
+        <h2 className="text-sm font-medium uppercase tracking-wide text-muted">{S.a2aTitle}</h2>
+      </section>
+    );
+  }
   return (
     <section
+      id="policies-a2a"
+      tabIndex={-1}
       data-testid="a2a-policy"
-      className="space-y-3 rounded-sf border border-line bg-surface p-4 text-sm"
+      className="space-y-3 rounded-sf border border-line bg-surface p-4 text-sm scroll-mt-[calc(var(--sf-header-h)+8px)]"
     >
       <h2 className="text-sm font-medium uppercase tracking-wide text-muted">{S.a2aTitle}</h2>
       {q.data.policy.card_origins.length === 0 ? (

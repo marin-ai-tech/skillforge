@@ -1126,6 +1126,10 @@ addGlobals(
     .option("--since <date>", "Only facts with used_at >= date (ISO)")
     .option("--no-model", "Send no model name with the facts")
     .option("--include-local", "Also send name and fingerprint of local skills not in the registry")
+    .option(
+      "--include-sessions",
+      "Also send one record per session (start, duration, turns, model, skills and check outcome). Text, paths, commands and the raw session id never leave the machine",
+    )
     .option("--dry-run", "Print facts without uploading", false),
 ).action(
   async (
@@ -1136,6 +1140,7 @@ addGlobals(
       dryRun?: boolean;
       model?: boolean;
       includeLocal?: boolean;
+      includeSessions?: boolean;
     },
     cmd: Command,
   ) => {
@@ -1148,6 +1153,7 @@ addGlobals(
         dryRun: Boolean(opts.dryRun),
         noModel: opts.model === false,
         includeLocal: Boolean(opts.includeLocal),
+        includeSessions: Boolean(opts.includeSessions),
       });
     } catch (e) {
       handleError(ctx, e);

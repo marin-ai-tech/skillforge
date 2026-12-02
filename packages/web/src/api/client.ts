@@ -2019,6 +2019,15 @@ export async function getMyShadowSkills(): Promise<{
   return (await res.json()) as { items: import("./types.ts").MeShadowSkill[] };
 }
 
+/** The signed-in person's own session records summary. */
+export async function getMySessionRecordsSummary(): Promise<
+  import("./types.ts").SessionRecordsSummary
+> {
+  const res = await fetch("/api/v1/me/session-records/summary");
+  if (!res.ok) throw await parseError(res);
+  return (await res.json()) as import("./types.ts").SessionRecordsSummary;
+}
+
 export async function listRollouts(): Promise<{
   items: import("./types.ts").Rollout[];
   configured: boolean;

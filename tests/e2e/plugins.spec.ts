@@ -3,7 +3,7 @@
 // tests/fixtures/plugins/hello (SKILLFORGE_PLUGINS_DIR). Tests do not change the plugin's enabled state
 // irreversibly: after disabling, hello is enabled back (the stand is not restarted).
 import { test, expect } from "@playwright/test";
-import { loginAs, logout } from "./auth-helpers.ts";
+import { loginAs, logout, openAdminMenu } from "./auth-helpers.ts";
 
 const tid = (id: string) => `[data-testid="${id}"]`;
 
@@ -75,6 +75,7 @@ test.describe("plugins", () => {
     await loginAs(page, "admin");
     await page.reload();
     await page.locator(tid("nav-user")).click();
+    await openAdminMenu(page);
     await expect(page.locator(tid("user-menu")).locator(tid("menu-plugins"))).toBeVisible();
     await logout(page);
     await loginAs(page, "bob");

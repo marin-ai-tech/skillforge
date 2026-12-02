@@ -104,6 +104,13 @@ function SweepResultView({ result }: { result: SweepResult }) {
   );
 }
 
+function onPoliciesTocClick(href: string): void {
+  const id = href.startsWith("#") ? href.slice(1) : href;
+  window.setTimeout(() => {
+    document.getElementById(id)?.focus();
+  }, 0);
+}
+
 function AdminLifecycleBody() {
   const me = useMe();
   const queryClient = useQueryClient();
@@ -169,6 +176,31 @@ function AdminLifecycleBody() {
         topic="pages/admin-lifecycle"
       />
 
+      <nav
+        data-testid="policies-toc"
+        aria-label={STR.adminLifecycle.tocLabel}
+        className="flex flex-wrap gap-x-3 gap-y-1 text-sm"
+      >
+        {(
+          [
+            ["#policies-security", STR.adminLifecycle.tocSecurity],
+            ["#policies-mcp", STR.adminLifecycle.tocMcp],
+            ["#policies-a2a", STR.adminLifecycle.tocA2a],
+            ["#policies-rubric", STR.adminLifecycle.tocRubric],
+            ["#policies-lifecycle", STR.adminLifecycle.tocLifecycle],
+          ] as const
+        ).map(([href, label]) => (
+          <a
+            key={href}
+            href={href}
+            className="inline-block py-1 text-accent no-underline hover:underline"
+            onClick={() => onPoliciesTocClick(href)}
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+
       {error ? (
         <div
           data-testid="admin-error"
@@ -183,7 +215,11 @@ function AdminLifecycleBody() {
       <A2aPolicyPanel />
       <CompanyRubricPanel />
 
-      <section className="space-y-3 rounded-sf border border-line bg-surface p-4">
+      <section
+        id="policies-lifecycle"
+        tabIndex={-1}
+        className="space-y-3 rounded-sf border border-line bg-surface p-4 scroll-mt-[calc(var(--sf-header-h)+8px)]"
+      >
         <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
           {STR.adm.lifecycle.policy}
         </h2>

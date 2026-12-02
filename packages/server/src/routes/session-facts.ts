@@ -5,6 +5,13 @@ import type { AppConfig } from "../config.ts";
 import type { Database } from "../repo.ts";
 import { MAX_SESSION_FACTS_BODY, deleteSessionFacts, parseAcceptBody } from "../sessions/facts.ts";
 import {
+  MAX_SESSION_RECORDS_BODY,
+  acceptSessionRecords,
+  deleteSessionRecords,
+  parseRecordsBody,
+  userSessionRecordsSummary,
+} from "../sessions/records.ts";
+import {
   acceptFactsAndShadow,
   deleteShadowFacts,
   listAdminShadowSkills,
@@ -60,6 +67,37 @@ export const sessionFactsRoutes: FastifyPluginAsync<SessionFactsPluginOpts> = as
     });
   });
 
+  app.post(
+    "/api/v1/me/session-records",
+    {
+      bodyLimit: MAX_SESSION_RECORDS_BODY,
+    },
+    async (request, reply) => {
+      if (!requireUser(request, reply)) return;
+      const parsed = parseRecordsBody(request.body);
+      if (!parsed.ok) return reply.code(400).send({ error: parsed.error });
+      const result = acceptSessionRecords(db, {
+        reporter: actorFromRequest(request),
+        source: parsed.source,
+        records: parsed.records,
+        viewer: { username: request.user!.username, role: request.user!.role },
+        retentionDays: config.sessionDataRetentionDays,
+      });
+      if (result.kind === "bad_request") {
+        return reply.code(400).send({ error: result.error });
+      }
+      if (result.kind === "rate_limited") {
+        return reply.code(429).send({ error: "rate_limited" });
+      }
+      return reply.code(200).send(result.counters);
+    },
+  );
+
+  app.get("/api/v1/me/session-records/summary", async (request, reply) => {
+    if (!requireUser(request, reply)) return;
+    return reply.code(200).send(userSessionRecordsSummary(db, actorFromRequest(request)));
+  });
+
   app.delete<{ Querystring: { source?: string } }>(
     "/api/v1/me/session-facts",
     async (request, reply) => {
@@ -67,7 +105,9 @@ export const sessionFactsRoutes: FastifyPluginAsync<SessionFactsPluginOpts> = as
       const source = typeof request.query.source === "string" ? request.query.source : undefined;
       const reporter = actorFromRequest(request);
       const deleted =
-        deleteSessionFacts(db, reporter, source) + deleteShadowFacts(db, reporter, source);
+        deleteSessionFacts(db, reporter, source) +
+        deleteShadowFacts(db, reporter, source) +
+        deleteSessionRecords(db, reporter, source);
       return reply.code(200).send({ deleted });
     },
   );

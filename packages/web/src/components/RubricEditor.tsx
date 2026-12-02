@@ -11,6 +11,7 @@ const input = "rounded-sf border border-line bg-bg px-2 py-1 text-sm";
 type Props = {
   testId: string;
   title: string;
+  headingId?: string;
   value: QualityRubric;
   onSave: (next: QualityRubric) => void;
   saving: boolean;
@@ -129,7 +130,7 @@ function WeightRows({
 }
 
 /** Editor of company or team quality rules (quality-rubric): threshold, mode, code weights, own criteria. */
-export function RubricEditor({ testId, title, value, onSave, saving, message }: Props) {
+export function RubricEditor({ testId, title, headingId, value, onSave, saving, message }: Props) {
   const S = STR.art.rubric;
   const [draft, setDraft] = useState<QualityRubric>(value);
   useEffect(() => setDraft(value), [value]);
@@ -137,8 +138,13 @@ export function RubricEditor({ testId, title, value, onSave, saving, message }: 
     setDraft({ ...draft, criteria: draft.criteria.map((x, j) => (j === i ? c : x)) });
   return (
     <section
+      id={headingId}
+      tabIndex={headingId ? -1 : undefined}
       data-testid={testId}
-      className="space-y-3 rounded-sf border border-line bg-surface p-4 text-sm"
+      className={
+        "space-y-3 rounded-sf border border-line bg-surface p-4 text-sm" +
+        (headingId ? " scroll-mt-[calc(var(--sf-header-h)+8px)]" : "")
+      }
     >
       <h2 className="text-sm font-medium uppercase tracking-wide text-muted">{title}</h2>
       <p className="text-xs text-ink-2">{S.description}</p>

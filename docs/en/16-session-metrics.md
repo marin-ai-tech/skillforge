@@ -29,6 +29,27 @@ the rest is one number without names. You see only your own (`GET /api/v1/me/sha
 The server table `session_facts` has no columns for text, paths, commands or raw session ids. You can delete everything
 you uploaded at any time (see API below).
 
+With `--include-sessions`, `skillforge sessions import` also sends one record per session,
+including sessions that used no skills. Each record is exactly
+`{ session_key, started_at, duration_s, turns, model, skills, outcome, failed_checks }` and,
+with `--include-local`, `local_skills` and `local_context_tokens`:
+
+| Field | Content |
+|---|---|
+| `session_key` | the same 32-hex hash of the session id as in a fact, not the id itself |
+| `started_at` | the earliest time in the session |
+| `duration_s` | the difference to the last time, in whole seconds |
+| `turns` | the number of human messages |
+| `model` | the model that wrote most of the main agent's replies; not sent with `--no-model` |
+| `skills` | `[{ name, basis }]` for registry skills (`invoked` if called at least once, otherwise `preloaded`) |
+| `outcome` | the last check of the session: `pass`, `fail` or `none` |
+| `failed_checks` | how many checks in the session failed |
+| `local_skills` | only with `--include-local`: `{ name, fingerprint, basis }` by the same rule as `local_facts` |
+| `local_context_tokens` | only with `--include-local`: the sum of those skills' context estimates from their `SKILL.md` |
+
+Message text, command text, paths, cwd and the raw session id never leave your machine and never
+appear in `--dry-run` or `--json`.
+
 ## Definitions
 
 | Metric | Meaning |
@@ -43,6 +64,7 @@ you uploaded at any time (see API below).
 | `version_unknown_sessions_count` | sessions where every fact's version is unknown (the CLI found no single install made before the session) |
 | `by_model[]` | the same metrics per agent and model; `model` is `null` for any model fewer than two people reported and for facts without one; empty when no row names a model — the card then says why |
 | `by_runtime[]` | the same metrics per agent the facts were imported from: `runtime` and `label` from the runtime table, or `null` for every other source in one row; `verification` is `null` when the row has one user and the artifact has more |
+| `comparison[]` | sessions with this skill vs without it, per agent and model; a model is named only when at least two people reported it, as in `by_model`; shares (`green_rate`, `context_tokens_avg`) are present only when each side has at least 20 sessions from 3 people (`enough: true`), otherwise they are `null` and the panel says "Not enough data". This is a link, not a cause: sessions with the skill may differ in other ways |
 
 A fact stands on the version installed on the person's machine. The CLI finds the session's project locally (the `cwd`
 of a Claude Code log, the `directory` of an OpenCode export), reads the SkillForge lock files of the agent folder in the
@@ -76,12 +98,12 @@ otherwise. When no such command ran, the fact is `none` and does not count towar
 | `used_at` older than `SKILLFORGE_SESSION_DATA_RETENTION_DAYS` (when it is not `0`) | counted as `rejected` on intake; does not count against the daily limit |
 | an unknown skill, or one you cannot see | counted as `unknown` (whether it exists is not revealed) |
 | a fact already uploaded (same reporter, artifact, `session_key` and `used_at`) | counted as `duplicates`; uploads are idempotent |
-| `SKILLFORGE_SESSION_DATA_RETENTION_DAYS` | default 365: session facts and shadow facts older than this many days are deleted on start and once a day; `0` keeps everything; applies to facts already stored; older facts are also refused on intake |
+| `SKILLFORGE_SESSION_DATA_RETENTION_DAYS` | default 365: session facts, shadow facts and session records (by `started_at`) older than this many days are deleted on start and once a day; `0` keeps everything; applies to data already stored; older facts and records are also refused on intake |
 
 ## CLI
 
 ```bash
-skillforge sessions import [--harness claude-code|opencode] [--root <dir>] [--since <date>] [--dry-run] [--json]
+skillforge sessions import [--harness claude-code|opencode] [--root <dir>] [--since <date>] [--dry-run] [--json] [--include-local] [--include-sessions] [--no-model]
 ```
 
 - `--root` defaults to `~/.claude/projects`, or `SKILLFORGE_SESSIONS_ROOT` when set.
@@ -94,6 +116,10 @@ skillforge sessions import [--harness claude-code|opencode] [--root <dir>] [--si
 - `--include-local` also sends `local_facts` for skills that are not in the registry (name and body fingerprint only).
   The `--json` output includes `local_facts` (also with `--dry-run`); the upload result includes `uploaded.shadow`.
   With `local_facts`, the CLI sends at most 500 facts and 500 `local_facts` per request (without `local_facts` the batch stays 1000).
+- `--include-sessions` also sends one record per session (see Privacy). `--dry-run --json` prints
+  `records` in the form they would be sent. Records are uploaded in batches of at most 200. If the
+  server answers `404`, the CLI prints `server does not accept session records` and still exits 0
+  after the facts.
 
 Exit codes: 0 success, 2 bad arguments, 3 no registry configured, 4 not signed in, 6 sessions root not found.
 
@@ -102,10 +128,12 @@ Exit codes: 0 success, 2 bad arguments, 3 no registry configured, 4 not signed i
 | Request | Purpose |
 |---|---|
 | `POST /api/v1/me/session-facts` `{ source, facts, local_facts? }` | upload facts; with `local_facts`, the response includes `shadow` |
-| `DELETE /api/v1/me/session-facts[?source=]` | delete your facts and shadow facts (all, or from one source); returns `{ deleted }` (both counted) |
+| `POST /api/v1/me/session-records` `{ source, records }` | upload session records |
+| `DELETE /api/v1/me/session-facts[?source=]` | delete your facts, shadow facts and session records (all, or from one source); returns `{ deleted }` (all counted) |
 | `GET /api/v1/admin/shadow-skills` | admin summary of shadow skills, without usernames; a skill is named only when at least two people sent it |
 | `GET /api/v1/me/shadow-skills` | your own shadow skills |
-| `GET /api/v1/artifacts/:type/:name/metrics` | per-artifact metrics (public read, subject to visibility) |
+| `GET /api/v1/me/session-records/summary` | your own session records, per agent and model; shares only with at least 20 sessions on each side |
+| `GET /api/v1/artifacts/:type/:name/metrics` | per-artifact metrics (public read, subject to visibility), including `comparison` |
 | `GET /api/v1/me/overview` | your overview, including `sessions` |
 
 The artifact card also shows `skill_age_days` and a **By agent** table from `by_runtime`. The source text a client

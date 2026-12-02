@@ -2,6 +2,13 @@ import fs from "node:fs";
 import readline from "node:readline";
 import type { ParseResult, SessionAdapter, SessionFact } from "./adapter.ts";
 import { isStageText, stagePreloads } from "./sdlc-stage.ts";
+import {
+  draftOf,
+  observeClaudeLine,
+  observeVerify,
+  summarizeSessions,
+  type SessionDraft,
+} from "./summary.ts";
 import { VERIFY_RE, findSessionFiles, sessionKey } from "./walk.ts";
 
 export const MAX_LINE_BYTES = 1 * 1024 * 1024;
@@ -89,6 +96,8 @@ type LineState = {
   sessionIds: Set<string>;
   /** session-fact-installed-version: the first `cwd` of each session; stays on the machine. */
   cwds: Map<string, string>;
+  /** Per-session draft for the internal summary; never printed as is. */
+  drafts: Map<string, SessionDraft>;
   invocations: number;
   skipped_lines: number;
 };
@@ -222,6 +231,7 @@ function handleToolResultBlock(state: LineState, sid: string, bl: Record<string,
   state.pendingBash.get(sid)!.delete(toolId);
   if (!pending.isVerify) return;
   const outcome = { success: resultSuccess(bl.is_error, toolResultText(bl)) };
+  observeVerify(draftOf(state.drafts, sid), outcome.success);
   for (const p of state.preloaded.values()) {
     if (p.sid === sid && p.agentId === state.agentId) p.lastVerify = outcome;
   }
@@ -294,6 +304,7 @@ function processLine(state: LineState, lineBuf: Buffer): void {
     state.cwds.set(sid, rec.cwd);
   state.agentId = typeof rec.agentId === "string" ? rec.agentId : "";
   state.model = callModel(rec);
+  observeClaudeLine(state.drafts, rec, sid, ts, state.model);
   fillPreloadModel(state, sid);
   const metaText = metaUserText(rec);
   const preloaded = preloadedSkillName(rec, metaText);
@@ -322,6 +333,7 @@ function parseFileSync(file: string): ParseResult {
     invocations: 0,
     sessionIds: new Set<string>(),
     cwds: new Map(),
+    drafts: new Map(),
     windows: new Map(),
     pendingBash: new Map(),
   };
@@ -392,6 +404,7 @@ function parseFileSync(file: string): ParseResult {
     sessions: state.sessionIds.size,
     invocations: state.invocations,
     skipped_lines: state.skipped_lines,
+    summaries: summarizeSessions(state.sessionIds, state.drafts, state.facts, state.cwds),
   };
 }
 

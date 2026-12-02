@@ -412,10 +412,38 @@ export function listMyShadowSkills(db: Database, reporter: string): MyShadowSkil
   }));
 }
 
-/** Delete session_facts and shadow_skill_facts whose used_at is older than now minus days. 0 keeps all. */
+/** Delete session_facts and shadow_skill_facts whose used_at is older than now minus days, and session records by started_at. 0 keeps all. */
 export function pruneSessionData(db: Database, days: number, now = new Date()): void {
   if (days === 0) return;
   const cutoff = new Date(now.getTime() - days * 86_400_000).toISOString();
   db.prepare("DELETE FROM session_facts WHERE used_at < ?").run(cutoff);
   db.prepare("DELETE FROM shadow_skill_facts WHERE used_at < ?").run(cutoff);
+  pruneOldSessionRecords(db, cutoff);
+}
+
+function foreignKeysOn(db: Database): boolean {
+  const row = db.prepare("PRAGMA foreign_keys").get() as Record<string, unknown> | undefined;
+  if (!row) return false;
+  const value = row.foreign_keys ?? Object.values(row)[0];
+  return Number(value) === 1;
+}
+
+function pruneOldSessionRecords(db: Database, cutoffIso: string): void {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    db.prepare("DELETE FROM session_records WHERE started_at < ?").run(cutoffIso);
+    if (!foreignKeysOn(db)) {
+      db.prepare(
+        "DELETE FROM session_record_skills WHERE record_id NOT IN (SELECT id FROM session_records)",
+      ).run();
+    }
+    db.exec("COMMIT");
+  } catch (e) {
+    try {
+      db.exec("ROLLBACK");
+    } catch {
+      /* ignore */
+    }
+    throw e;
+  }
 }

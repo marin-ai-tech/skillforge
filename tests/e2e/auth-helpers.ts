@@ -23,3 +23,9 @@ export async function loginAs(page: Page, who: keyof typeof USERS): Promise<void
 export async function logout(page: Page): Promise<void> {
   await page.request.post("/api/v1/auth/logout");
 }
+
+/** Expands the «Administration» branch of the open user menu (navigation-menu); no-op when already expanded. */
+export async function openAdminMenu(page: Page): Promise<void> {
+  const branch = page.locator('[data-testid="menu-admin-group"]');
+  if ((await branch.getAttribute("aria-expanded")) !== "true") await branch.click();
+}

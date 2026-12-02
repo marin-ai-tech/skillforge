@@ -88,8 +88,11 @@ yet. A **Replaced** chip points to the successor.
    skillforge outdated --runtime codex
    ```
 
-4. In Claude Code you can use the plugin marketplace instead. Run the command from the Home page once, then the
-   `/plugin install` command from the Install tab:
+4. In Claude Code you can use the plugin marketplace instead, for skills, commands, agents, hooks and plugins.
+   Settings profiles, MCP servers, rules and A2A agents are not in the marketplace: `skillforge info` prints
+   `skillforge settings apply …`, `<label>: <command>` for each supported runtime, or one line `not installed: <reason>`
+   when none is supported. For marketplace types, run the command from the Home page once, then the `/plugin install`
+   command from the Install tab:
 
    ```text
    /plugin marketplace add <registry>/marketplace.json

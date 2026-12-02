@@ -1,7 +1,7 @@
 // Acceptance e2e tests for backups in the catalog UI.
 // Creates and deletes backups in the e2e stand's data directory; does not touch users or artifacts.
 import { test, expect } from "@playwright/test";
-import { loginAs, logout } from "./auth-helpers.ts";
+import { loginAs, logout, openAdminMenu } from "./auth-helpers.ts";
 
 const tid = (id: string) => `[data-testid="${id}"]`;
 const NAME_RE = /skillforge-\d{8}T\d{6}Z\.tar\.gz/;
@@ -42,6 +42,7 @@ test.describe("backups", () => {
     await loginAs(page, "admin");
     await page.reload();
     await page.locator(tid("nav-user")).click();
+    await openAdminMenu(page);
     const item = page.locator(tid("user-menu")).locator(tid("menu-backups"));
     await expect(item).toBeVisible();
     await item.click();

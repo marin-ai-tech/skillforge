@@ -45,11 +45,7 @@ export async function runInfo(ctx: AppContext, spec: string): Promise<void> {
       changelog?: string | null;
     } | null;
     versions: Array<{ version: string }>;
-    install: {
-      marketplace_name: string;
-      marketplace_url: string;
-      plugin_name: string;
-    };
+    install: InstallBlock;
   };
 
   const a = data.artifact;
@@ -64,7 +60,42 @@ export async function runInfo(ctx: AppContext, spec: string): Promise<void> {
   }
   if (a.tags?.length) ctx.out.write(`tags: ${a.tags.join(", ")}`);
   ctx.out.write(`downloads: ${a.download_count}`);
-  ctx.out.write(`/plugin marketplace add ${data.install.marketplace_url}`);
-  ctx.out.write(`/plugin install ${data.install.plugin_name}@${data.install.marketplace_name}`);
+  for (const line of formatInstallLines(data.install, a.type)) {
+    ctx.out.write(line);
+  }
   setExit(EXIT.OK);
+}
+type InstallRuntime = {
+  label: string;
+  supported: boolean;
+  command: string | null;
+  reason: string | null;
+};
+
+type InstallBlock = {
+  marketplace?: boolean;
+  marketplace_name: string;
+  marketplace_url: string;
+  plugin_name: string;
+  cli?: string;
+  runtimes?: InstallRuntime[];
+};
+
+/** Install lines for skillforge info, following install.marketplace from the server. */
+export function formatInstallLines(install: InstallBlock, type: string): string[] {
+  if (install.marketplace !== false) {
+    return [
+      `/plugin marketplace add ${install.marketplace_url}`,
+      `/plugin install ${install.plugin_name}@${install.marketplace_name}`,
+    ];
+  }
+  if (type === "settings") {
+    return install.cli ? [install.cli] : [];
+  }
+  const supported = (install.runtimes ?? []).filter((r) => r.supported && r.command);
+  if (supported.length > 0) {
+    return supported.map((r) => `${r.label}: ${r.command}`);
+  }
+  const reason = install.runtimes?.[0]?.reason ?? "";
+  return [`not installed: ${reason}`];
 }

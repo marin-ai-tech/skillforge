@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Moon, Sun, Monitor, Bell } from "lucide-react";
@@ -6,11 +6,13 @@ import { cycleTheme, initTheme, type Theme } from "../lib/theme.ts";
 import { STR } from "../lib/strings.ts";
 import { LANGS, nativeName, setLang, useLang, type Lang } from "../i18n/index.ts";
 import { roleAtLeast, useMe } from "../lib/auth.tsx";
+import { navCurrent } from "../lib/nav-current.ts";
 import { UserMenu } from "../components/UserMenu.tsx";
 import { HelpPanel } from "../components/HelpPanel.tsx";
 import { HelpTip } from "../components/HelpTip.tsx";
 import { useHeightVar } from "../components/StickyBar.tsx";
 import { ApiError, getPluginsUi, listNews, listNotifications } from "../api/client.ts";
+import type { Action } from "../help/registry.ts";
 
 /**
  * The unread news count for the header item. Off on `/news` itself: the page marks the feed seen and its own request
@@ -30,14 +32,48 @@ function useNewsUnread(signedIn: boolean): number {
   return signedIn && !onNews ? (q.data ?? 0) : 0;
 }
 
+const NAV_LINK = "text-sm text-ink-2 no-underline hover:text-accent";
+
+function HeaderNavLink({
+  to,
+  testId,
+  action,
+  children,
+  translate,
+  className = NAV_LINK,
+}: {
+  to: string;
+  testId: string;
+  action?: Action;
+  children: ReactNode;
+  translate?: "no";
+  className?: string;
+}) {
+  const { pathname } = useLocation();
+  const link = (
+    <Link
+      to={to}
+      data-testid={testId}
+      translate={translate}
+      aria-current={navCurrent(pathname, to) ? "page" : undefined}
+      className={className}
+    >
+      {children}
+    </Link>
+  );
+  return action ? <HelpTip action={action}>{link}</HelpTip> : link;
+}
+
 /** Header item News: the unread count is part of its accessible name («News, 3 unread»). */
 function NewsNav({ signedIn }: { signedIn: boolean }) {
   const unread = useNewsUnread(signedIn);
+  const { pathname } = useLocation();
   return (
     <HelpTip action="nav-news">
       <Link
         to="/news"
         data-testid="nav-news"
+        aria-current={navCurrent(pathname, "/news") ? "page" : undefined}
         aria-label={unread > 0 ? STR.news.navUnread(unread) : undefined}
         className="inline-flex min-h-6 items-center gap-1 text-sm text-ink-2 no-underline hover:text-accent"
       >
@@ -81,6 +117,56 @@ function LangSwitch({ lang }: { lang: Lang }) {
         ))}
       </select>
     </HelpTip>
+  );
+}
+
+function HeaderSections({
+  role,
+  signedIn,
+  pluginNav,
+}: {
+  role: Parameters<typeof roleAtLeast>[0];
+  signedIn: boolean;
+  pluginNav: Array<{ plugin: string; id: string; path: string; label: string }>;
+}) {
+  return (
+    <>
+      <HeaderNavLink to="/artifacts" testId="nav-catalog" action="nav-catalog">
+        {STR.nav.catalog}
+      </HeaderNavLink>
+      {roleAtLeast(role, "contributor") ? (
+        <HeaderNavLink to="/publish" testId="nav-publish" action="nav-publish">
+          {STR.nav.publish}
+        </HeaderNavLink>
+      ) : null}
+      {signedIn ? (
+        <HeaderNavLink to="/teams" testId="nav-teams">
+          {STR.nav.teams}
+        </HeaderNavLink>
+      ) : null}
+      <HeaderNavLink to="/metrics" testId="nav-metrics">
+        {STR.nav.metrics}
+      </HeaderNavLink>
+      <NewsNav signedIn={signedIn} />
+      {pluginNav.map((item) => (
+        <HeaderNavLink
+          key={`${item.plugin}-${item.id}`}
+          to={item.path}
+          testId={`nav-ext-${item.plugin}-${item.id}`}
+          translate="no"
+        >
+          {item.label}
+        </HeaderNavLink>
+      ))}
+      {roleAtLeast(role, "reviewer") ? (
+        <HeaderNavLink to="/start" testId="nav-start">
+          {STR.nav.start}
+        </HeaderNavLink>
+      ) : null}
+      <HeaderNavLink to="/help" testId="nav-help">
+        {STR.nav.help}
+      </HeaderNavLink>
+    </>
   );
 }
 
@@ -148,64 +234,11 @@ export function Layout() {
           <Link to="/" className="text-base font-semibold text-ink no-underline">
             {STR.nav.brand}
           </Link>
-          <Link to="/artifacts" className="text-sm text-ink-2 no-underline hover:text-accent">
-            {STR.nav.catalog}
-          </Link>
-          <Link
-            to="/metrics"
-            data-testid="nav-metrics"
-            className="text-sm text-ink-2 no-underline hover:text-accent"
-          >
-            {STR.nav.metrics}
-          </Link>
-          <Link
-            to="/help"
-            data-testid="nav-help"
-            className="text-sm text-ink-2 no-underline hover:text-accent"
-          >
-            {STR.nav.help}
-          </Link>
-          <NewsNav signedIn={!!user} />
-          {roleAtLeast(user?.role, "reviewer") ? (
-            <Link
-              to="/start"
-              data-testid="nav-start"
-              className="text-sm text-ink-2 no-underline hover:text-accent"
-            >
-              {STR.nav.start}
-            </Link>
-          ) : null}
-          {(pluginsUi.data?.nav ?? []).map((item) => (
-            <Link
-              key={`${item.plugin}-${item.id}`}
-              to={item.path}
-              data-testid={`nav-ext-${item.plugin}-${item.id}`}
-              translate="no"
-              className="text-sm text-ink-2 no-underline hover:text-accent"
-            >
-              {item.label}
-            </Link>
-          ))}
-          {user ? (
-            <>
-              <Link
-                to="/teams"
-                data-testid="nav-teams"
-                className="text-sm text-ink-2 no-underline hover:text-accent"
-              >
-                {STR.nav.teams}
-              </Link>
-              <HelpTip action="nav-publish">
-                <Link
-                  to="/publish"
-                  data-testid="nav-publish"
-                  className="text-sm text-ink-2 no-underline hover:text-accent"
-                >
-                  {STR.nav.publish}
-                </Link>
-              </HelpTip>
-            </>
-          ) : null}
+          <HeaderSections
+            role={user?.role}
+            signedIn={!!user}
+            pluginNav={pluginsUi.data?.nav ?? []}
+          />
           <form
             className="ml-auto flex min-w-[200px] flex-1 max-w-md"
             onSubmit={(e) => {

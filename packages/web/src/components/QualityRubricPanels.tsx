@@ -19,10 +19,24 @@ export function CompanyRubricPanel() {
     },
     onError: (e) => setMessage(errorText(e)),
   });
-  if (!q.data) return null;
+  if (!q.data) {
+    return (
+      <section
+        id="policies-rubric"
+        tabIndex={-1}
+        data-testid="company-rubric"
+        className="space-y-3 rounded-sf border border-line bg-surface p-4 text-sm scroll-mt-[calc(var(--sf-header-h)+8px)]"
+      >
+        <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
+          {STR.art.rubric.companyTitle}
+        </h2>
+      </section>
+    );
+  }
   return (
     <RubricEditor
       testId="company-rubric"
+      headingId="policies-rubric"
       title={STR.art.rubric.companyTitle}
       value={q.data.rubric}
       onSave={(next) => save.mutate(next)}

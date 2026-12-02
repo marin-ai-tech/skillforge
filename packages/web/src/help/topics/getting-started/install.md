@@ -59,7 +59,7 @@ An agent that speaks the Model Context Protocol can search and read approved ski
 
 ## Claude Code plugin marketplace
 
-Only Claude Code has a plugin marketplace, and SkillForge can act as one. Approved (`active`) artifacts are published as deterministic plugin archives with a `.claude-plugin/plugin.json` manifest and the canonical layout Claude Code expects. In Claude Code active skills, commands, agents, hooks and plugins can be installed this way; hooks and plugins can be installed only this way. Settings profiles, MCP servers and rules are not in the marketplace.
+Only Claude Code has a plugin marketplace, and SkillForge can act as one. Approved (`active`) artifacts are published as deterministic plugin archives with a `.claude-plugin/plugin.json` manifest and the canonical layout Claude Code expects. In Claude Code active skills, commands, agents, hooks and plugins can be installed this way; hooks and plugins can be installed only this way. Settings profiles, MCP servers, rules and A2A agents are not in the marketplace. `skillforge info` prints `/plugin marketplace add …` and `/plugin install …` only for types that are in the marketplace; for a settings profile it prints the `skillforge settings apply …` command, and for the other types it prints `<label>: <command>` for each supported runtime, or one line `not installed: <reason>` when none is supported.
 
 In Claude Code, add this registry once:
 
@@ -67,7 +67,7 @@ In Claude Code, add this registry once:
 /plugin marketplace add <SKILLFORGE_BASE_URL>/marketplace.json
 ```
 
-The same command appears on the Home page (`home-install`) and on each artifact Install tab. The marketplace name defaults to `skillforge` (`SKILLFORGE_MARKETPLACE_NAME`); the owner label defaults to `SkillForge`. Only artifacts in status `active` appear in the default listing. Pass `?status=candidate,active` when you intentionally want candidates too.
+The same command appears on the Home page (`home-install`) and on the Install tab of an artifact that is in the marketplace. The marketplace name defaults to `skillforge` (`SKILLFORGE_MARKETPLACE_NAME`); the owner label defaults to `SkillForge`. Only artifacts in status `active` appear in the default listing. Pass `?status=candidate,active` when you intentionally want candidates too.
 
 Then install an approved plugin:
 

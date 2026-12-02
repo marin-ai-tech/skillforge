@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { deleteMySessionFacts, getMeOverview, getMyShadowSkills } from "../../api/client.ts";
+import {
+  deleteMySessionFacts,
+  getMeOverview,
+  getMySessionRecordsSummary,
+  getMyShadowSkills,
+} from "../../api/client.ts";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import type { LifecycleStatus, MeOverview } from "../../api/types.ts";
 import { RequireUser } from "../../components/RequireUser.tsx";
@@ -10,8 +15,10 @@ import { HelpTip } from "../../components/HelpTip.tsx";
 import { StatusChip } from "../../components/StatusChip.tsx";
 import { GradeChip } from "../../components/GradeChip.tsx";
 import { RelativeTime } from "../../components/RelativeTime.tsx";
+import { errorText } from "../../i18n/index.ts";
 import { roleAtLeast } from "../../lib/auth.tsx";
 import { STR } from "../../lib/strings.ts";
+import { MeSessionRecords } from "./SessionRecordsSection.tsx";
 import { MeShadowSkills } from "./ShadowSkillsSection.tsx";
 import { SetupHint, UsageSection } from "./UsageSection.tsx";
 
@@ -168,28 +175,95 @@ function AgentsSection({ data }: { data: MeOverview }) {
   );
 }
 
-function SessionsPanel({ data }: { data: MeOverview }) {
+function queryUnknown(q: { isLoading: boolean; isError: boolean }): boolean {
+  return q.isLoading || q.isError;
+}
+
+function canDeleteSessionData(
+  facts: number,
+  shadowCount: number,
+  recordsCount: number,
+  shadowUnknown: boolean,
+  recordsUnknown: boolean,
+): boolean {
+  return facts > 0 || shadowCount > 0 || recordsCount > 0 || shadowUnknown || recordsUnknown;
+}
+
+function SessionCountLine({
+  testId,
+  label,
+  value,
+  show = true,
+}: {
+  testId: string;
+  label: string;
+  value: number;
+  show?: boolean;
+}) {
+  if (!show) return null;
+  return (
+    <p className="text-sm text-muted" data-testid={testId}>
+      {label} <strong className="text-ink">{value}</strong>
+    </p>
+  );
+}
+
+function SessionsSkillList({ data }: { data: MeOverview }) {
+  if ((data.sessions?.skills?.length ?? 0) === 0) {
+    return (
+      <div className="rounded-sf border border-dashed border-line bg-surface px-4 py-6 text-sm text-muted">
+        {STR.ws.overview.sessionsEmptyRun}{" "}
+        <code className="rounded-sf bg-surface-2 px-1 py-0.5 font-mono text-xs">
+          skillforge sessions import
+        </code>{" "}
+        {STR.ws.overview.sessionsEmptyEnd}
+      </div>
+    );
+  }
+  return (
+    <ul className="space-y-2">
+      {data.sessions.skills.map((s) => (
+        <li
+          key={s.name}
+          data-testid="me-sessions-skill"
+          className="flex justify-between rounded-sf border border-line bg-surface px-3 py-2 text-sm"
+        >
+          <span className="font-medium text-ink" translate="no">
+            {s.name}
+          </span>
+          <span className="font-mono text-xs text-muted">{s.count}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function NothingToDelete({ canDelete }: { canDelete: boolean }) {
+  if (canDelete) return null;
+  return (
+    <span data-testid="me-sessions-nothing" className="text-sm text-muted">
+      {STR.ws.overview.sessionsNothing}
+    </span>
+  );
+}
+
+function SessionDeleteSection({ canDelete }: { canDelete: boolean }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteResult, setDeleteResult] = useState<
+    { kind: "ok"; n: number } | { kind: "err"; message: string } | null
+  >(null);
   const qc = useQueryClient();
-  const shadowQ = useQuery({
-    queryKey: ["me-shadow-skills"],
-    queryFn: getMyShadowSkills,
-    retry: false,
-  });
-  const facts = data.sessions?.facts ?? 0;
-  const shadowCount = shadowQ.data?.items.length ?? 0;
-  const shadowUnknown = shadowQ.isLoading || shadowQ.isError;
-  const canDelete = facts > 0 || shadowCount > 0 || shadowUnknown;
   const deleteMut = useMutation({
     mutationFn: () => deleteMySessionFacts(),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["me-overview"] });
       void qc.invalidateQueries({ queryKey: ["me-shadow-skills"] });
+      void qc.invalidateQueries({ queryKey: ["me-session-records"] });
     },
   });
 
   return (
-    <section data-testid="me-sessions-panel" className="space-y-3">
+    <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-ink">{STR.ws.overview.sessions}</h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -198,51 +272,28 @@ function SessionsPanel({ data }: { data: MeOverview }) {
               type="button"
               data-testid="me-sessions-delete"
               className="rounded-sf border border-line px-3 py-1.5 text-sm text-danger hover:bg-danger-bg"
-              onClick={() => setDeleteOpen(true)}
+              onClick={() => {
+                setDeleteResult(null);
+                setDeleteOpen(true);
+              }}
               disabled={!canDelete}
             >
               {STR.ws.overview.sessionsDelete}
             </button>
           </HelpTip>
-          {!canDelete ? (
-            <span data-testid="me-sessions-nothing" className="text-sm text-muted">
-              {STR.ws.overview.sessionsNothing}
-            </span>
-          ) : null}
+          <NothingToDelete canDelete={canDelete} />
         </div>
       </div>
-      <p className="text-sm text-muted" data-testid="me-sessions-facts">
-        {STR.ws.overview.sessionsFacts} <strong className="text-ink">{facts}</strong>
-      </p>
-      {shadowQ.isSuccess ? (
-        <p className="text-sm text-muted" data-testid="me-sessions-shadow">
-          {STR.ws.overview.sessionsShadow} <strong className="text-ink">{shadowCount}</strong>
+      {deleteResult?.kind === "ok" ? (
+        <p className="text-sm text-ink" role="status">
+          {STR.ws.overview.sessionsDeleted(deleteResult.n)}
         </p>
       ) : null}
-      {(data.sessions?.skills?.length ?? 0) === 0 ? (
-        <div className="rounded-sf border border-dashed border-line bg-surface px-4 py-6 text-sm text-muted">
-          {STR.ws.overview.sessionsEmptyRun}{" "}
-          <code className="rounded-sf bg-surface-2 px-1 py-0.5 font-mono text-xs">
-            skillforge sessions import
-          </code>{" "}
-          {STR.ws.overview.sessionsEmptyEnd}
-        </div>
-      ) : (
-        <ul className="space-y-2">
-          {data.sessions.skills.map((s) => (
-            <li
-              key={s.name}
-              data-testid="me-sessions-skill"
-              className="flex justify-between rounded-sf border border-line bg-surface px-3 py-2 text-sm"
-            >
-              <span className="font-medium text-ink" translate="no">
-                {s.name}
-              </span>
-              <span className="font-mono text-xs text-muted">{s.count}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {deleteResult?.kind === "err" ? (
+        <p className="text-sm text-danger" role="alert">
+          {deleteResult.message}
+        </p>
+      ) : null}
       <ConfirmDialog
         open={deleteOpen}
         title={STR.ws.overview.sessionsDeleteTitle}
@@ -250,12 +301,71 @@ function SessionsPanel({ data }: { data: MeOverview }) {
         helpText={STR.ws.overview.sessionsDeleteHelp}
         helpTopic="actions/me/sessions-delete"
         confirmLabel={STR.ws.overview.sessionsDeleteConfirm}
+        busy={deleteMut.isPending}
         onConfirm={() => {
-          deleteMut.mutate();
-          setDeleteOpen(false);
+          if (deleteMut.isPending) return;
+          void deleteMut
+            .mutateAsync()
+            .then((res) => {
+              setDeleteOpen(false);
+              setDeleteResult({ kind: "ok", n: res.deleted });
+            })
+            .catch((err: unknown) => {
+              setDeleteOpen(false);
+              setDeleteResult({ kind: "err", message: errorText(err) });
+            });
         }}
-        onCancel={() => setDeleteOpen(false)}
+        onCancel={() => {
+          if (!deleteMut.isPending) setDeleteOpen(false);
+        }}
       />
+    </>
+  );
+}
+
+function SessionsPanel({ data }: { data: MeOverview }) {
+  const shadowQ = useQuery({
+    queryKey: ["me-shadow-skills"],
+    queryFn: getMyShadowSkills,
+    retry: false,
+  });
+  const recordsQ = useQuery({
+    queryKey: ["me-session-records"],
+    queryFn: getMySessionRecordsSummary,
+    retry: false,
+  });
+  const facts = data.sessions?.facts ?? 0;
+  const shadowCount = shadowQ.data?.items.length ?? 0;
+  const recordsCount = recordsQ.data?.records ?? 0;
+  const canDelete = canDeleteSessionData(
+    facts,
+    shadowCount,
+    recordsCount,
+    queryUnknown(shadowQ),
+    queryUnknown(recordsQ),
+  );
+
+  return (
+    <section data-testid="me-sessions-panel" className="space-y-3">
+      <SessionDeleteSection canDelete={canDelete} />
+      <SessionCountLine
+        testId="me-sessions-facts"
+        label={STR.ws.overview.sessionsFacts}
+        value={facts}
+      />
+      <SessionCountLine
+        testId="me-sessions-shadow"
+        label={STR.ws.overview.sessionsShadow}
+        value={shadowCount}
+        show={shadowQ.isSuccess}
+      />
+      <SessionCountLine
+        testId="me-sessions-records"
+        label={STR.ws.overview.sessionsRecords}
+        value={recordsCount}
+        show={recordsQ.isSuccess}
+      />
+      <SessionsSkillList data={data} />
     </section>
   );
 }
@@ -363,6 +473,8 @@ function OverviewPage({ data }: { data: MeOverview }) {
       ) : null}
 
       <SessionsPanel data={data} />
+
+      <MeSessionRecords />
 
       <MeShadowSkills />
 

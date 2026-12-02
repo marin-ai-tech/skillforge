@@ -16,11 +16,15 @@ export type SessionFact = {
   project?: string;
 };
 
+export type { SessionSummary } from "./summary.ts";
+
 export type ParseResult = {
   facts: SessionFact[];
   sessions: number;
   invocations: number;
   skipped_lines: number;
+  /** Per-session summaries. Internal: never printed as is. */
+  summaries?: import("./summary.ts").SessionSummary[];
 };
 
 export interface SessionAdapter {

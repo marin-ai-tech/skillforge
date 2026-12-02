@@ -78,6 +78,7 @@ export function Install({ detail }: Props) {
     );
   }
 
+  const inMarketplace = install.marketplace !== false;
   const marketplaceCmd = `/plugin marketplace add ${install.marketplace_url}`;
   const pluginCmd = `/plugin install ${install.plugin_name}@${install.marketplace_name}`;
   const settingsCli =
@@ -113,48 +114,50 @@ export function Install({ detail }: Props) {
             </HelpTip>
           </section>
         </>
-      ) : isActive ? (
-        <section
-          data-testid="install-claude-code"
-          className="space-y-3 rounded-sf border border-line bg-surface p-4"
-        >
-          <h3 className="text-sm font-medium uppercase tracking-wide text-muted">
-            {STR.install.claudeCode}
-          </h3>
-          <p className="text-sm text-ink-2">{STR.install.claudeCodeHint}</p>
-          <div className="space-y-2">
-            <HelpTip action="install-marketplace-cmd">
-              <div className="flex flex-wrap items-center gap-2">
-                <code
-                  data-testid="install-marketplace-cmd"
-                  className="flex-1 rounded-sf border border-line bg-bg px-3 py-2 font-mono text-xs"
-                >
-                  {marketplaceCmd}
-                </code>
-                <CopyButton value={marketplaceCmd} />
-              </div>
-            </HelpTip>
-            <HelpTip action="install-plugin-cmd">
-              <div className="flex flex-wrap items-center gap-2">
-                <code
-                  data-testid="install-plugin-cmd"
-                  className="flex-1 rounded-sf border border-line bg-bg px-3 py-2 font-mono text-xs"
-                >
-                  {pluginCmd}
-                </code>
-                <CopyButton value={pluginCmd} />
-              </div>
-            </HelpTip>
+      ) : inMarketplace ? (
+        isActive ? (
+          <section
+            data-testid="install-claude-code"
+            className="space-y-3 rounded-sf border border-line bg-surface p-4"
+          >
+            <h3 className="text-sm font-medium uppercase tracking-wide text-muted">
+              {STR.install.claudeCode}
+            </h3>
+            <p className="text-sm text-ink-2">{STR.install.claudeCodeHint}</p>
+            <div className="space-y-2">
+              <HelpTip action="install-marketplace-cmd">
+                <div className="flex flex-wrap items-center gap-2">
+                  <code
+                    data-testid="install-marketplace-cmd"
+                    className="flex-1 rounded-sf border border-line bg-bg px-3 py-2 font-mono text-xs"
+                  >
+                    {marketplaceCmd}
+                  </code>
+                  <CopyButton value={marketplaceCmd} />
+                </div>
+              </HelpTip>
+              <HelpTip action="install-plugin-cmd">
+                <div className="flex flex-wrap items-center gap-2">
+                  <code
+                    data-testid="install-plugin-cmd"
+                    className="flex-1 rounded-sf border border-line bg-bg px-3 py-2 font-mono text-xs"
+                  >
+                    {pluginCmd}
+                  </code>
+                  <CopyButton value={pluginCmd} />
+                </div>
+              </HelpTip>
+            </div>
+          </section>
+        ) : (
+          <div
+            data-testid="install-not-active"
+            className="rounded-sf border border-line bg-surface p-4 text-sm text-ink-2"
+          >
+            {STR.install.notActive}
           </div>
-        </section>
-      ) : (
-        <div
-          data-testid="install-not-active"
-          className="rounded-sf border border-line bg-surface p-4 text-sm text-ink-2"
-        >
-          {STR.install.notActive}
-        </div>
-      )}
+        )
+      ) : null}
 
       {isActive && install.runtimes && install.runtimes.length > 0 ? (
         <RuntimeBlock key={`${artifact.type}/${artifact.name}`} runtimes={install.runtimes} />
@@ -165,7 +168,7 @@ export function Install({ detail }: Props) {
           {STR.install.downloadsTitle}
         </h3>
         <div className="flex flex-wrap gap-3">
-          {isSettings ? null : (
+          {!isSettings && inMarketplace ? (
             <HelpTip action="install-download-tgz">
               <a
                 data-testid="install-download-tgz"
@@ -175,7 +178,7 @@ export function Install({ detail }: Props) {
                 {STR.install.downloadTgz}
               </a>
             </HelpTip>
-          )}
+          ) : null}
           <HelpTip action="install-download-zip">
             <a
               data-testid="install-download-zip"

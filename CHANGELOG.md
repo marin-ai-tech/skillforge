@@ -3,6 +3,16 @@
 All notable changes to SkillForge. Versions follow [Semantic Versioning](https://semver.org/); while the major version
 is 0, a minor version may change behavior.
 
+## 0.7.1 — 2026-12-02
+
+### Added
+- Session records. `skillforge sessions import --include-sessions` also sends one record per session, with skills or without: start, duration, human turns, model, the set of skills, the outcome of the last check and the number of failed checks — never text, paths, commands or the raw session id. With `--include-local` a record also names local skills by fingerprint and their context estimate. The skill metrics panel compares sessions with the skill and without it per agent and model; shares appear only with 20 sessions and 3 people on each side, under the line that this is a link, not a cause. My space shows your own records. Deleting your session data deletes your records; the retention limit applies to them.
+
+### Changed
+- The user menu is grouped: Mine, Work and, for administrators, an Administration branch with five sub-groups (people and access, policies and connections, reports, distribution, maintenance). The branch is collapsed outside the admin pages and expanded on them; every item has its own row, the current page is marked, and the menu fits a low or narrow window with its own scrolling. The header lists Catalog, Publish, Teams, Metrics, News, plugin pages, Start and Help in that order; Publish is shown only to contributors and above.
+- The admin page `/admin/lifecycle` is called «Registry policies» and opens with a table of contents: security, MCP, A2A, quality rubric, lifecycle. «Agents» in the menu is «My agents», «Agents admin» is «Server agents».
+- The artifact card's `install` block has `marketplace` (`false` for settings profiles, MCP servers, rules and A2A agents). `skillforge info` prints the `/plugin` commands only for marketplace types; a settings profile prints `skillforge settings apply …`, a rule prints the command of each runtime, and an MCP server or A2A agent prints `not installed: <reason>`. The Install tab shows no marketplace commands or plugin archive for those types.
+
 ## 0.7.0 — 2026-12-01
 
 ### Added

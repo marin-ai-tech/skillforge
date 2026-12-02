@@ -225,7 +225,13 @@ const actionTips = {
   "sweep-run": "Apply the data lifecycle policy for real after confirmation.",
   "cleanup-retire":
     "Retire a cleanup-board artifact using the shared transition dialog with a prefilled reason.",
-  "menu-admin-lifecycle": "Open admin lifecycle policy, dry-run, and sweep controls.",
+  "menu-admin-lifecycle":
+    "Open Registry policies: security, MCP, A2A, quality rubric, and lifecycle.",
+  "menu-admin-group":
+    "Open the Administration branch: people and access, policies and connections, reports, distribution, and maintenance.",
+  "nav-catalog": "Open the catalog of artifacts.",
+  "policies-toc":
+    "Jump to a policy on this page: security, MCP, A2A, quality rubric, or lifecycle.",
   "rubric-save":
     "Save the quality rules. In block mode, versions scoring below the threshold cannot be published.",
   "workflow-gate":

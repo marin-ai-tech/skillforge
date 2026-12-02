@@ -1,12 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { getArtifactMetrics } from "../api/client.ts";
-import type { ArtifactMetrics, ArtifactRuntimeMetrics } from "../api/types.ts";
+import type {
+  ArtifactMetrics,
+  ArtifactRuntimeMetrics,
+  SessionComparisonRow,
+} from "../api/types.ts";
+import { useHelp } from "../help/HelpProvider.tsx";
 import { Skeleton } from "./Skeleton.tsx";
 import { ErrorState } from "./ErrorState.tsx";
 import { RelativeTime } from "./RelativeTime.tsx";
 import { STR } from "../lib/strings.ts";
 
 type Props = { type: string; name: string };
+
+/** Keyboard-focusable scroll region: visible ring (WCAG 2.4.7). */
+const TABLE_SCROLL =
+  "overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function formatVpr(m: ArtifactMetrics): string {
   const { pass, fail, pass_rate } = m.verification;
@@ -57,7 +66,7 @@ function UsageSplit({
         {title}
       </h3>
       {/* A narrow screen scrolls the table here; tabIndex lets the keyboard scroll it too (WCAG 2.1.1). */}
-      <div className="overflow-x-auto" role="region" aria-labelledby={`${id}-title`} tabIndex={0}>
+      <div className={TABLE_SCROLL} role="region" aria-labelledby={`${id}-title`} tabIndex={0}>
         <table aria-labelledby={`${id}-title`} className="w-full text-left text-xs">
           <thead className="text-muted">
             <tr>
@@ -146,7 +155,7 @@ function ByVersion({ m }: { m: ArtifactMetrics }) {
       </h3>
       {rows.length > 0 ? (
         <div
-          className="overflow-x-auto"
+          className={TABLE_SCROLL}
           role="region"
           aria-labelledby="metrics-by-version-title"
           tabIndex={0}
@@ -195,6 +204,199 @@ function ByVersion({ m }: { m: ArtifactMetrics }) {
           {t.versionUnknown(unknown)}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+function formatShare(enough: boolean, rate: number | null, notEnough: string): string {
+  if (!enough) return notEnough;
+  if (rate === null) return "\u2014";
+  return `${Math.round(rate * 100)}%`;
+}
+
+function formatContext(enough: boolean, avg: number | null, notEnough: string): string {
+  if (!enough) return notEnough;
+  if (avg === null) return "\u2014";
+  return String(Math.round(avg));
+}
+
+function MissingDash() {
+  return <span aria-label={STR.art.metrics.noValue}>{"\u2014"}</span>;
+}
+
+function ComparisonValueCell({
+  col,
+  cell,
+  text,
+  enough,
+  thresholdId,
+}: {
+  col: string;
+  cell: string;
+  text: string;
+  enough: boolean;
+  thresholdId: string;
+}) {
+  if (!enough) {
+    return (
+      <td className={`${cell} text-muted`} data-col={col} aria-describedby={thresholdId}>
+        {text}
+      </td>
+    );
+  }
+  if (text === "\u2014") {
+    return (
+      <td className={`${cell} text-muted`} data-col={col}>
+        <MissingDash />
+      </td>
+    );
+  }
+  return (
+    <td className={`${cell} font-mono`} data-col={col}>
+      {text}
+    </td>
+  );
+}
+
+function ComparisonRow({
+  row,
+  cell,
+  thresholdId,
+}: {
+  row: SessionComparisonRow;
+  cell: string;
+  thresholdId: string;
+}) {
+  const t = STR.art.metrics;
+  const withGreen = formatShare(row.enough, row.with.green_rate, t.notEnoughData);
+  const withoutGreen = formatShare(row.enough, row.without.green_rate, t.notEnoughData);
+  const context = formatContext(row.enough, row.with.context_tokens_avg, t.notEnoughData);
+  return (
+    <tr data-testid="metrics-comparison-row" className="border-t border-line">
+      <th scope="row" className={`${cell} font-normal`} data-col="agent">
+        {row.label ?? t.otherSources}
+      </th>
+      <td
+        className={row.model ? `${cell} font-mono` : `${cell} text-muted`}
+        data-col="model"
+        translate="no"
+      >
+        {row.model ?? t.otherModel}
+      </td>
+      <td className={`${cell} font-mono`} data-col="with-sessions">
+        {row.with.sessions}
+      </td>
+      <ComparisonValueCell
+        col="with-green"
+        cell={cell}
+        text={withGreen}
+        enough={row.enough}
+        thresholdId={thresholdId}
+      />
+      <td className={`${cell} font-mono`} data-col="without-sessions">
+        {row.without.sessions}
+      </td>
+      <ComparisonValueCell
+        col="without-green"
+        cell={cell}
+        text={withoutGreen}
+        enough={row.enough}
+        thresholdId={thresholdId}
+      />
+      <ComparisonValueCell
+        col="context"
+        cell={cell}
+        text={context}
+        enough={row.enough}
+        thresholdId={thresholdId}
+      />
+    </tr>
+  );
+}
+
+/** session-records: sessions with this skill vs without it, per agent and model. */
+function MetricsComparison({ rows }: { rows: SessionComparisonRow[] }) {
+  const { openTopic } = useHelp();
+  const t = STR.art.metrics;
+  if (rows.length === 0) return null;
+  const cell = "py-1 pr-3";
+  const head = `${cell} font-medium`;
+  const titleId = "metrics-comparison-title";
+  const caveatId = "metrics-comparison-caveat";
+  const thresholdId = "metrics-comparison-threshold";
+  return (
+    <div data-testid="metrics-comparison" className="mt-5">
+      <h3 id={titleId} className="mb-2 text-sm font-medium uppercase tracking-wide text-muted">
+        {t.comparisonCaption}
+      </h3>
+      <p id={caveatId} className="mb-2 text-sm text-ink-2">
+        {t.comparisonCaveat}{" "}
+        <button
+          type="button"
+          className="text-accent underline"
+          onClick={() => openTopic("getting-started/ablation-report")}
+        >
+          {t.comparisonAblationLink}
+        </button>
+      </p>
+      <p id={thresholdId} className="mb-2 text-sm text-ink-2">
+        {t.comparisonNotEnoughHint}
+      </p>
+      {/* A narrow screen scrolls the table here; tabIndex lets the keyboard scroll it too (WCAG 2.1.1). */}
+      <div className={TABLE_SCROLL} role="region" aria-labelledby={titleId} tabIndex={0}>
+        <table
+          aria-labelledby={titleId}
+          aria-describedby={caveatId}
+          className="w-full text-left text-xs"
+        >
+          <caption id="metrics-comparison-caption" className="sr-only">
+            {t.comparisonCaption}
+          </caption>
+          <thead className="text-muted">
+            <tr>
+              <th scope="col" rowSpan={2} className={head}>
+                {t.byRuntimeCols.agent}
+              </th>
+              <th scope="col" rowSpan={2} className={head}>
+                {t.byModelCols.model}
+              </th>
+              <th scope="colgroup" colSpan={2} className={head}>
+                {t.comparisonGroupWith}
+              </th>
+              <th scope="colgroup" colSpan={2} className={head}>
+                {t.comparisonGroupWithout}
+              </th>
+              <th scope="col" rowSpan={2} className={head}>
+                {t.comparisonCols.context}
+              </th>
+            </tr>
+            <tr>
+              <th scope="col" className={head}>
+                {t.sessions}
+              </th>
+              <th scope="col" className={head}>
+                {t.comparisonGreenShare}
+              </th>
+              <th scope="col" className={head}>
+                {t.sessions}
+              </th>
+              <th scope="col" className={head}>
+                {t.comparisonGreenShare}
+              </th>
+            </tr>
+          </thead>
+          <tbody className="text-ink">
+            {rows.map((row) => (
+              <ComparisonRow
+                key={`${row.runtime ?? ""}|${row.model ?? ""}`}
+                row={row}
+                cell={cell}
+                thresholdId={thresholdId}
+              />
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -297,6 +499,7 @@ export function MetricsPanel({ type, name }: Props) {
           {t.byModelEmpty}
         </p>
       ) : null}
+      <MetricsComparison rows={m.comparison ?? []} />
       <ByVersion m={m} />
 
       <h3 className="mb-3 mt-5 text-sm font-medium uppercase tracking-wide text-muted">

@@ -2,7 +2,7 @@
 // creates only the user dave, does not touch admin/alice/bob or artifacts. Token revocation and
 // user disabling are confirmed with a dialog (dialog-confirm).
 import { test, expect } from "@playwright/test";
-import { loginAs, logout } from "./auth-helpers.ts";
+import { loginAs, logout, openAdminMenu } from "./auth-helpers.ts";
 
 const tid = (id: string) => `[data-testid="${id}"]`;
 
@@ -23,6 +23,7 @@ test.describe("user menu", () => {
     await expect(menu).toBeVisible();
     await expect(menu.locator(tid("menu-tokens"))).toBeVisible();
     await expect(menu.locator(tid("menu-password"))).toBeVisible();
+    await openAdminMenu(page);
     await expect(menu.locator(tid("menu-admin"))).toBeVisible();
     await expect(menu.locator(tid("nav-logout"))).toBeVisible();
     await page.keyboard.press("Escape");

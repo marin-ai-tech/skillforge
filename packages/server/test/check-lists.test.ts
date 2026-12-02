@@ -23,6 +23,8 @@ const EXTENSIBLE: Record<string, readonly string[]> = {
   "session_facts.version_basis": VERSION_BASES,
   "shadow_skill_facts.verification": [...VERIFICATIONS],
   "shadow_skill_facts.basis": [...FACT_BASES],
+  "session_records.outcome": [...VERIFICATIONS],
+  "session_record_skills.basis": [...FACT_BASES],
   "artifact_badges.tone": BADGE_TONES,
   // `available` is stored as no row.
   "artifact_availability.state": STATES.filter((s) => s !== "available"),

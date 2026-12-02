@@ -63,13 +63,16 @@ because the CLI never unpacks them. `sync` does not fail on them: it lists them 
 
 Only Claude Code has a plugin marketplace, and SkillForge can act as one. In Claude Code, active skills, commands,
 agents, hooks and plugins can be installed this way; hooks and plugins can be installed only this way. Settings
-profiles, MCP servers and rules are not in the marketplace. Add the registry once:
+profiles, MCP servers, rules and A2A agents are not in the marketplace. `skillforge info` prints `/plugin marketplace add …`
+and `/plugin install …` only for marketplace types; for a settings profile it prints `skillforge settings apply …`, and
+for the other types it prints `<label>: <command>` for each supported runtime, or one line `not installed: <reason>`
+when none is supported. Add the registry once:
 
 ```text
 /plugin marketplace add <SKILLFORGE_BASE_URL>/marketplace.json
 ```
 
-The same command is on the Home page and on the Install tab of each artifact. Then install an approved plugin:
+The same command is on the Home page and on the Install tab of an artifact that is in the marketplace. Then install an approved plugin:
 
 ```text
 /plugin install <plugin>@<marketplace>
@@ -79,7 +82,7 @@ The same command is on the Home page and on the Install tab of each artifact. Th
 - Skills keep their artifact name as the plugin name. Commands, agents and hooks get the type appended, for example
   `propose-command`, `code-reviewer-agent` or `destructive-guard-hook`. The Install tab shows the exact command.
 - Only `active` artifacts are listed by default. `marketplace.json?status=candidate,active` lists candidates too.
-- Settings profiles and MCP servers are not marketplace plugins.
+- Settings profiles, MCP servers, rules and A2A agents are not marketplace plugins.
 
 Claude Code 2.1.288 or newer fetches each plugin from the source the marketplace entry names:
 

@@ -395,6 +395,14 @@ const registry: PurgeEraser[] = [
       "usage metrics (metrics dashboard, cabinet) and lifecycle-by-data activity signals drop the purged facts; cached use_count/help_count are not recomputed",
   },
   {
+    table: "session_record_skills",
+    strategy: "delete",
+    scopes: ["artifact"],
+    sql: { artifact: "DELETE FROM session_record_skills WHERE artifact_id = ?" },
+    cascade:
+      "session records keep the session but no longer name the purged skill; the comparison of other skills counts such a session as one without the purged skill",
+  },
+  {
     table: "artifact_usage_reports",
     strategy: "delete",
     scopes: ["artifact", "version"],

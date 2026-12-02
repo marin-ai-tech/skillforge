@@ -1,6 +1,15 @@
 import fs from "node:fs";
 import type { ParseResult, SessionAdapter, SessionFact } from "./adapter.ts";
 import { isStageText, stagePreloads } from "./sdlc-stage.ts";
+import {
+  createDraft,
+  finalizeSummary,
+  observeModel,
+  observeTime,
+  observeTurn,
+  observeVerify,
+  type SessionDraft,
+} from "./summary.ts";
 import { VERIFY_RE, findSessionFiles, sessionKey } from "./walk.ts";
 
 /**
@@ -136,10 +145,26 @@ function notePart(s: Session, part: Part, msg: Message): void {
   for (const w of s.preloads.values()) w.verdict = verdict;
 }
 
+function openCodeModel(msg: Message): string | null {
+  const id = msg.info?.modelID;
+  return typeof id === "string" && id !== "" && id !== "<synthetic>" ? id : null;
+}
+
+function observeOpenCodeMessage(draft: SessionDraft, msg: Message): void {
+  observeTime(draft, isoTime(msg.info?.time?.created));
+  if (msg.info?.role === "user") observeTurn(draft);
+  if (msg.info?.role === "assistant") observeModel(draft, openCodeModel(msg));
+  for (const part of partsOf(msg)) {
+    observeTime(draft, isoTime(part.state?.time?.start));
+    const passed = checkResult(part);
+    if (passed !== null) observeVerify(draft, passed);
+  }
+}
+
 function sessionFacts(
   sessionId: string,
   messages: Message[],
-): { facts: SessionFact[]; uses: number } {
+): { facts: SessionFact[]; uses: number; draft: SessionDraft } {
   const s: Session = {
     key: sessionKey(sessionId),
     facts: [],
@@ -148,14 +173,16 @@ function sessionFacts(
     called: new Set(),
     uses: 0,
   };
+  const draft = createDraft();
   for (const msg of messages) {
+    observeOpenCodeMessage(draft, msg);
     for (const part of partsOf(msg)) notePart(s, part, msg);
   }
   if (s.open) s.facts.push(factOf(s.key, s.open));
   for (const w of s.preloads.values()) {
     if (!s.called.has(w.skill)) s.facts.push(factOf(s.key, w, "preloaded"));
   }
-  return { facts: s.facts, uses: s.uses };
+  return { facts: s.facts, uses: s.uses, draft };
 }
 
 function readExport(
@@ -184,8 +211,14 @@ export const opencodeAdapter: SessionAdapter = {
   parse(file: string): ParseResult {
     const session = readExport(file);
     if (!session) return { facts: [], sessions: 0, invocations: 0, skipped_lines: 1 };
-    const { facts, uses } = sessionFacts(session.id, session.messages);
+    const { facts, uses, draft } = sessionFacts(session.id, session.messages);
     if (session.directory) for (const f of facts) f.project = session.directory;
-    return { facts, sessions: 1, invocations: uses, skipped_lines: 0 };
+    return {
+      facts,
+      sessions: 1,
+      invocations: uses,
+      skipped_lines: 0,
+      summaries: [finalizeSummary(session.id, draft, facts, session.directory ?? undefined)],
+    };
   },
 };

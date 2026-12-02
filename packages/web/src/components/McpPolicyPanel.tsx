@@ -35,14 +35,27 @@ export function McpPolicyPanel() {
     },
     onError: (e) => setMessage(errorText(e)),
   });
-  if (!q.data) return null;
   const S = STR.adm.lifecycle;
   const toggle = (t: string) =>
     setTypes((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
+  if (!q.data) {
+    return (
+      <section
+        id="policies-mcp"
+        tabIndex={-1}
+        data-testid="mcp-policy"
+        className="space-y-3 rounded-sf border border-line bg-surface p-4 text-sm scroll-mt-[calc(var(--sf-header-h)+8px)]"
+      >
+        <h2 className="text-sm font-medium uppercase tracking-wide text-muted">{S.mcpTitle}</h2>
+      </section>
+    );
+  }
   return (
     <section
+      id="policies-mcp"
+      tabIndex={-1}
       data-testid="mcp-policy"
-      className="space-y-3 rounded-sf border border-line bg-surface p-4 text-sm"
+      className="space-y-3 rounded-sf border border-line bg-surface p-4 text-sm scroll-mt-[calc(var(--sf-header-h)+8px)]"
     >
       <h2 className="text-sm font-medium uppercase tracking-wide text-muted">{S.mcpTitle}</h2>
       <fieldset className="space-y-1">

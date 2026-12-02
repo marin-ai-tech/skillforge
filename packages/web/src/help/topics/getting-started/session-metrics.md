@@ -6,9 +6,9 @@ learn:
   - What the CLI parses locally
   - Which fields are uploaded, including the model, and how to leave the model out
   - How Verification Pass Rate is computed
-  - How to delete your session facts
-  - What `--include-local` sends and who can see it
-related: getting-started/evidence-and-usage, getting-started/cli, pages/me, pages/artifact, actions/me/sessions-delete
+  - What `--include-local` and `--include-sessions` send, who can see it, and the comparison thresholds
+  - How to delete your session data
+related: getting-started/evidence-and-usage, getting-started/cli, pages/me, pages/artifact, actions/me/sessions-delete, getting-started/ablation-report
 ---
 
 SkillForge can learn **how often registry skills are used in agent sessions** without uploading transcripts. Parsing happens **on your machine** in the CLI. Only a few fact fields leave the workstation, and only for skills whose names already appear in the registry you can see.
@@ -27,6 +27,7 @@ Each fact is exactly `{ skill, session_key, used_at, verification, basis, model 
 skillforge sessions import --dry-run --json
 skillforge sessions import --harness claude-code
 skillforge sessions import --no-model
+skillforge sessions import --include-sessions
 ```
 
 > [!TIP]
@@ -42,9 +43,19 @@ With `--include-local`, the CLI also sends `local_facts`: the skill name and a f
 
 An administrator sees a summary on the inventory page (`GET /api/v1/admin/shadow-skills`): name, fingerprint, and counts of people, agents, sessions and checks passed — never usernames. A skill is named only when at least two people sent it; skills of a single person are one number, without names. You see only your own shadow skills in My space (`GET /api/v1/me/shadow-skills`).
 
-The server deletes session facts and shadow skill data older than `SKILLFORGE_SESSION_DATA_RETENTION_DAYS` (default 365, including facts already stored). Set the variable to `0` to keep everything. A fact older than the limit is refused on intake.
+The server deletes session facts, shadow skill data and session records older than `SKILLFORGE_SESSION_DATA_RETENTION_DAYS` (default 365, including data already stored). Set the variable to `0` to keep everything. A fact or record older than the limit is refused on intake.
 
-`DELETE /api/v1/me/session-facts` also deletes your shadow skill data; the `deleted` count includes both.
+`DELETE /api/v1/me/session-facts` also deletes your shadow skill data and session records; the `deleted` count includes all of them.
+
+## Session records
+
+With `--include-sessions`, `skillforge sessions import` also sends one record per session, including sessions that used no skills. Each record is exactly `{ session_key, started_at, duration_s, turns, model, skills, outcome, failed_checks }` and, with `--include-local`, `local_skills` and `local_context_tokens`. `session_key` is the same 32-hex hash as in a fact. `started_at` is the earliest time in the session, `duration_s` is the difference to the last time in whole seconds, `turns` is the number of human messages, `model` is the model that wrote most of the main agent's replies (`--no-model` sends `null`), `skills` is `[{ name, basis }]` for registry skills (`invoked` if called at least once, otherwise `preloaded`), `outcome` is the last check of the session (`pass`, `fail` or `none`), and `failed_checks` is how many checks failed. With `--include-local`, `local_skills` are `{ name, fingerprint, basis }` by the same rule as `local_facts`, and `local_context_tokens` is the sum of those skills' context estimates from their `SKILL.md`.
+
+Message text, command text, paths, `cwd` and the raw session id never leave your machine and never appear in `--dry-run` or `--json`.
+
+The metrics panel of a skill shows a comparison of sessions with that skill and without it, per agent and model. A model is named only when at least two people reported it, as in **By model**. Shares (the green-check rate and the average context cost) are shown only when each side has at least 20 sessions from 3 people; otherwise the panel says "Not enough data" and does not show shares. Under the table: this is a link, not a cause: sessions with the skill may differ in other ways. See [Ablation](getting-started/ablation-report).
+
+You can see your own records in My space. `DELETE /api/v1/me/session-facts` also deletes your session records (with `?source=`, only that source). The retention limit `SKILLFORGE_SESSION_DATA_RETENTION_DAYS` (default 365, `0` keeps everything) applies to records by `started_at`, including records already stored. A record older than the limit is refused on intake.
 
 ## Definitions
 
@@ -65,6 +76,6 @@ Verification matches (word boundaries, case-insensitive) include: `npm test`, `n
 
 ## Limits and deletion
 
-MCP tokens cannot upload or delete session facts. Use the cabinet panel **My sessions** (`me-sessions-delete`) or `DELETE /api/v1/me/session-facts` to remove your facts and shadow skill data. Metrics on the artifact Overview update after the next refresh.
+MCP tokens cannot upload or delete session facts or session records. Use the cabinet panel **My sessions** (`me-sessions-delete`) or `DELETE /api/v1/me/session-facts` to remove your facts, shadow skill data and session records. Metrics on the artifact Overview update after the next refresh.
 
 Supported harnesses: **claude-code** and **opencode**. OpenCode has no documented session store, so its sessions are read from exports: run `opencode export <session-id> > <dir>/<session-id>.json` for the sessions you want counted, then `skillforge sessions import --harness opencode --root <dir>`. A completed `skill` tool call is a use; the last test or build command after it (`bash` with exit code 0 or not) gives `pass` or `fail`. Exports in UTF-8 or UTF-16 (a `>` redirect in Windows PowerShell) are both read; a file that is not a session export is skipped and counted in `skipped_lines`.

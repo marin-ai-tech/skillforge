@@ -3,7 +3,7 @@
 // `skill/local-notes` and the version `command/propose`, while catalog.spec counts the cards on the home page.
 import { test, expect } from "@playwright/test";
 import { join } from "node:path";
-import { loginAs, logout } from "./auth-helpers.ts";
+import { loginAs, logout, openAdminMenu } from "./auth-helpers.ts";
 import { ROOT } from "./state.ts";
 import { readFileSync } from "node:fs";
 
@@ -170,6 +170,7 @@ test.describe("agents in the UI", () => {
     await loginAs(page, "admin");
     await page.goto("/");
     await page.locator(tid("nav-user")).click();
+    await openAdminMenu(page);
     await expect(page.locator(tid("user-menu")).locator(tid("menu-admin-agents"))).toBeVisible();
     await logout(page);
   });

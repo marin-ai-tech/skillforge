@@ -281,6 +281,48 @@ export type ArtifactMetrics = {
   token_cost: number;
   token_efficiency: number | null;
   token_cost_estimated: true;
+  /** session-records: sessions with this skill vs without it, per agent and model. */
+  comparison?: SessionComparisonRow[];
+};
+
+export type SessionComparisonSide = {
+  sessions: number;
+  people: number;
+  green_rate: number | null;
+  context_tokens_avg?: number | null;
+};
+
+export type SessionComparisonRow = {
+  runtime: string | null;
+  label: string | null;
+  model: string | null;
+  with: {
+    sessions: number;
+    people: number;
+    green_rate: number | null;
+    context_tokens_avg: number | null;
+  };
+  without: { sessions: number; people: number; green_rate: number | null };
+  enough: boolean;
+};
+
+export type SessionRecordsSummarySide = {
+  sessions: number;
+  green_rate: number | null;
+};
+
+export type SessionRecordsSummaryRow = {
+  runtime: string | null;
+  label: string | null;
+  model: string | null;
+  with_skills: SessionRecordsSummarySide;
+  without_skills: SessionRecordsSummarySide;
+  enough: boolean;
+};
+
+export type SessionRecordsSummary = {
+  records: number;
+  rows: SessionRecordsSummaryRow[];
 };
 
 export type MetricsOverviewItem = {
@@ -465,6 +507,8 @@ export type ArtifactInstall = {
   plugin_name: string;
   tgz_url: string;
   zip_url: string;
+  /** False when this type is not in the Claude Code marketplace. Absent on older servers. */
+  marketplace?: boolean;
   /** Present for settings profiles: CLI apply command. */
   cli?: string;
   /** One entry per agent runtime, in runtime-table order. */

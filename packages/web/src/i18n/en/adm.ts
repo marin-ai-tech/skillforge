@@ -56,7 +56,7 @@ export const adm = {
     a2aSave: "Save",
     a2aSaved: "Saved. A2A agent pages now show their verdict by this list.",
     a2aLoadFailed: "The A2A policy could not be loaded.",
-    docTitle: "Lifecycle policy · SkillForge",
+    docTitle: "Registry policies · SkillForge",
     policy: "Policy",
     enabled: "Data lifecycle rules are enabled.",
     disabled: "Data lifecycle rules are disabled.",

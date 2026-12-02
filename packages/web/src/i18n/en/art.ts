@@ -440,6 +440,19 @@ export const art = {
     sessionsNote:
       "Sessions = Invoked + Only preloaded. Assigned to roles counts uses in usage reports, not sessions.",
     hiddenOneUser: "Hidden: one user",
+    comparisonCaption: "Sessions with the skill and without it",
+    comparisonGroupWith: "With the skill",
+    comparisonGroupWithout: "Without it",
+    comparisonGreenShare: "Share of green checks",
+    comparisonCols: {
+      context: "Context with the skill, tokens (average)",
+    },
+    notEnoughData: "Not enough data",
+    noValue: "no value",
+    comparisonNotEnoughHint: "Shares appear with at least 20 sessions and 3 people on each side.",
+    comparisonCaveat:
+      "This is a link, not a cause: sessions with the skill may differ in other ways.",
+    comparisonAblationLink: "About ablation",
   },
   ownership: {
     owner: "Owner",

@@ -87,7 +87,8 @@ test("publish form: a next version without notes is checked, the field is requir
   await expect(page.locator(tid("publish-submit-reason"))).toHaveCount(0);
   await expect(submit).toBeEnabled();
   await submit.click();
-  await expect(page.locator(tid("publish-result"))).toBeVisible();
+  // A successful publish opens the artifact page (`publish-result` is the dry-run block of the form, not the outcome).
+  await expect(page).toHaveURL(new RegExp(`/artifacts/skill/${NAME}$`));
 
   await page.goto(`/artifacts/skill/${NAME}?tab=versions`);
   await expect(page.locator(tid("version-notes")).filter({ hasText: "Adds a second section about forms." })).toBeVisible();

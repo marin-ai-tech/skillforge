@@ -71,6 +71,10 @@ export type NewsItemView = {
   to: string | null;
   replacement: { type: string; name: string } | null;
   post: PostView | null;
+  /** First line of the version notes; omitted when pending or absent. */
+  notes?: string | null;
+  /** Source of those notes, when notes are present. */
+  notes_source?: string | null;
 };
 
 const MEMBER_OF_POST_TEAM =
@@ -313,6 +317,23 @@ function postView(row: NewsRow, now: string): PostView | null {
   };
 }
 
+function firstNotesLine(
+  db: Database,
+  artifactId: string | null,
+  version: string | null,
+): { notes: string; notes_source: string | null } | null {
+  if (!artifactId || !version) return null;
+  const row = db
+    .prepare(
+      "SELECT changelog, changelog_source FROM artifact_versions WHERE artifact_id = ? AND version = ?",
+    )
+    .get(artifactId, version) as
+    { changelog: string | null; changelog_source: string | null } | undefined;
+  if (!row || row.changelog_source === "pending" || !row.changelog) return null;
+  const line = row.changelog.split(/\r?\n/, 1)[0]?.trim() ?? "";
+  return line.length > 0 ? { notes: line, notes_source: row.changelog_source } : null;
+}
+
 /** Fields, not text: the web builds the sentence in the reader's language. */
 export function toItemView(db: Database, viewer: Viewer, row: NewsRow, now: string): NewsItemView {
   return {
@@ -326,6 +347,7 @@ export function toItemView(db: Database, viewer: Viewer, row: NewsRow, now: stri
     to: row.to_status,
     replacement: replacementOf(db, viewer, row),
     post: postView(row, now),
+    ...(row.kind === "new_version" ? (firstNotesLine(db, row.artifact_id, row.version) ?? {}) : {}),
   };
 }
 

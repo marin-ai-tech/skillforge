@@ -16,6 +16,13 @@ import { FALLBACK_TYPE_IDS } from "../lib/artifact-types.ts";
 const PAGE_SIZE = 24;
 const STATUSES = ["", "candidate", "active", "aging", "zombie", "retired"] as const;
 
+type CatalogSort = "updated" | "downloads" | "rating";
+
+function readSort(params: URLSearchParams): CatalogSort {
+  const v = params.get("sort");
+  return v === "downloads" || v === "rating" ? v : "updated";
+}
+
 type BrowseFilters = {
   type: string;
   q: string;
@@ -125,6 +132,32 @@ function FacetFilters({
 }
 
 /** "Agent" filter (artifact-agent-compat): agents from the server runtime table. */
+function SortSelect({
+  sort,
+  setFilter,
+}: {
+  sort: CatalogSort;
+  setFilter: (patch: Record<string, string | null>) => void;
+}) {
+  return (
+    <label className="flex items-center gap-2 text-sm text-muted">
+      {STR.browse.sort}
+      <select
+        data-testid="catalog-sort"
+        value={sort}
+        onChange={(e) =>
+          setFilter({ sort: e.target.value === "updated" ? null : e.target.value || null })
+        }
+        className="rounded-sf border border-line bg-surface px-2 py-1.5 text-sm text-ink"
+      >
+        <option value="updated">{STR.browse.sortUpdated}</option>
+        <option value="downloads">{STR.browse.sortDownloads}</option>
+        <option value="rating">{STR.browse.sortRating}</option>
+      </select>
+    </label>
+  );
+}
+
 function AgentFilter({
   agent,
   setFilter,
@@ -189,6 +222,7 @@ export function Browse() {
   const [params, setParams] = useSearchParams();
   const filters = readBrowseFilters(params);
   const { type, q, tag, status, team, owner, label, agent } = filters;
+  const sort = readSort(params);
   const page = Math.max(1, Number(params.get("page") ?? "1") || 1);
 
   const [searchInput, setSearchInput] = useState(q);
@@ -235,11 +269,12 @@ export function Browse() {
 
   const shared = filterParams(filters);
   const list = useQuery({
-    queryKey: ["artifacts", { ...shared, type, page }],
+    queryKey: ["artifacts", { ...shared, type, page, sort }],
     queryFn: () =>
       listArtifacts({
         ...shared,
         ...(type ? { type } : {}),
+        sort,
         limit: PAGE_SIZE,
         offset,
       }),
@@ -356,6 +391,7 @@ export function Browse() {
             </HelpTip>
           ) : null}
           <AgentFilter agent={agent} setFilter={setFilter} />
+          <SortSelect sort={sort} setFilter={setFilter} />
           <FacetFilters
             facets={facetsQ.data}
             team={team}

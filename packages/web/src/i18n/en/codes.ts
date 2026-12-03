@@ -259,6 +259,8 @@ export const apiErrors = {
   budget_grant_rejected:
     "Agent Space did not accept the budget grant: it was revoked or has expired, or its task is no longer claimed. Get a new grant and try again.",
   llm_aborted: "The answer was stopped.",
+  release_notes_required: "Describe what changed in this version (10–2000 characters).",
+  release_notes_invalid: "Release notes must be 10–2000 characters after trimming.",
 };
 
 export type ApiErrors = typeof apiErrors;

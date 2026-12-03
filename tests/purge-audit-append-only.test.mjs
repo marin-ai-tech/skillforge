@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { startServer, api, login, toB64, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, toB64, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 let srv;
 let admin;
@@ -19,7 +19,7 @@ before(async () => {
   assert.ok(srv.up, srv.stderr);
   admin = await login(srv.base, "admin", ADMIN_PASSWORD);
   for (const v of ["0.1.0", "0.2.0"]) {
-    const r = await api(srv.base, "POST", "/api/v1/artifacts", { type: "skill", version: v, files: toB64([{ path: "pa-skill/SKILL.md", content: md(v) }]) }, admin);
+    const r = await api(srv.base, "POST", "/api/v1/artifacts", { type: "skill", version: v, ...(v === "0.1.0" ? {} : { changelog: NEXT_NOTES }), files: toB64([{ path: "pa-skill/SKILL.md", content: md(v) }]) }, admin);
     assert.equal(r.status, 201, JSON.stringify(r.data));
   }
   const db = new DatabaseSync(join(srv.dataDir, "skillforge.db"));

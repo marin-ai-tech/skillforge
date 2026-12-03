@@ -8,7 +8,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startServer, api, login, createUser, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, createUser, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const CLI = join(ROOT, "packages", "cli", "dist", "index.js");
 let srv;
@@ -109,7 +109,7 @@ test("a built role agent with a marker is linked to its source; without a marker
 });
 
 test("a new source version makes the built copy outdated", async () => {
-  await publishAgent(alice, "architect", "1.1.0");
+  await publishAgent(alice, "architect", "1.1.0", { changelog: NEXT_NOTES });
   const dir = project({ "sdlc-architect": built("agent/architect@1.0.0", "architect") });
   const s = await scan(dir, "oc2");
   assert.equal(s.items["agent/sdlc-architect"].status, "outdated", s.raw);

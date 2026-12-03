@@ -6,7 +6,7 @@ import { spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startServer, api, login, createUser, loadDir, toB64, FIXTURES, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, createUser, loadDir, toB64, FIXTURES, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const CLI = join(ROOT, "packages", "cli", "dist", "index.js");
 const LOCAL_NOTES = "---\nname: local-notes\ndescription: Keeps short project notes and reminders. Use when the user asks to remember or recall a note.\n---\n\n# Local notes\n\nStore notes in `notes.md`; recall them on request.\n";
@@ -123,7 +123,7 @@ test("agent status / list / publish / rm and exit codes", async () => {
   const pub = await cli(["agent", "publish", "skill/local-notes", "--name", "laptop"]);
   assert.equal(pub.code, 0, pub.stdout + pub.stderr);
   assert.ok(pub.stdout.includes("skill/local-notes@0.1.0"), pub.stdout);
-  const again = await cli(["agent", "publish", "skill/local-notes", "--name", "laptop"]);
+  const again = await cli(["agent", "publish", "skill/local-notes", "--name", "laptop", "--changelog", NEXT_NOTES]);
   assert.equal(again.code, 2, again.stdout + again.stderr);
   const after = await cli(["agent", "status", "--name", "laptop", "--json"]);
   assert.equal(JSON.parse(after.stdout).items.find((i) => i.key === "skill/local-notes").status, "in_sync");

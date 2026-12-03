@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startServer, api, login, createUser, loadDir, toB64, FIXTURES, ROOT, ADMIN_PASSWORD, freePort } from "./lib/client.mjs";
+import { startServer, api, login, createUser, loadDir, toB64, FIXTURES, ROOT, ADMIN_PASSWORD, freePort, NEXT_NOTES } from "./lib/client.mjs";
 
 const SERVER = join(ROOT, "packages", "server", "dist", "index.js");
 const LOCAL_NOTES = "---\nname: local-notes\ndescription: Keeps short project notes and reminders. Use when the user asks to remember or recall a note.\n---\n\n# Local notes\n\nStore notes in `notes.md`; recall them on request.\n";
@@ -175,7 +175,7 @@ test("owner isolation and admin overview", async () => {
 
 test("live comparison: after publishing 0.2.0 the item becomes outdated, a new snapshot is in_sync", async () => {
   const v2 = loadDir(join(FIXTURES, "skill-standard")).map((f) => (f.path.endsWith("SKILL.md") ? { path: f.path, content: Buffer.from(f.content.toString("utf8") + "\nv2\n") } : f));
-  const pub = await api(base, "POST", "/api/v1/artifacts", { type: "skill", version: "0.2.0", files: toB64(v2) }, { token: aliceToken });
+  const pub = await api(base, "POST", "/api/v1/artifacts", { type: "skill", version: "0.2.0", changelog: NEXT_NOTES, files: toB64(v2) }, { token: aliceToken });
   assert.equal(pub.status, 201);
   const after = await api(base, "GET", "/api/v1/me/agents/laptop", undefined, { cookie: alice.cookie });
   const pdf = item(after, "skill/pdf-tools");
@@ -214,7 +214,7 @@ test("publish from a snapshot: local_only → candidate with provenance agent, r
   const status = await api(base, "GET", "/api/v1/me/agents/laptop", undefined, { cookie: alice.cookie });
   assert.equal(item(status, "skill/local-notes").status, "in_sync");
   assert.equal(status.data.summary.local_only, 0);
-  const again = await api(base, "POST", "/api/v1/me/agents/laptop/items/skill/local-notes/publish", {}, { cookie: alice.cookie });
+  const again = await api(base, "POST", "/api/v1/me/agents/laptop/items/skill/local-notes/publish", { changelog: NEXT_NOTES }, { cookie: alice.cookie });
   assert.equal(again.status, 409);
   assert.equal(again.data.error, "digest_exists");
   const missing = await api(base, "POST", "/api/v1/me/agents/laptop/items/skill/nope/publish", {}, { cookie: alice.cookie });

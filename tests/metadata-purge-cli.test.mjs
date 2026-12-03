@@ -7,7 +7,7 @@ import { spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, appendFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startServer, api, login, createUser, FIXTURES, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, createUser, FIXTURES, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const CLI = join(ROOT, "packages", "cli", "dist", "index.js");
 const V1 = join(FIXTURES, "skill-standard", "pdf-tools");
@@ -54,7 +54,7 @@ before(async () => {
   appendFileSync(join(v2dir, "SKILL.md"), "\nSecond version.\n");
   let r = await cli(["publish", V1, "--type", "skill", "--version", "0.1.0", "--json"], "alice");
   assert.equal(r.code, 0, r.stdout + r.stderr);
-  r = await cli(["publish", v2dir, "--type", "skill", "--version", "0.2.0", "--json"], "alice");
+  r = await cli(["publish", v2dir, "--type", "skill", "--version", "0.2.0", "--changelog", NEXT_NOTES, "--json"], "alice");
   assert.equal(r.code, 0, r.stdout + r.stderr);
 });
 

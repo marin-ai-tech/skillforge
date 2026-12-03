@@ -117,11 +117,47 @@ function Usage({ usage }: { usage: AdminLlmView["usage"] }) {
         {taskRow(STR.adm.assistant.usageToday, usage.tasks.skill_validation.today)}
         {taskRow(STR.adm.assistant.usage30, usage.tasks.skill_validation.last_30_days)}
       </ul>
+      <h3 className="pt-2 text-sm font-semibold text-ink">{STR.adm.assistant.releaseNotesTitle}</h3>
+      <ul data-testid="llm-release-notes-usage" className="space-y-0.5">
+        {taskRow(STR.adm.assistant.usageToday, usage.tasks.release_notes.today)}
+        {taskRow(STR.adm.assistant.usage30, usage.tasks.release_notes.last_30_days)}
+      </ul>
     </section>
   );
 }
 
 /** Skill checks use the same connection: the switch, what leaves the server and the budget are spelled out here. */
+
+function ReleaseNotesStatus({ view }: { view: AdminLlmView }) {
+  const notes = view.release_notes;
+  const limit = view.settings.validation_daily_requests;
+  const used = view.usage.tasks.release_notes.today.requests;
+  const remaining = limit > 0 ? Math.max(0, limit - used) : null;
+  const reasonWords: Record<string, string> = {
+    undecided: STR.adm.assistant.releaseNotesReasonUndecided,
+    disabled: STR.adm.assistant.releaseNotesReasonDisabled,
+    not_configured: STR.adm.assistant.releaseNotesReasonNotConfigured,
+  };
+  const reason = notes.reason ?? "disabled";
+  const status = notes.active
+    ? STR.adm.assistant.releaseNotesActive
+    : STR.adm.assistant.releaseNotesInactive(reasonWords[reason] ?? reason);
+  return (
+    <section
+      data-testid="llm-release-notes"
+      className="space-y-1 rounded-sf border border-line p-3 text-sm text-ink-2"
+    >
+      <h2 className="text-base font-semibold text-ink">{STR.adm.assistant.releaseNotesTitle}</h2>
+      <p data-testid="llm-release-notes-status">{status}</p>
+      <p data-testid="llm-release-notes-remaining">
+        {remaining === null
+          ? STR.adm.assistant.releaseNotesUnlimited
+          : STR.adm.assistant.releaseNotesRemaining(remaining)}
+      </p>
+    </section>
+  );
+}
+
 function ValidationSection({
   view,
   draft,
@@ -290,6 +326,7 @@ function SettingsForm({ view }: { view: AdminLlmView }) {
         ))}
       </div>
       <ValidationSection view={view} draft={draft} set={set} />
+      <ReleaseNotesStatus view={view} />
       {error ? (
         <p data-testid="llm-error" role="alert" className="text-sm text-danger">
           {error}

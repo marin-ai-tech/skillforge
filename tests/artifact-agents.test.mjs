@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { RUNTIMES } from "../packages/core/dist/index.js";
-import { startServer, api, login, createUser, loadDir, toB64, FIXTURES, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, createUser, loadDir, toB64, FIXTURES, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const CLI = join(ROOT, "packages", "cli", "dist", "index.js");
 const ALL = RUNTIMES.map((r) => r.id);
@@ -116,16 +116,16 @@ description: Skill declared for Claude Code and Codex. Use for agent tests.
 
 ${body}
 `).toString("base64") }];
-  const v2 = await api(base, "POST", "/api/v1/artifacts", { type: "skill", files: files("Second version.") }, { cookie: alice.cookie });
+  const v2 = await api(base, "POST", "/api/v1/artifacts", { type: "skill", changelog: NEXT_NOTES, files: files("Second version.") }, { cookie: alice.cookie });
   assert.equal(v2.status, 201, JSON.stringify(v2.data));
   assert.deepEqual((await card("skill", "cc-codex-skill")).artifact.agents.declared, [
     { runtime: "claude-code", min_version: "2.1" },
     { runtime: "codex", min_version: null },
   ]);
-  const v3 = await api(base, "POST", "/api/v1/artifacts", { type: "skill", files: files("Third version."), agents: [] }, { cookie: alice.cookie });
+  const v3 = await api(base, "POST", "/api/v1/artifacts", { type: "skill", changelog: NEXT_NOTES, files: files("Third version."), agents: [] }, { cookie: alice.cookie });
   assert.equal(v3.status, 201, JSON.stringify(v3.data));
   assert.deepEqual((await card("skill", "cc-codex-skill")).artifact.agents.declared, []);
-  const v4 = await api(base, "POST", "/api/v1/artifacts", { type: "skill", files: files("Fourth version."), agents: "claude-code>=2.1,codex" }, { cookie: alice.cookie });
+  const v4 = await api(base, "POST", "/api/v1/artifacts", { type: "skill", changelog: NEXT_NOTES, files: files("Fourth version."), agents: "claude-code>=2.1,codex" }, { cookie: alice.cookie });
   assert.equal(v4.status, 201, JSON.stringify(v4.data));
 });
 

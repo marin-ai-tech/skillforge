@@ -15,6 +15,7 @@ import {
   toB64,
   ROOT,
   ADMIN_PASSWORD,
+  NEXT_NOTES,
 } from "./lib/client.mjs";
 
 const RUNNER = join(ROOT, "tests", "fixtures", "eval-runners", "mock-runner.mjs");
@@ -88,7 +89,7 @@ async function mk() {
     srv,
     api,
     A,
-    publish: async (name, version = "0.1.0", provenance) => {
+    publish: async (name, version = "0.1.0", provenance, changelog) => {
       const body = {
         type: "skill",
         name,
@@ -98,6 +99,7 @@ async function mk() {
         ]),
       };
       if (provenance) body.provenance = provenance;
+      if (changelog) body.changelog = changelog;
       const r = await api("POST", "/api/v1/artifacts", body);
       assert.equal(r.status, 201, `publish ${name}: ${JSON.stringify(r.data)}`);
     },
@@ -121,7 +123,7 @@ async function mk() {
 test("publish writes kind=publish with the version provenance; GET returns the newest first", async () => {
   const h = await mk();
   await h.publish("pl-pub", "0.1.0", { source: "agent", ref: "run-9" });
-  await h.publish("pl-pub", "0.2.0", { source: "import", ref: "https://src/x" });
+  await h.publish("pl-pub", "0.2.0", { source: "import", ref: "https://src/x" }, NEXT_NOTES);
 
   const r = await h.ledger("pl-pub");
   assert.equal(r.status, 200, JSON.stringify(r.data));

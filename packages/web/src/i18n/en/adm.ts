@@ -171,6 +171,14 @@ export const adm = {
     usage30: "Last 30 days",
     usageRow: (requests: number, input: number, output: number, users: number) =>
       `${requests} requests, ${users} users, tokens: ${input} in / ${output} out`,
+    releaseNotesTitle: "Release notes",
+    releaseNotesActive: "On: the model writes notes for new versions left empty.",
+    releaseNotesInactive: (reason: string) => "Off (" + reason + ").",
+    releaseNotesReasonUndecided: "not decided yet",
+    releaseNotesReasonDisabled: "turned off",
+    releaseNotesReasonNotConfigured: "no model set up",
+    releaseNotesRemaining: (n: number) => String(n) + " requests left today",
+    releaseNotesUnlimited: "No daily limit",
   },
   harvest: {
     docTitle: "Rules from reviews · SkillForge",

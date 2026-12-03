@@ -39,6 +39,7 @@ export const news = {
   statusOther: (from: string, to: string) => `{name}: ${from} → ${to}`,
   compareLabel: (name: string, version: string) =>
     `${name} ${version}: compare with the previous stable version`,
+  notesByModel: "(model)",
   filters: "Filters",
   kind: "Kind",
   allKinds: "All kinds",

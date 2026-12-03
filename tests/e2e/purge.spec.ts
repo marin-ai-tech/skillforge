@@ -11,6 +11,7 @@ async function publishDoomed(page: import("@playwright/test").Page, version: str
     data: {
       type: "skill",
       version,
+      ...(version === "0.1.0" ? {} : { changelog: "Updates the artifact for the next test version." }),
       files: [
         {
           path: "SKILL.md",

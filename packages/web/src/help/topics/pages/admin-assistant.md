@@ -28,6 +28,7 @@ The API key is not a setting on this page. The server operator sets it in `SKILL
 - **Requests per user per day (0 — no limit)**: the default is 50.
 - **Help topics in the context (1–12)**: how many help topics closest to the question are sent to the model with it; the default is 6. More topics give fuller answers but cost more tokens and may not fit a small local model.
 - **Skill checks** (`llm-validation`): whether published skills are checked with this model, what leaves the server, and the budget. See [the independent review assistant](getting-started/review-assistant).
+- **Release notes** (`llm-release-notes`): whether the same connection writes notes for new versions left empty. The block shows if the task is on and how many requests remain today. When it is on, the file changes of the version go to the model provider (as with skill checks).
 - **Save** and **Test connection**, with the result next to the buttons.
 - **Usage** (`llm-usage`): **Today** and **Last 30 days**, each with requests, users, and tokens in and out. Days are counted in UTC.
 

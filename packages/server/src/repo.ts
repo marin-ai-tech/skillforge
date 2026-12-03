@@ -20,6 +20,7 @@ import {
 import semver from "semver";
 import { listMaintainers } from "./ownership.ts";
 import type { Channel } from "./versions/channels.ts";
+import type { ChangelogSource } from "./publish/notes.ts";
 import {
   ablationSummaryFromEvidence,
   normalizeEvidence,
@@ -66,6 +67,8 @@ export type ArtifactSummary = {
   purged_by?: string | null;
   /** artifact-agent-compat: agents the type installs into and the author's declaration. */
   agents: AgentCompat;
+  likes_count?: number;
+  rating_score?: number | null;
 };
 
 export type VersionDetail = {
@@ -80,6 +83,8 @@ export type VersionDetail = {
   warnings: Issue[];
   quality: QualityReport | null;
   changelog: string | null;
+  changelog_source: ChangelogSource | null;
+  changelog_model: string | null;
   model_compat: string[];
   /** Agents declared when this version was published. */
   agents: AgentDeclaration[];
@@ -172,6 +177,8 @@ type VersionRow = {
   warnings: string;
   quality: string | null;
   changelog: string | null;
+  changelog_source?: string | null;
+  changelog_model?: string | null;
   model_compat: string;
   agents: string;
   provenance: string;
@@ -256,6 +263,25 @@ export function agentCompat(type: string, raw: string | null | undefined): Agent
   };
 }
 
+function versionNotesFields(row: VersionRow): {
+  changelog: string | null;
+  changelog_source: ChangelogSource | null;
+  changelog_model: string | null;
+} {
+  const source: ChangelogSource | null =
+    row.changelog_source === "author" ||
+    row.changelog_source === "auto" ||
+    row.changelog_source === "model" ||
+    row.changelog_source === "pending"
+      ? row.changelog_source
+      : null;
+  return {
+    changelog: source === "pending" ? null : row.changelog,
+    changelog_source: source,
+    changelog_model: row.changelog_model ?? null,
+  };
+}
+
 export function rowToVersionDetail(row: VersionRow): VersionDetail {
   const frontmatter = row.frontmatter ? parseJson<Record<string, unknown>>(row.frontmatter) : null;
   let components: PluginComponent[] | undefined;
@@ -274,7 +300,7 @@ export function rowToVersionDetail(row: VersionRow): VersionDetail {
     files: parseJson<Array<{ path: string; sha256: string; size: number }>>(row.files),
     warnings: parseJson<Issue[]>(row.warnings),
     quality: row.quality ? parseJson<QualityReport>(row.quality) : null,
-    changelog: row.changelog,
+    ...versionNotesFields(row),
     model_compat: parseJson<string[]>(row.model_compat),
     agents: row.agents ? parseJson<AgentDeclaration[]>(row.agents) : [],
     provenance: parseJson<{ source: string; ref: string | null }>(row.provenance),
@@ -421,6 +447,8 @@ export function insertVersion(
     quality?: QualityReport | null;
     body_sha256?: string | null;
     changelog: string | null;
+    changelog_source?: ChangelogSource | null;
+    changelog_model?: string | null;
     model_compat: string[];
     agents?: AgentDeclaration[];
     provenance: { source: string; ref: string | null };
@@ -432,9 +460,9 @@ export function insertVersion(
   db.prepare(
     `INSERT INTO artifact_versions (
       id, artifact_id, version, digest, channel, description, display_name, tags, frontmatter, components, files,
-      warnings, quality, body_sha256, changelog, model_compat, agents, provenance, evidence, validated_at, use_count, help_count,
+      warnings, quality, body_sha256, changelog, changelog_source, changelog_model, model_compat, agents, provenance, evidence, validated_at, use_count, help_count,
       published_by, published_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 0, 0, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 0, 0, ?, ?)`,
   ).run(
     input.id,
     input.artifact_id,
@@ -451,6 +479,8 @@ export function insertVersion(
     (input.quality ?? null) === null ? null : JSON.stringify(input.quality),
     input.body_sha256 ?? null,
     input.changelog,
+    input.changelog_source ?? null,
+    input.changelog_model ?? null,
     JSON.stringify(input.model_compat),
     JSON.stringify(input.agents ?? []),
     JSON.stringify(input.provenance),
@@ -577,7 +607,7 @@ export function listArtifacts(
     /** artifact-agent-compat: the type installs into this agent and the declaration is empty or lists it. */
     agent?: RuntimeId;
     viewer?: Viewer;
-    sort?: "updated" | "downloads";
+    sort?: "updated" | "downloads" | "rating";
     limit: number;
     offset: number;
   },
@@ -640,17 +670,28 @@ export function listArtifacts(
   };
   const total = Number(totalRow.n);
 
-  type ListRow = ArtifactRow & { versions_count: number | bigint; latest_quality: string | null };
+  type ListRow = ArtifactRow & {
+    versions_count: number | bigint;
+    latest_quality: string | null;
+    likes_count: number | bigint;
+    rating_score: number | null;
+  };
   const orderBy =
     filters.sort === "downloads"
       ? "download_count DESC, updated_at DESC, name ASC"
-      : "updated_at DESC, name ASC";
+      : filters.sort === "rating"
+        ? "CASE WHEN artifact_ratings.enough = 1 AND artifact_ratings.score IS NOT NULL THEN 0 ELSE 1 END ASC, artifact_ratings.score DESC, updated_at DESC, name ASC, artifacts.id ASC"
+        : "updated_at DESC, name ASC";
   const rows = db
     .prepare(
       `SELECT artifacts.*,
         (SELECT COUNT(*) FROM artifact_versions WHERE artifact_id = artifacts.id) AS versions_count,
-        ${LATEST_QUALITY_SQL} AS latest_quality
-       FROM artifacts ${whereSql}
+        ${LATEST_QUALITY_SQL} AS latest_quality,
+        (SELECT COUNT(*) FROM artifact_likes WHERE artifact_id = artifacts.id) AS likes_count,
+        CASE WHEN artifact_ratings.enough = 1 THEN artifact_ratings.score ELSE NULL END AS rating_score
+       FROM artifacts
+       LEFT JOIN artifact_ratings ON artifact_ratings.artifact_id = artifacts.id
+       ${whereSql}
        ORDER BY ${orderBy}
        LIMIT ? OFFSET ?`,
     )
@@ -679,6 +720,8 @@ export function listArtifacts(
       agents: agentCompat(r.type, r.agents),
       replaced_by: r.replaced_by ?? null,
       badges: listBadges(db, r.id),
+      likes_count: Number(r.likes_count),
+      rating_score: r.rating_score == null ? null : Number(r.rating_score),
     })),
     total,
   };
@@ -844,6 +887,7 @@ export function listAudit(db: Database, artifactId: string): AuditEvent[] {
       `SELECT id, ts, actor, action, version, from_status, to_status, reason, meta
        FROM audit_events
        WHERE artifact_id = ?
+         AND action NOT IN ('artifact_like', 'artifact_unlike')
        ORDER BY ts DESC, id DESC`,
     )
     .all(artifactId) as Array<{

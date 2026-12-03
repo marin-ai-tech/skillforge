@@ -1310,7 +1310,60 @@ async function outdatedRow(
   }
 }
 
-export async function runOutdated(ctx: AppContext, flags: TargetFlags): Promise<void> {
+type VersionNotesRow = {
+  version: string;
+  changelog?: string | null;
+  changelog_source?: string | null;
+};
+
+async function newerVersionNotes(
+  client: SkillforgeClient,
+  key: string,
+  installed: string,
+): Promise<Array<{ version: string; source: string; text: string }>> {
+  const parts = key.split("/");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return [];
+  const type = encodeURIComponent(parts[0]);
+  const name = encodeURIComponent(parts[1]);
+  const res = await client.request("GET", "/api/v1/artifacts/" + type + "/" + name + "/versions");
+  if (!res.ok) throw client.errorFromResult(res);
+  const items = ((res.data as { items?: VersionNotesRow[] } | undefined)?.items ??
+    []) as VersionNotesRow[];
+  const out: Array<{ version: string; source: string; text: string }> = [];
+  for (const v of items) {
+    if (!semverGreater(v.version, installed)) continue;
+    if (v.changelog_source === "pending") continue;
+    const raw = v.changelog?.trim();
+    if (!raw) continue;
+    const first = (raw.split("\n")[0] ?? raw).replace(/\r$/, "");
+    out.push({ version: v.version, source: v.changelog_source ?? "author", text: first });
+  }
+  return out;
+}
+
+function writeOutdatedNotes(
+  ctx: AppContext,
+  rows: OutdatedRow[],
+  notesByArtifact: Record<string, Array<{ version: string; source: string; text: string }>>,
+): void {
+  for (const row of rows) {
+    if (row.error || !row.update_available) continue;
+    const notes = notesByArtifact[row.artifact] ?? [];
+    ctx.out.write(row.artifact + ":");
+    if (notes.length === 0) {
+      ctx.out.write("  (no notes)");
+      continue;
+    }
+    for (const n of notes) {
+      ctx.out.write("  " + n.version + " (" + n.source + "): " + n.text);
+    }
+  }
+}
+
+export async function runOutdated(
+  ctx: AppContext,
+  flags: TargetFlags & { notes?: boolean },
+): Promise<void> {
   const { client } = requireClient(ctx);
   const into = resolveTarget(flags).base;
   const lock = readLock(into, (k) => ctx.out.error(invalidPinWarning(k)));
@@ -1319,8 +1372,21 @@ export async function runOutdated(ctx: AppContext, flags: TargetFlags): Promise<
     rows.push(await outdatedRow(ctx, client, key, lock.artifacts[key]!));
   }
 
+  const notesByArtifact: Record<
+    string,
+    Array<{ version: string; source: string; text: string }>
+  > = {};
+  if (flags.notes) {
+    for (const row of rows) {
+      if (row.error || !row.update_available) continue;
+      notesByArtifact[row.artifact] = await newerVersionNotes(client, row.artifact, row.installed);
+    }
+  }
+
   if (ctx.out.json) {
-    ctx.out.printJson(rows);
+    ctx.out.printJson(
+      flags.notes ? rows.map((r) => ({ ...r, notes: notesByArtifact[r.artifact] ?? [] })) : rows,
+    );
   } else if (rows.length === 0) {
     ctx.out.write("No installed artifacts");
   } else {
@@ -1343,6 +1409,7 @@ export async function runOutdated(ctx: AppContext, flags: TargetFlags): Promise<
                 : "",
       ]),
     );
+    if (flags.notes) writeOutdatedNotes(ctx, rows, notesByArtifact);
   }
   setExit(EXIT.OK);
 }

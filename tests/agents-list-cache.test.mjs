@@ -5,7 +5,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { rmSync } from "node:fs";
-import { startServer, api, login, createUser, toB64, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, createUser, toB64, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const N_SKILLS = 200;
 const N_AGENTS = 50;
@@ -89,7 +89,7 @@ test("cache is invalidated: new registry version, leaving a team, new snapshot; 
   assert.equal(before0["ac-agent-0"].in_sync, N_SKILLS + 1);
 
   // 1. New skill version in the registry: the local copy becomes outdated in all agents.
-  const pub = await call("admin", "POST", "/api/v1/artifacts", { type: "skill", version: "0.2.0", files: toB64([{ path: `${skillName(0)}/SKILL.md`, content: skillMd(skillName(0), "v2") }]) });
+  const pub = await call("admin", "POST", "/api/v1/artifacts", { type: "skill", version: "0.2.0", changelog: NEXT_NOTES, files: toB64([{ path: `${skillName(0)}/SKILL.md`, content: skillMd(skillName(0), "v2") }]) });
   assert.equal(pub.status, 201, JSON.stringify(pub.data));
   const afterPub = await list("alice");
   assert.equal(afterPub["ac-agent-5"].outdated, 1, `after publishing 0.2.0: ${JSON.stringify(afterPub["ac-agent-5"])}`);

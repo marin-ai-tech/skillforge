@@ -2,7 +2,7 @@
 // changed between versions: added, removed and modified files with a line-by-line diff; team visibility applies.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { startServer, api, login, createUser, toB64, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, createUser, toB64, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 let srv;
 const auth = {};
@@ -29,7 +29,7 @@ before(async () => {
     { path: "diff-skill/SKILL.md", content: md("diff-skill", "Step one.\nStep two, revised.\nStep three.") },
     { path: "diff-skill/references/new.md", content: "# New\n\nArrived.\n" },
     { path: "diff-skill/references/same.md", content: "# Same\n\nStays.\n" },
-  ]);
+  ], { changelog: NEXT_NOTES });
   assert.equal(r2.status, 201, JSON.stringify(r2.data));
 });
 
@@ -76,7 +76,7 @@ test("visibility of a team: an outsider does not see the diff of a team artifact
   assert.equal(t.status, 201, JSON.stringify(t.data));
   const files = (v, text) => [{ path: "team-skill/SKILL.md", content: md("team-skill", text) }];
   assert.equal((await publish("team-skill", "0.1.0", files("0.1.0", "A."), { visibility: "team", owner_team: "diffteam" })).status, 201);
-  assert.equal((await publish("team-skill", "0.2.0", files("0.2.0", "B."))).status, 201);
+  assert.equal((await publish("team-skill", "0.2.0", files("0.2.0", "B."), { changelog: NEXT_NOTES })).status, 201);
   assert.equal((await call("GET", "/api/v1/artifacts/skill/team-skill/diff")).status, 200);
   assert.equal((await call("GET", "/api/v1/artifacts/skill/team-skill/diff", undefined, auth.bob)).status, 404);
   assert.equal((await call("GET", "/api/v1/artifacts/skill/team-skill/diff", undefined, null)).status, 404);

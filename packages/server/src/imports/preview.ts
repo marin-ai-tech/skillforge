@@ -13,6 +13,7 @@ import path from "node:path";
 import type { AppConfig } from "../config.ts";
 import type { Database } from "../repo.ts";
 import { preparePublish, type ConflictKind } from "../publish.ts";
+import { importedAutoText } from "../publish/notes.ts";
 import { getUserById } from "../auth/users.ts";
 import { materialize, type ImportSource, type MaterializedFile } from "./sources.ts";
 import { newImportId, saveImport, ensureImportsRoot, type ImportMeta } from "./store.ts";
@@ -163,7 +164,10 @@ export async function previewImport(opts: {
         if (plugin.description) body.description = plugin.description;
       }
 
-      const prepared = preparePublish(db, body, actor);
+      const prepared = preparePublish(db, body, actor, {
+        notes: "auto",
+        autoText: importedAutoText(c.provenance.source, c.provenance.ref),
+      });
       if (prepared.kind === "bad_request") {
         candidates.push({
           id: c.id,

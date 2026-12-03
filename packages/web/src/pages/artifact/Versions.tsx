@@ -14,6 +14,7 @@ import { STR } from "../../lib/strings.ts";
 import { errorText, formatDateTime } from "../../i18n/index.ts";
 import { PurgePanel } from "../../components/PurgePanel.tsx";
 import { VersionCompare } from "../../components/VersionCompare.tsx";
+import { VersionNotesBlock } from "../../components/VersionNotes.tsx";
 import { Button } from "../../components/Button.tsx";
 
 type Props = {
@@ -22,6 +23,7 @@ type Props = {
   versions: VersionDetail[];
   onSelect: (version: string) => void;
   isAdmin: boolean;
+  canEditNotes: boolean;
 };
 
 /** Semver pre-release suffix (e.g. 0.3.0-beta.1) — server rejects promote to stable. */
@@ -127,7 +129,7 @@ function ChannelControls({
   );
 }
 
-export function Versions({ type, name, versions, onSelect, isAdmin }: Props) {
+export function Versions({ type, name, versions, onSelect, isAdmin, canEditNotes }: Props) {
   const me = useMe();
   const [, setSearchParams] = useSearchParams();
   const canValidate = roleAtLeast(me.data?.role, "reviewer");
@@ -250,11 +252,7 @@ export function Versions({ type, name, versions, onSelect, isAdmin }: Props) {
                   <span className="text-xs text-muted">{formatDateTime(v.published_at)}</span>
                   <span className="font-mono text-xs text-muted">{shortDigest(v.digest)}</span>
                 </button>
-                {v.changelog ? (
-                  <p className="text-sm text-ink-2" translate="no">
-                    {v.changelog}
-                  </p>
-                ) : null}
+                <VersionNotesBlock type={type} name={name} version={v} canEdit={canEditNotes} />
                 {v.validated_at ? (
                   <span data-testid="version-validated-at" className="text-xs text-muted">
                     {STR.art.versions.validated} {formatDateTime(v.validated_at)}

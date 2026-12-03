@@ -6,7 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startServer, api as rawApi, login, createUser, loadDir, toB64, FIXTURES, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api as rawApi, login, createUser, loadDir, toB64, FIXTURES, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 let srv;
 let base;
@@ -142,7 +142,7 @@ test("notifications: a new version goes to the owner, maintainer, watcher and th
   assert.equal((await api("PUT", "/api/v1/me/agents/laptop", { runtime: "claude-code", files: snapshot }, "dave")).status, 200);
 
   const beforeOscar = (await notifs("oscar", "?limit=200")).items.length;
-  const pub = await publish("pdf-tools", "0.2.0", "bob", "\nSecond version.\n");
+  const pub = await publish("pdf-tools", "0.2.0", "bob", "\nSecond version.\n", { changelog: NEXT_NOTES });
   assert.equal(pub.status, 201, JSON.stringify(pub.data));
   const has = (who) => kindsFor(who, (n) => n.kind === "new_version" && n.version === "0.2.0");
   assert.deepEqual(await has("alice"), ["new_version"], "owner");
@@ -203,7 +203,7 @@ test("feed: reading, marking as read, other users' ids, cursor, type settings", 
   assert.equal(prefs.status, 200, JSON.stringify(prefs.data));
   assert.equal((await api("PUT", "/api/v1/me/notification-prefs", { mention: false }, "carol")).status, 400, "mention cannot be disabled");
   assert.equal((await api("GET", "/api/v1/me/notification-prefs", undefined, "carol")).data.new_version, false);
-  assert.equal((await publish("pdf-tools", "0.3.0", "alice", "\nThird version.\n")).status, 201);
+  assert.equal((await publish("pdf-tools", "0.3.0", "alice", "\nThird version.\n", { changelog: NEXT_NOTES })).status, 201);
   assert.deepEqual(await kindsFor("carol", (n) => n.kind === "new_version" && n.version === "0.3.0"), [], "a disabled type does not arrive");
   assert.deepEqual(await kindsFor("dave", (n) => n.kind === "new_version" && n.version === "0.3.0"), ["new_version"]);
 });

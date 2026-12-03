@@ -8,7 +8,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync
 import { unzipSync } from "fflate";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
-import { startServer, api as rawApi, login, createUser, loadDir, toB64, FIXTURES, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api as rawApi, login, createUser, loadDir, toB64, FIXTURES, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 let srv;
@@ -112,7 +112,7 @@ test("marketplace.json: status/type filters, ETag and 304, ETag changes after pu
   const cached = await fetchBytes("/marketplace.json", { "if-none-match": etag });
   assert.equal(cached.status, 304);
   const files = loadDir(join(FIXTURES, "skill-e2e")).map((f) => (f.path.endsWith("SKILL.md") ? { path: f.path, content: Buffer.from(f.content.toString("utf8") + "\nMore.\n") } : f));
-  const pub = await api("POST", "/api/v1/artifacts", { type: "skill", version: "0.2.0", files: toB64(files) });
+  const pub = await api("POST", "/api/v1/artifacts", { type: "skill", version: "0.2.0", changelog: NEXT_NOTES, files: toB64(files) });
   assert.equal(pub.status, 201, JSON.stringify(pub.data));
   const second = await fetchBytes("/marketplace.json");
   assert.notEqual(second.headers.get("etag"), etag, "ETag did not change after a new version of the active artifact");

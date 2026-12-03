@@ -2,7 +2,7 @@
 // artifacts, discrepancies with the registry and copies outside the registry; no paths and no file contents.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { startServer, api, login, createUser, toB64, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, createUser, toB64, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const INV = "/api/v1/admin/inventory";
 let srv;
@@ -33,7 +33,7 @@ before(async () => {
   await publish("shared-a", "0.1.0", md("shared-a"));
   await publish("ext-b", "1.0.0", md("ext-b"), { provenance: { source: "import", ref: "https://github.com/acme/skills" } });
   await publish("old-c", "0.1.0", md("old-c"));
-  await publish("old-c", "0.2.0", md("old-c", " v2"));
+  await publish("old-c", "0.2.0", md("old-c", " v2"), { changelog: NEXT_NOTES });
   await snapshot("alice", "laptop", [
     ["shared-a", md("shared-a")],
     ["ext-b", md("ext-b", " local edit")],

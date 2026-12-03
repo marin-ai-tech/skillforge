@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { startServer, api as rawApi, login, createUser, loadDir, toB64, FIXTURES as FIX, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api as rawApi, login, createUser, loadDir, toB64, FIXTURES as FIX, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 
@@ -101,7 +101,7 @@ test("publish: repeating version 0.2.0 with different content -> 409 version_exi
   const v3 = v2Files.map((f) =>
     f.path.endsWith("SKILL.md") ? { path: f.path, content: Buffer.from(f.content.toString("utf8") + "\n5. Done.\n") } : f,
   );
-  const r = await publish({ type: "skill", version: "0.2.0", files: toB64(v3) });
+  const r = await publish({ type: "skill", version: "0.2.0", changelog: NEXT_NOTES, files: toB64(v3) });
   assert.equal(r.status, 409, JSON.stringify(r.data));
   assert.equal(r.data.error, "version_exists");
 });
@@ -257,7 +257,7 @@ test("publish: auto version patch+1 when no version is given", async () => {
   const v4 = v2Files.map((f) =>
     f.path.endsWith("SKILL.md") ? { path: f.path, content: Buffer.from(f.content.toString("utf8") + "\n5. Verify output.\n") } : f,
   );
-  const r = await publish({ type: "skill", files: toB64(v4) });
+  const r = await publish({ type: "skill", changelog: NEXT_NOTES, files: toB64(v4) });
   assert.equal(r.status, 201, JSON.stringify(r.data));
   assert.equal(r.data.version.version, "0.2.1");
   assert.equal(r.data.artifact.latest_version, "0.2.1");

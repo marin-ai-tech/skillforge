@@ -9,7 +9,7 @@ const tid = (id: string) => `[data-testid="${id}"]`;
 async function skill(page: Page, name: string, version: string, activate = true): Promise<void> {
   const md = `---\nname: ${name}\ndescription: Pack page probe ${name}. Use when testing the pack page.\n---\n\n# ${name}\n\n${version}\n`;
   const r = await page.request.post("/api/v1/artifacts", {
-    data: { type: "skill", version, files: [{ path: `${name}/SKILL.md`, content_base64: Buffer.from(md).toString("base64") }] },
+    data: { type: "skill", version, ...(version === "0.1.0" ? {} : { changelog: "Updates the artifact for the next test version." }), files: [{ path: `${name}/SKILL.md`, content_base64: Buffer.from(md).toString("base64") }] },
   });
   expect(r.status(), await r.text()).toBe(201);
   if (activate) {

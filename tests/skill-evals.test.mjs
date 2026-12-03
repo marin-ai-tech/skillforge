@@ -8,7 +8,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { startServer, api as rawApi, login, createUser, loadDir, toB64, FIXTURES, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api as rawApi, login, createUser, loadDir, toB64, FIXTURES, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const RUNNER = join(ROOT, "tests", "fixtures", "eval-runners", "mock-runner.mjs");
 const servers = [];
@@ -195,7 +195,7 @@ test("check suite: parsing boundaries, permissions, MCP, gate — a manager can 
   await h.suite("ev-a");
 
   // having a suite does not weaken immutability: the same content under a new version is still digest_exists
-  const dup = await h.pub("ev-a", "0.9.0", GOOD);
+  const dup = await h.pub("ev-a", "0.9.0", GOOD, "alice", { changelog: NEXT_NOTES });
   assert.equal(dup.status, 409, JSON.stringify(dup.data));
   assert.equal(dup.data.error, "digest_exists");
 
@@ -242,7 +242,7 @@ test("check suite: parsing boundaries, permissions, MCP, gate — a manager can 
 test("runtime: environment without SKILLFORGE_*, empty cwd, case errors (failed/invalid_output/timeout), a hung process is killed", async () => {
   const h = await mk();
   await h.publish("ev-rt", "0.1.0", OLD);
-  await h.publish("ev-rt", "0.2.0", GOOD);
+  await h.publish("ev-rt", "0.2.0", GOOD, "alice", { changelog: NEXT_NOTES });
   await h.suite("ev-rt", {
     cases: [
       { id: "t-ok", kind: "task", prompt: "task ok", checks: [{ type: "contains", value: "good-answer" }] },
@@ -298,7 +298,7 @@ test("runtime: environment without SKILLFORGE_*, empty cwd, case errors (failed/
 test("trigger: recall, specificity, accuracy; per-case results; run list and permissions", async () => {
   const h = await mk();
   await h.publish("ev-trg", "0.1.0", OLD);
-  await h.publish("ev-trg", "0.2.0", GOOD_NO_PDF);
+  await h.publish("ev-trg", "0.2.0", GOOD_NO_PDF, "alice", { changelog: NEXT_NOTES });
   await h.suite("ev-trg");
   const good = await h.run("ev-trg", { kind: "trigger", version: "0.1.0" });
   assert.equal(good.status, "done", JSON.stringify(good));
@@ -327,7 +327,7 @@ test("trigger: recall, specificity, accuracy; per-case results; run list and per
 test("compare: blind A/B — per-side totals, wins, the runtime does not see versions and roles; against defaults to the stable head", async () => {
   const h = await mk();
   await h.publish("ev-ab", "0.1.0", OLD);
-  await h.publish("ev-ab", "0.2.0", GOOD);
+  await h.publish("ev-ab", "0.2.0", GOOD, "alice", { changelog: NEXT_NOTES });
   await h.suite("ev-ab");
   const before = h.jobs().length;
   const run = await h.run("ev-ab", { kind: "compare", version: "0.2.0", against: "0.1.0" });
@@ -372,7 +372,7 @@ test("compare: blind A/B — per-side totals, wins, the runtime does not see ver
 test("run constraints: body, versions, cases, runtimes, permissions, one run per artifact", async () => {
   const h = await mk();
   await h.publish("ev-lim", "0.1.0", OLD);
-  await h.publish("ev-lim", "0.2.0", GOOD);
+  await h.publish("ev-lim", "0.2.0", GOOD, "alice", { changelog: NEXT_NOTES });
   await h.suite("ev-lim", { cases: [{ id: "only-trigger", kind: "trigger", prompt: "pdf", expect_trigger: true }] });
   const P = `${h.A("ev-lim")}/evals/runs`;
   const post = (body, who = "alice") => h.api("POST", P, body, who);
@@ -415,7 +415,7 @@ test("run constraints: body, versions, cases, runtimes, permissions, one run per
 
   // one run per artifact: while a slow one is running, a second gets 409
   await h.publish("ev-busy", "0.1.0", OLD);
-  await h.publish("ev-busy", "0.2.0", GOOD);
+  await h.publish("ev-busy", "0.2.0", GOOD, "alice", { changelog: NEXT_NOTES });
   await h.suite("ev-busy", { cases: [{ id: "slow", kind: "task", prompt: "__slow__", checks: [{ type: "contains", value: "x" }] }] });
   const first = await h.api("POST", `${h.A("ev-busy")}/evals/runs`, { kind: "compare", version: "0.2.0", against: "0.1.0" });
   assert.equal(first.status, 202, JSON.stringify(first.data));
@@ -489,7 +489,7 @@ test("ablation: a run with and without the skill writes ablation evidence from t
 test("edit journal: per-version blocks from the latest completed runs, ordering, gate not_applicable without a gate", async () => {
   const h = await mk();
   await h.publish("ev-j", "0.1.0", OLD);
-  await h.publish("ev-j", "0.2.0", GOOD);
+  await h.publish("ev-j", "0.2.0", GOOD, "alice", { changelog: NEXT_NOTES });
   await h.suite("ev-j");
   const empty = await h.journal("ev-j");
   assert.deepEqual(empty.map((i) => i.version), ["0.2.0", "0.1.0"], "newest first");
@@ -519,7 +519,7 @@ test("gate: a new version goes to beta, an explicit stable is forbidden, promoti
   const gateOf = async (v) => (await h.journal(N)).find((x) => x.version === v)?.gate;
 
   // 1. a new version without a channel — beta
-  await h.publish(N, "0.2.0", GOOD);
+  await h.publish(N, "0.2.0", GOOD, "alice", { changelog: NEXT_NOTES });
   assert.equal(await channelOf("0.2.0"), "beta");
   assert.equal(await h.latest(N), "0.1.0");
   // 2. promotion without a run
@@ -536,7 +536,7 @@ test("gate: a new version goes to beta, an explicit stable is forbidden, promoti
   assert.equal(await h.latest(N), "0.2.0");
   assert.equal(await gateOf("0.2.0"), "passed");
   // 4. regression on tasks
-  await h.publish(N, "0.3.0", WRONG);
+  await h.publish(N, "0.3.0", WRONG, "alice", { changelog: NEXT_NOTES });
   await h.run(N, { kind: "compare", version: "0.3.0", scope: "holdout" });
   const reg = await h.channel(N, "0.3.0", "stable");
   assert.equal(reg.status, 409, JSON.stringify(reg.data));
@@ -545,18 +545,18 @@ test("gate: a new version goes to beta, an explicit stable is forbidden, promoti
   assert.equal(await h.latest(N), "0.2.0");
   assert.equal(await gateOf("0.3.0"), "failed");
   // 5. regression on triggering (tasks no worse)
-  await h.publish(N, "0.4.0", GOOD_NO_PDF);
+  await h.publish(N, "0.4.0", GOOD_NO_PDF, "alice", { changelog: NEXT_NOTES });
   await h.run(N, { kind: "compare", version: "0.4.0", scope: "holdout" });
   const trg = await h.channel(N, "0.4.0", "stable");
   assert.equal(trg.status, 409, JSON.stringify(trg.data));
   assert.equal(trg.data.reason, "trigger_regression");
   // 6. explicit stable on publication
-  const explicit = await h.pub(N, "0.5.0", { ...GOOD, note: "rev 0.5.0" }, "alice", { channel: "stable" });
+  const explicit = await h.pub(N, "0.5.0", { ...GOOD, note: "rev 0.5.0" }, "alice", { channel: "stable", changelog: NEXT_NOTES });
   assert.equal(explicit.status, 409, JSON.stringify(explicit.data));
   assert.equal(explicit.data.error, "eval_gate_required");
   assert.equal((await h.versions(N)).some((v) => v.version === "0.5.0"), false, "the version was not created");
   // 7. a run with errors does not open the gate; after the suite changes the run becomes stale
-  await h.publish(N, "0.6.0", { ...GOOD, note: "rev 0.6.0" });
+  await h.publish(N, "0.6.0", { ...GOOD, note: "rev 0.6.0" }, "alice", { changelog: NEXT_NOTES });
   const withCrash = { gate: "required", cases: [...SUITE.cases, { id: "h-crash", kind: "task", prompt: "__crash__", holdout: true, checks: [{ type: "contains", value: "x" }] }] };
   assert.equal((await h.putSuite(N, withCrash)).status, 200);
   const errRun = await h.run(N, { kind: "compare", version: "0.6.0", scope: "holdout" });
@@ -579,7 +579,7 @@ test("gate: a new version goes to beta, an explicit stable is forbidden, promoti
   // 9. only reviewer/admin disables; afterwards — the previous behavior
   assert.equal((await h.putSuite(N, { gate: "off", ...SUITE }, "alice")).status, 403);
   assert.equal((await h.putSuite(N, { gate: "off", ...SUITE }, "rita")).status, 200);
-  await h.publish(N, "0.7.0", { ...GOOD, note: "rev 0.7.0" });
+  await h.publish(N, "0.7.0", { ...GOOD, note: "rev 0.7.0" }, "alice", { changelog: NEXT_NOTES });
   assert.equal(await channelOf("0.7.0"), "stable");
   assert.equal(await h.latest(N), "0.7.0");
 });
@@ -590,7 +590,7 @@ test("purge: runtime output (secret marker) is erased together with the version 
   const suite = { cases: [{ id: "leak", kind: "task", prompt: "__secret__", checks: [{ type: "contains", value: "token=" }] }, { id: "h-keep", kind: "task", prompt: "keep", holdout: true, checks: [{ type: "contains", value: "x" }] }] }; // the secret marker is only in the runtime output, not in the suite
   for (const n of ["ev-pg", "ev-pg2"]) {
     await h.publish(n, "0.1.0", OLD);
-    await h.publish(n, "0.2.0", GOOD);
+    await h.publish(n, "0.2.0", GOOD, "alice", { changelog: NEXT_NOTES });
     await h.suite(n, n === "ev-pg" ? { gate: "required", ...suite } : suite);
     const run = await h.run(n, { kind: "compare", version: "0.2.0", against: "0.1.0" });
     assert.ok(run.results.some((r) => (r.output_excerpt ?? "").includes(SECRET)), "marker in the results before purge");

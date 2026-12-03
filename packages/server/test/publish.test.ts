@@ -58,7 +58,12 @@ test("publish: first 0.1.0, patch auto, digest_exists, version_exists, validatio
       "---\nname: demo-skill\ndescription: A demo skill for tests.\n---\n\n# Demo\n\nDo things.\n\nExtra.\n";
     const patch = publishArtifact(
       { ...ctx, actor: "alice" },
-      { type: "skill", files: [{ path: "SKILL.md", content_base64: b64(v2body) }] },
+      {
+        type: "skill",
+        // version-release-notes: a next version states what changed.
+        changelog: "Adds an extra line to the demo skill.",
+        files: [{ path: "SKILL.md", content_base64: b64(v2body) }],
+      },
     );
     assert.equal(patch.kind, "created");
     if (patch.kind !== "created") return;

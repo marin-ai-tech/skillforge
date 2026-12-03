@@ -8,6 +8,7 @@ import type { Database } from "../db.ts";
 import { HarvestInputError, harvestFromGitHub, parseHarvestRequest } from "../harvest/harvest.ts";
 import { prepareArtifactPublish } from "../publish/artifact.ts";
 import { commitPublish } from "../publish/commit.ts";
+import { HARVEST_AUTO_TEXT } from "../publish/notes.ts";
 import { getArtifactByTypeName } from "../repo.ts";
 import { GitHubError, gitHubClient } from "../rollout/github.ts";
 
@@ -129,11 +130,15 @@ export const harvestRoutes: FastifyPluginAsync<{ db: Database; config: AppConfig
         actor: request.user.username,
         role: request.user.role,
       };
-      const stage = prepareArtifactPublish(ctx, {
-        type,
-        files: toPublishFiles([file]),
-        provenance: { source: "harvest", ref: `harvest:${h.id}` },
-      });
+      const stage = prepareArtifactPublish(
+        ctx,
+        {
+          type,
+          files: toPublishFiles([file]),
+          provenance: { source: "harvest", ref: `harvest:${h.id}` },
+        },
+        { notes: "auto", autoText: HARVEST_AUTO_TEXT },
+      );
       if (stage.kind !== "ready") return reply.code(422).send({ error: stage.kind, detail: stage });
       const result = commitPublish(ctx, {
         ...stage.prepared,

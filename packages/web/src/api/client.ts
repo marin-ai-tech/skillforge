@@ -534,6 +534,31 @@ export async function setVersionChannel(
   return (await res.json()) as { version: VersionDetail; latest_version: string | null };
 }
 
+export async function patchVersionNotes(
+  type: string,
+  name: string,
+  version: string,
+  changelog: string,
+): Promise<VersionDetail> {
+  const res = await fetch(
+    "/api/v1/artifacts/" +
+      encodeURIComponent(type) +
+      "/" +
+      encodeURIComponent(name) +
+      "/versions/" +
+      encodeURIComponent(version) +
+      "/notes",
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ changelog }),
+    },
+  );
+  if (!res.ok) throw await parseError(res);
+  return (await res.json()) as VersionDetail;
+}
+
 export async function getBoard(): Promise<LifecycleBoard> {
   const res = await fetch("/api/v1/lifecycle/board");
   if (!res.ok) throw await parseError(res);
@@ -1442,6 +1467,26 @@ export async function putWatch(
   );
   if (!res.ok) throw await parseError(res);
   return (await res.json()) as { watching: boolean };
+}
+
+export type LikeResponse = { likes_count: number; liked_by_me: boolean };
+
+export async function putLike(type: string, name: string): Promise<LikeResponse> {
+  const res = await fetch(
+    `/api/v1/artifacts/${encodeURIComponent(type)}/${encodeURIComponent(name)}/like`,
+    { method: "PUT" },
+  );
+  if (!res.ok) throw await parseError(res);
+  return (await res.json()) as LikeResponse;
+}
+
+export async function deleteLike(type: string, name: string): Promise<LikeResponse> {
+  const res = await fetch(
+    `/api/v1/artifacts/${encodeURIComponent(type)}/${encodeURIComponent(name)}/like`,
+    { method: "DELETE" },
+  );
+  if (!res.ok) throw await parseError(res);
+  return (await res.json()) as LikeResponse;
 }
 
 export async function listNotifications(

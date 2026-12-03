@@ -165,8 +165,12 @@ function sendPublishResult(
       if (result.owner !== undefined) body.owner = result.owner;
       return reply.code(403).send(body);
     }
-    case "bad_request":
-      return reply.code(400).send({ error: "bad_request", message: result.message });
+    case "bad_request": {
+      const error = result.error ?? "bad_request";
+      const status =
+        error === "release_notes_required" || error === "release_notes_invalid" ? 422 : 400;
+      return reply.code(status).send({ error, message: result.message });
+    }
     default: {
       const kind: SimplePublishFailure = result.kind;
       return reply.code(SIMPLE_PUBLISH_FAILURE_STATUS[kind]).send({ error: kind });

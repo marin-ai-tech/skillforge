@@ -7,12 +7,13 @@ learn:
   - How filters persist in the URL for shareable links
   - How to page through results and open an artifact
   - Who may read the catalog
+  - How to sort the catalog by updated time, downloads or rating
 related: pages/home, actions/catalog/browse-search, getting-started/lifecycle
 ---
 
 ## What this page is for
 
-Catalog at `/artifacts` is the searchable, filterable list of every artifact identity in the store. Filters persist in the URL (`type`, `q`, `tag`, `status`, `team`, `owner`, `label`, `agent`, `page`) so reloads and shared links restore the same view. Use it to discover skills, commands, agents, hooks, plugins, settings profiles, MCP servers and rules, to assemble review queues by status, and to open detail pages. Search debounces within 400 ms without requiring Enter. Pagination uses 24 cards per page. This page is the hub behind Home counts, tag clicks, and header search.
+Catalog at `/artifacts` is the searchable, filterable list of every artifact identity in the store. Filters persist in the URL (`type`, `q`, `tag`, `status`, `team`, `owner`, `label`, `agent`, `sort`, `page`) so reloads and shared links restore the same view. Use it to discover skills, commands, agents, hooks, plugins, settings profiles, MCP servers and rules, to assemble review queues by status, and to open detail pages. Search debounces within 400 ms without requiring Enter. Pagination uses 24 cards per page. This page is the hub behind Home counts, tag clicks, and header search.
 
 ## What you see
 
@@ -21,6 +22,8 @@ Catalog at `/artifacts` is the searchable, filterable list of every artifact ide
 - Search field `browse-search` bound to `q`; status filter `browse-status` for candidate, active, aging, zombie, retired.
 - Active tag chip `browse-tag` with a clear control when `tag` is set.
 - Agent filter `filter-agent` (All agents or one runtime) bound to `agent`: it keeps artifacts whose type installs into that agent and whose author either listed no agents or listed this one ([details](getting-started/agent-support)).
+- Sort select `catalog-sort` bound to the `sort` URL parameter, with options `updated`, `downloads` and `rating`. Choosing the default `updated` removes `sort` from the URL.
+- Each card may show the badge `catalog-rating` when the artifact has a rating: visible «★ 72» and sr-only «Rating: 72 out of 100», and a likes count (`likes_count`) with an icon, the visible number, and sr-only «Likes: N». These labels are not `aria-label` on role-less spans.
 - Each card shows the agents the author listed, with minimum versions such as Claude Code ≥ 2.1, or "Agents: N" when the author listed none. Cards may also carry `artifact-replaced` (replaced by a successor), `artifact-security` (the security scan warned or failed), `artifact-context-high` (costly context) and `artifact-badge` (a badge set by an enabled server plugin, such as the outcome of a review).
 - Results list `browse-results`, total line `browse-total`, pagination `browse-pagination` with `page-prev` / `page-next`.
 - Empty state for zero hits; error state with retry on API failure; the browser tab title is Catalog · SkillForge.

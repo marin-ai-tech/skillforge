@@ -11,7 +11,7 @@ import { createServer } from "node:http";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startServer, api as rawApi, login, createUser, toB64, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api as rawApi, login, createUser, toB64, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const CLI = join(ROOT, "packages", "cli", "dist", "index.js");
 const CARD_TEXT = readFileSync(join(ROOT, "tests", "fixtures", "a2a-agents", "reckon-card.json"), "utf8");
@@ -230,15 +230,15 @@ test("cards that are not A2A 1.0 and addresses that are not allowed inside the c
 test("repeat and change: the same card is digest_exists, a changed card needs a new version", async () => {
   await setPolicy([origin()]);
   serve("card");
-  const same = await register({});
+  const same = await register({ changelog: NEXT_NOTES });
   assert.equal(same.status, 409, JSON.stringify(same.data));
   assert.equal(same.data.error, "digest_exists");
   const changed = served((c) => ({ ...c, skills: [...c.skills, { id: "explain", name: "Explain", description: "Explain the code.", tags: ["read-only"] }] }));
   serve("card", changed);
-  const sameVersion = await register({});
+  const sameVersion = await register({ changelog: NEXT_NOTES });
   assert.equal(sameVersion.status, 409, JSON.stringify(sameVersion.data));
   assert.equal(sameVersion.data.error, "version_exists");
-  const next = await register({ version: "3.222.0" });
+  const next = await register({ version: "3.222.0", changelog: NEXT_NOTES });
   assert.equal(next.status, 201, JSON.stringify(next.data));
   assert.equal((await fileOf("reckon", "3.222.0", "agent-card.json")).text, changed);
   assert.equal((await fileOf("reckon", "3.221.0", "agent-card.json")).text, served(), "the earlier version did not change");

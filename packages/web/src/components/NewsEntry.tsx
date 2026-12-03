@@ -199,6 +199,12 @@ export function NewsEntry({
       className={`rounded-sf border bg-surface p-3 text-sm focus:outline-2 focus:outline-offset-2 focus:outline-accent ${important ? "border-danger" : "border-line"}`}
     >
       {item.post ? <PostBody item={item} compact={compact} /> : <EventText item={item} />}
+      {item.kind === "new_version" && item.notes ? (
+        <p data-testid="news-notes" className="mt-1 line-clamp-2 text-sm text-ink-2" translate="no">
+          {(item.notes.split("\n")[0] ?? item.notes).replace(/\r$/, "")}
+          {item.notes_source === "model" ? " " + STR.news.notesByModel : null}
+        </p>
+      ) : null}
       <Meta item={item} />
       {compact ? null : <PostActions item={item} onEdit={onEdit} onDelete={onDelete} />}
     </li>

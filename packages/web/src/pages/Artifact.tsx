@@ -52,6 +52,8 @@ import { PurgePanel } from "../components/PurgePanel.tsx";
 import { useMe, roleAtLeast } from "../lib/auth.tsx";
 import { getTeam, putWatch } from "../api/client.ts";
 import { Button } from "../components/Button.tsx";
+import { ArtifactLike } from "../components/ArtifactLike.tsx";
+import { ArtifactRating } from "../components/ArtifactRating.tsx";
 
 const TAB_IDS = [
   "overview",
@@ -498,6 +500,7 @@ function VersionsTab({ ctx }: { ctx: TabCtx }) {
       versions={versionsQ.data.items}
       onSelect={(v) => setQuery({ version: v })}
       isAdmin={isAdmin}
+      canEditNotes={ctx.canManageSource && !ctx.artifact.purged_at}
     />
   );
 }
@@ -806,11 +809,13 @@ export function Artifact() {
             onToggle={(watching) => watchMut.mutate(watching)}
             watchError={watchError}
           />
+          <ArtifactLike card={detail.data} username={username} meReady={meReady} />
           <DigestChip version={version} />
         </div>
         <p data-testid="detail-description" translate="no" className="text-sm text-ink-2">
           {artifact.description}
         </p>
+        <ArtifactRating rating={detail.data.rating} />
         <GovernancePanels
           artifact={artifact}
           type={type}

@@ -14,6 +14,7 @@ import {
   createUser,
   toB64,
   ADMIN_PASSWORD,
+  NEXT_NOTES,
 } from "./lib/client.mjs";
 import { recordRunOutputs } from "../packages/server/dist/runs/outputs.js";
 
@@ -43,9 +44,10 @@ async function mk() {
   return { srv, api, U, db };
 }
 
-async function publish(api, name, note = "", who = "admin") {
+async function publish(api, name, note = "", who = "admin", changelog) {
   const r = await api("POST", "/api/v1/artifacts", {
     type: "skill",
+    ...(changelog ? { changelog } : {}),
     files: toB64([{ path: `${name}/SKILL.md`, content: skillMd(name, note) }]),
   }, who);
   assert.equal(r.status, 201, JSON.stringify(r.data));
@@ -54,7 +56,7 @@ async function publish(api, name, note = "", who = "admin") {
 test("purge of a baseline version does not fail on the eval_batch_runs FK", async () => {
   const { srv, api, db } = await mk();
   await publish(api, "pid-baseline", "", "alice");
-  await publish(api, "pid-baseline", "<!-- v2 -->\n", "alice");
+  await publish(api, "pid-baseline", "<!-- v2 -->\n", "alice", NEXT_NOTES);
 
   const conn = db();
   const artifactId = conn

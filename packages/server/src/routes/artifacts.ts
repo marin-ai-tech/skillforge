@@ -31,12 +31,14 @@ import {
   type PrepareOk,
   type PublishResult,
 } from "../publish.ts";
+import { NOTES_MAX, NOTES_MIN, RELEASE_NOTES_INVALID_MESSAGE } from "../publish/notes.ts";
 import { postPublishHooks, publishGate } from "../hooks/engine.ts";
 import { maybeAutoAblation } from "../evals/auto-ablation.ts";
 import { findRegistryDuplicates } from "../duplicates/registry.ts";
 import { usageSummary } from "../evidence/usage.ts";
 import { appendProvenance, listProvenance } from "../provenance/ledger.ts";
 import { artifactMetrics, skillAgeDays } from "../sessions/facts.ts";
+import { cardLikeFields } from "../ratings/recompute.ts";
 import { skillSessionComparison } from "../sessions/records.ts";
 import type { AppConfig } from "../config.ts";
 import type { ArtifactRow, Database } from "../repo.ts";
@@ -88,7 +90,7 @@ const listQuerySchema = z.object({
   label: z.string().optional(),
   agent: z.string().optional(),
   visibility: z.enum(["org", "team"]).optional(),
-  sort: z.enum(["updated", "downloads"]).optional(),
+  sort: z.enum(["updated", "downloads", "rating"]).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
   offset: z.coerce.number().int().min(0).default(0),
 });
@@ -225,10 +227,12 @@ export function sendPublishFailure(reply: PublishReply, result: PublishFailure):
         errors: result.errors,
         warnings: result.warnings,
       });
-    case "bad_request":
-      return reply
-        .code(400)
-        .send({ error: result.error ?? "bad_request", message: result.message });
+    case "bad_request": {
+      const error = result.error ?? "bad_request";
+      const status =
+        error === "release_notes_required" || error === "release_notes_invalid" ? 422 : 400;
+      return reply.code(status).send({ error, message: result.message });
+    }
     case "agents_invalid":
       return reply.code(400).send({ error: "agents_invalid", detail: result.detail });
     case "not_owner": {
@@ -456,14 +460,20 @@ export const artifactsRoutes: FastifyPluginAsync<ArtifactsPluginOpts> = async (a
   app.post("/api/v1/artifacts/validate", { bodyLimit: bundleBodyLimit }, async (request, reply) => {
     if (!requireRole(request, reply, "contributor")) return;
     const body = (request.body ?? {}) as Record<string, unknown>;
-    const prepared = preparePublish(db, body, {
-      username: request.user!.username,
-      role: request.user!.role,
-    });
+    const prepared = preparePublish(
+      db,
+      body,
+      {
+        username: request.user!.username,
+        role: request.user!.role,
+      },
+      { dryRun: true },
+    );
     if (prepared.kind === "bad_request") {
-      return reply
-        .code(400)
-        .send({ error: prepared.error ?? "bad_request", message: prepared.message });
+      const error = prepared.error ?? "bad_request";
+      const status =
+        error === "release_notes_required" || error === "release_notes_invalid" ? 422 : 400;
+      return reply.code(status).send({ error, message: prepared.message });
     }
     return reply.code(200).send({
       ok: prepared.ok,
@@ -478,6 +488,7 @@ export const artifactsRoutes: FastifyPluginAsync<ArtifactsPluginOpts> = async (a
       existing: prepared.existing,
       next_version: prepared.next_version,
       conflicts: prepared.conflicts,
+      release_notes: prepared.release_notes,
     });
   });
 
@@ -628,6 +639,7 @@ export const artifactsRoutes: FastifyPluginAsync<ArtifactsPluginOpts> = async (a
         scopeFromFm,
       );
       return reply.send({
+        ...cardLikeFields(db, row.id, request.user),
         artifact: {
           ...summary,
           comments_count: Number(
@@ -789,6 +801,59 @@ export const artifactsRoutes: FastifyPluginAsync<ArtifactsPluginOpts> = async (a
       }
       if (detail.purged) return reply.code(410).send({ error: "purged" });
       return reply.send({ ...detail, security_clearance: getClearance(db, row.id, version) });
+    },
+  );
+
+  app.patch<{ Params: { type: string; name: string; version: string } }>(
+    "/api/v1/artifacts/:type/:name/versions/:version/notes",
+    async (request, reply) => {
+      if (!requireUser(request, reply)) return;
+      const { type, name, version } = request.params;
+      if (!isKnownType(type)) return reply.code(404).send({ error: "not_found" });
+      const row = getArtifactByTypeName(db, type, name);
+      if (!row || row.purged_at) return reply.code(404).send({ error: "not_found" });
+      const detail = getVersion(db, row.id, version);
+      if (!detail || detail.purged) return reply.code(404).send({ error: "not_found" });
+      const right = canPublishVersion(db, request.user.username, request.user.role, row);
+      if (!right.allowed) return reply.code(403).send({ error: "not_owner" });
+      const raw = (request.body as { changelog?: unknown } | null)?.changelog;
+      if (typeof raw !== "string") {
+        return reply
+          .code(400)
+          .send({ error: "bad_request", message: "changelog must be a string" });
+      }
+      const text = raw.trim();
+      if (text.length < NOTES_MIN || text.length > NOTES_MAX) {
+        return reply
+          .code(422)
+          .send({ error: "release_notes_invalid", message: RELEASE_NOTES_INVALID_MESSAGE });
+      }
+      const at = new Date().toISOString();
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        db.prepare(
+          `UPDATE artifact_versions
+              SET changelog = ?, changelog_source = 'author', changelog_model = NULL
+            WHERE artifact_id = ? AND version = ?`,
+        ).run(text, row.id, version);
+        appendAudit(db, {
+          ts: at,
+          actor: request.user.username,
+          artifact_id: row.id,
+          version,
+          action: "version_notes_change",
+          meta: { from_source: detail.changelog_source },
+        });
+        db.exec("COMMIT");
+      } catch (e) {
+        try {
+          db.exec("ROLLBACK");
+        } catch {
+          // ignore
+        }
+        throw e;
+      }
+      return reply.code(200).send(getVersion(db, row.id, version));
     },
   );
 

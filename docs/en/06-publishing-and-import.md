@@ -27,13 +27,15 @@ Publish (`/publish`) creates one new immutable version. Choose a mode: **files**
 - type, name and description (the name must agree with the frontmatter and folder rules);
 - version — leave it empty to get `0.1.0` for a new artifact or the next patch number after the latest version;
   an explicit version is a semver without a `v` prefix;
-- changelog and model compatibility;
+- release notes (`changelog`) — required for the next version of an existing artifact unless the model task is on; then you may leave the field empty and the model will describe the changes — and model compatibility;
 - provenance source and reference (see below);
 - visibility: `org` for everyone, or `team` with an owner team ([Teams, visibility and ownership](11-teams-visibility-ownership.md)).
 
-The issue list updates as you go and links every `E_*` and `W_*` code to its help topic. After the dry-run
-validation two advisory blocks appear, **Quality** and **Possible duplicates**; they never disable the Submit
-button. Clear every Blocking issue, then submit.
+The issue list updates as you go and links every `E_*` and `W_*` code to its help topic. The dry run
+(`POST /api/v1/artifacts/validate`) tells whether notes are needed (`release_notes: { required, by_model }`);
+it does not refuse for missing or short notes. After the dry-run validation two advisory blocks appear,
+**Quality** and **Possible duplicates**; they never disable the Submit button. Clear every Blocking issue, then
+submit.
 
 ## Publishing from the CLI
 
@@ -53,7 +55,7 @@ Useful options of `skillforge publish`:
 | `--type <type>` | artifact type |
 | `--name`, `--description` | override the values found in the package |
 | `--version <semver>` | leave out for an automatic version |
-| `--changelog <text>` | what changed |
+| `--changelog <text>` | what changed (required for the next version of an existing artifact if the model task is off; without it the server answers `422 release_notes_required` and the CLI exits 1) |
 | `--provenance <source[:ref]>` | where the package came from, for example `agentspace:job-42` |
 | `--visibility org\|team`, `--team <name>` | scope of a first publish |
 | `--agents <list>` | agents the artifact is for, for example `claude-code>=2.1,codex` |

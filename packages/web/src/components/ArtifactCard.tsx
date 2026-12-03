@@ -54,10 +54,22 @@ function PluginBadges({ badges }: { badges: ArtifactSummary["badges"] }) {
   );
 }
 
+function LikeGlyph() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" className="shrink-0">
+      <path
+        fill="currentColor"
+        d="M8 14s-5.5-3.4-7-6.3C-.2 5.7.6 3 3 3c1.5 0 2.6.9 3 1.6C6.4 3.9 7.5 3 9 3c2.4 0 3.2 2.7 2 4.7C13.5 10.6 8 14 8 14z"
+      />
+    </svg>
+  );
+}
+
 export function ArtifactCard({ artifact, children }: Props) {
   const href = `/artifacts/${artifact.type}/${artifact.name}`;
   const title = artifact.display_name || artifact.name;
   const tags = artifact.tags.slice(0, 4);
+  const likes = artifact.likes_count ?? 0;
   return (
     <article
       data-testid="artifact-card"
@@ -94,6 +106,25 @@ export function ArtifactCard({ artifact, children }: Props) {
             {artifact.latest_version}
           </span>
         ) : null}
+        {artifact.rating_score != null ? (
+          <span
+            data-testid="catalog-rating"
+            className="rounded-sf bg-surface-2 px-1.5 py-0.5 text-xs text-ink-2"
+          >
+            <span className="sr-only">{STR.browse.ratingLabel(artifact.rating_score)}</span>
+            <span aria-hidden="true">
+              {"\u2605"} {artifact.rating_score}
+            </span>
+          </span>
+        ) : null}
+        <span
+          data-testid="catalog-likes"
+          className="inline-flex items-center gap-1 text-xs text-ink-2"
+        >
+          <LikeGlyph />
+          <span className="sr-only">{STR.browse.likesLabel(likes)}</span>
+          <span aria-hidden="true">{likes}</span>
+        </span>
         <RelativeTime iso={artifact.updated_at} />
       </div>
       <div>

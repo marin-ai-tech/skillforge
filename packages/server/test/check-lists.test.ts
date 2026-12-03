@@ -12,6 +12,7 @@ import { FACT_BASES, VERIFICATIONS } from "../src/sessions/facts.ts";
 import { STATES } from "../src/availability.ts";
 import { VERSION_BASES } from "../src/sessions/version-basis.ts";
 import { makeConfig } from "./helpers.ts";
+import { CHANGELOG_SOURCES } from "../src/publish/notes.ts";
 
 /** Extensible lists: the table must allow exactly what the code accepts. */
 const EXTENSIBLE: Record<string, readonly string[]> = {
@@ -28,6 +29,7 @@ const EXTENSIBLE: Record<string, readonly string[]> = {
   "artifact_badges.tone": BADGE_TONES,
   // `available` is stored as no row.
   "artifact_availability.state": STATES.filter((s) => s !== "available"),
+  "artifact_versions.changelog_source": CHANGELOG_SOURCES,
 };
 
 /** Closed by meaning: a new value would be a new model, not a new item of a list. */

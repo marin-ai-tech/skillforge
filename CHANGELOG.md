@@ -3,6 +3,12 @@
 All notable changes to SkillForge. Versions follow [Semantic Versioning](https://semver.org/); while the major version
 is 0, a minor version may change behavior.
 
+## 0.8.0 — 2026-12-02
+
+### Added
+- Release notes on every version. The next version of an existing artifact must describe what changed (10–2000 characters) unless the model task is on — then you may leave the field empty and the model writes the notes, marked as generated. The Versions tab shows the notes and their source; you can compare the notes between versions, edit them if you own or maintain the artifact, and see the first line on a new-version news item. The CLI prints the notes on `skillforge info` and, with `--notes`, on `skillforge outdated`. A publish refused for missing notes names `--changelog` and exits with code 1. The dry run (`POST /api/v1/artifacts/validate`) never refuses for notes; it answers `release_notes: { required, by_model }`, so the publish form asks for the field only when it is needed. Imports and other automatic paths write notes of their own, marked automatic.
+- Likes and the artifact rating. A signed-in person who can see an artifact (but does not own it) can like it from the card; the owner sees the count without the button, and an anonymous visitor sees the count and a sign-in link. Nobody sees who liked. The card shows the artifact rating or «Not enough data» with a breakdown of five parts (usage, checks, transfer, likes, quality) and a short note on how the score is computed. The catalog can sort by rating and shows the score and the likes count on cards.
+
 ## 0.7.2 — 2026-12-02
 
 ### Added

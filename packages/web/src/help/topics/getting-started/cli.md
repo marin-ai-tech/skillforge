@@ -45,7 +45,7 @@ skillforge validate path/to/skill --type skill --json
 skillforge publish path/to/skill --type skill --version 1.2.0 --changelog "..." --provenance reckon:run-7
 ```
 
-The CLI prints Blocking `E_*` and Warning `W_*` codes, then `type/name@version` and the card URL on success. Conflicts such as `digest_exists` exit with code 2; validation failures exit with code 1; missing auth exits with code 4.
+The CLI prints Blocking `E_*` and Warning `W_*` codes, then `type/name@version` and the card URL on success. Conflicts such as `digest_exists` exit with code 2; validation failures exit with code 1; missing auth exits with code 4. The next version of an existing artifact needs `--changelog` (10–2000 characters) unless the model task is on; otherwise the server refuses with `release_notes_required` and the CLI exits 1, naming `--changelog`. `skillforge info type/name` prints `notes (<source>): <first line>` for the latest version when notes exist. `skillforge outdated --notes` prints, under each outdated artifact, the notes of versions newer than the one installed.
 
 `--agents <list>` lists the agents the artifact is for, each with an optional minimum version: `skillforge publish path/to/skill --type skill --version 1.2.0 --agents claude-code>=2.1,codex`. The CLI checks the list before sending anything and exits with code 1 on an unknown agent, a malformed version or a repeated agent; the registry also rejects an agent the type does not install into with `agents_invalid` (code 1). The list is stored with the version; a later publish without `--agents` keeps the previous version's list, and an empty `--agents ""` clears it. See [Agent support](getting-started/agent-support) for the format.
 

@@ -71,6 +71,7 @@ test.describe("publish page", () => {
 
   test("pasting the same file again → digest conflict, the button is disabled", async ({ page }) => {
     await pasteMarkdown(page, "nutrition-migration.md", reckon);
+    await page.locator(tid("publish-changelog")).fill("Updates the artifact for the next test version.");
     await expect(page.locator(`${tid("publish-conflict")}[data-conflict="digest_exists"]`)).toBeVisible();
     await expect(page.locator(tid("publish-summary"))).toContainText("0.1.0");
     await expect(page.locator(tid("publish-submit"))).toBeDisabled();
@@ -102,6 +103,7 @@ test.describe("publish page", () => {
   test("removing a file from the list recomputes the dry run", async ({ page }) => {
     await page.goto("/publish");
     await page.locator(tid("publish-dir-input")).setInputFiles(join(FIXTURES, "skill-standard", "pdf-tools"));
+    await page.locator(tid("publish-changelog")).fill("Updates the artifact for the next test version.");
     await expect(page.locator(`${tid("publish-files")} ${tid("publish-file")}`)).toHaveCount(2);
     await expect(page.locator(`${tid("publish-conflict")}[data-conflict="digest_exists"]`)).toBeVisible();
     await page.locator(`${tid("publish-file")}[data-path$="REFERENCE.md"] button`).click();

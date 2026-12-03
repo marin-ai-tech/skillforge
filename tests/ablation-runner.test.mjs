@@ -15,6 +15,7 @@ import {
   toB64,
   ROOT,
   ADMIN_PASSWORD,
+  NEXT_NOTES,
 } from "./lib/client.mjs";
 
 const RUNNER = join(ROOT, "tests", "fixtures", "eval-runners", "mock-runner.mjs");
@@ -84,12 +85,13 @@ async function mk(env = {}) {
   const api = (method, path, body, who = "admin") =>
     rawApi(srv.base, method, path, body, { cookie: admin.cookie });
   const A = (n) => `/api/v1/artifacts/skill/${n}`;
-  const publish = async (name, version = "0.1.0", answer = "good-answer") => {
+  const publish = async (name, version = "0.1.0", answer = "good-answer", changelog) => {
     const content = Buffer.from(skillMd(name, answer) + `\n<!-- v${version} -->\n`);
     const r = await api("POST", "/api/v1/artifacts", {
       type: "skill",
       name,
       version,
+      ...(changelog ? { changelog } : {}),
       files: toB64([{ path: `${name}/SKILL.md`, content }]),
     });
     assert.equal(r.status, 201, `publish ${name}@${version}: ${JSON.stringify(r.data)}`);
@@ -125,7 +127,7 @@ test("auto-start: publishing a version queues an ablation batch, evidence is wri
   await h.publish("abl-auto", "0.1.0");
   await h.suite("abl-auto");
   // publishing a new version → ablation batch auto-start for 0.2.0
-  await h.publish("abl-auto", "0.2.0");
+  await h.publish("abl-auto", "0.2.0", "good-answer", NEXT_NOTES);
 
   const batch = await until(() => {
     const db = h.db();
@@ -165,7 +167,7 @@ test("flag is off by default: publish queues no batches", async () => {
   const h = await mk(); // without SKILLFORGE_EVAL_ABLATION_AUTO
   await h.publish("abl-off", "0.1.0");
   await h.suite("abl-off");
-  await h.publish("abl-off", "0.2.0");
+  await h.publish("abl-off", "0.2.0", "good-answer", NEXT_NOTES);
   await new Promise((r) => setTimeout(r, 1500)); // give the tick a chance to create one by mistake
   assert.equal(h.batchCount("abl-off"), 0, "there must be no batches without the flag");
 });
@@ -178,7 +180,7 @@ test("no task cases → auto-start is skipped", async () => {
       { id: "t1", kind: "trigger", prompt: "extract pdf text", expect_trigger: true },
     ],
   });
-  await h.publish("abl-trig", "0.2.0");
+  await h.publish("abl-trig", "0.2.0", "good-answer", NEXT_NOTES);
   await new Promise((r) => setTimeout(r, 1500));
   assert.equal(h.batchCount("abl-trig"), 0, "trigger-only suite — nothing for ablation to measure");
 });
@@ -191,7 +193,7 @@ test("deduplication: an active batch per version is not duplicated", async () =>
   // dedup is checked at the maybeAutoAblation level: two active batches for one version.
   // Publish 0.2.0 → auto batch; wait for it to finish; a repeated trigger for the same
   // version does not create a second active batch (a manual POST imitates the repeated trigger).
-  await h.publish("abl-dedup", "0.2.0");
+  await h.publish("abl-dedup", "0.2.0", "good-answer", NEXT_NOTES);
   await until(() => h.batchCount("abl-dedup") === 1);
   const manual = await h.api("POST", `${h.A("abl-dedup")}/evals/batches`, {
     kind: "ablation",

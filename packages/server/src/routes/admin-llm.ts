@@ -26,6 +26,7 @@ function view(db: Database, config: AppConfig) {
   const settings = loadSettings(db);
   const monthAgo = today(new Date(Date.now() - 29 * 86_400_000));
   const status = taskStatus(db, "skill_validation");
+  const notes = taskStatus(db, "release_notes");
   return {
     settings,
     key: {
@@ -41,6 +42,11 @@ function view(db: Database, config: AppConfig) {
       reason: status.reason,
       consumer_ready: hasConsumer("skill_validation"),
     },
+    release_notes: {
+      active: notes.active,
+      reason: notes.reason,
+      consumer_ready: hasConsumer("release_notes"),
+    },
     usage: {
       today: usageSince(db, today()),
       last_30_days: usageSince(db, monthAgo),
@@ -48,6 +54,10 @@ function view(db: Database, config: AppConfig) {
         skill_validation: {
           today: taskUsageSince(db, "skill_validation", today()),
           last_30_days: taskUsageSince(db, "skill_validation", monthAgo),
+        },
+        release_notes: {
+          today: taskUsageSince(db, "release_notes", today()),
+          last_30_days: taskUsageSince(db, "release_notes", monthAgo),
         },
       },
     },

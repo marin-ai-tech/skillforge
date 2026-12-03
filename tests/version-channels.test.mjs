@@ -7,7 +7,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startServer, api as rawApi, login, createUser, loadDir, toB64, FIXTURES, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api as rawApi, login, createUser, loadDir, toB64, FIXTURES, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const CLI = join(ROOT, "packages", "cli", "dist", "index.js");
 let srv;
@@ -74,11 +74,11 @@ after(async () => {
 });
 
 test("channels: pre-release → beta by default, explicit beta, invalid channel; beta does not become latest", async () => {
-  for (const [v, x] of [["0.1.0", "v1"], ["0.2.0", "v2"]]) assert.equal((await publish(v, x)).status, 201);
-  const b = await publish("0.3.0-beta.1", "b1");
+  for (const [v, x] of [["0.1.0", "v1"], ["0.2.0", "v2"]]) assert.equal((await publish(v, x, v === "0.1.0" ? {} : { changelog: NEXT_NOTES })).status, 201);
+  const b = await publish("0.3.0-beta.1", "b1", { changelog: NEXT_NOTES });
   assert.equal(b.status, 201, JSON.stringify(b.data));
   assert.equal(b.data.version.channel, "beta");
-  assert.equal((await publish("0.2.1", "v21", { channel: "beta" })).data.version.channel, "beta");
+  assert.equal((await publish("0.2.1", "v21", { channel: "beta", changelog: NEXT_NOTES })).data.version.channel, "beta");
   for (const [v, ch] of [["0.4.0-rc.1", "stable"], ["0.4.1", "x"]]) {
     const r = await publish(v, `bad-${v}`, { channel: ch });
     assert.equal(r.status, 400, `${v}/${ch}: ${JSON.stringify(r.data)}`);
@@ -213,7 +213,7 @@ test("CLI: pin by range, sync respects pin, outdated, unpin, beta, exact", async
   assert.equal(lockOf(D).pin, "=0.2.0");
 
   // a new stable version does not move an exact pin; install without spec keeps the pin
-  assert.equal((await publish("0.2.5", "v25")).status, 201);
+  assert.equal((await publish("0.2.5", "v25", { changelog: NEXT_NOTES })).status, 201);
   r = await cli(["sync", "--into", D]);
   assert.equal(r.code, 0, r.stderr);
   assert.equal(lockOf(D).version, "0.2.0");

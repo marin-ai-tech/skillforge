@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startServer, api, login, createUser, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, createUser, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const PLUGIN_SRC = join(ROOT, "plugins", "review-assistant");
 const ACTIONS_FIXTURE = join(ROOT, "tests", "fixtures", "plugins", "actions");
@@ -64,10 +64,10 @@ async function until(fn, { timeout = 30000, step = 200 } = {}) {
 }
 
 const b64 = (s) => Buffer.from(s).toString("base64");
-async function publishSkill(version) {
+async function publishSkill(version, changelog) {
   // Each version has its own content (the registry rejects an identical digest as a duplicate); the "latest version" row does not shift.
   const content = version === "0.1.0" ? SKILL_MD : `${SKILL_MD}\nRevision ${version}: wording unchanged.\n`;
-  const r = await api(base, "POST", "/api/v1/artifacts", { type: "skill", version, files: [{ path: INPUT_PATH, content_base64: b64(content) }] }, { cookie: admin.cookie });
+  const r = await api(base, "POST", "/api/v1/artifacts", { type: "skill", version, ...(changelog ? { changelog } : {}), files: [{ path: INPUT_PATH, content_base64: b64(content) }] }, { cookie: admin.cookie });
   assert.equal(r.status, 201, JSON.stringify(r.data));
   return r.data.version.version;
 }
@@ -225,7 +225,7 @@ test("Review tab: summary, findings with agreement, markdown escaping, actions o
 test("auto_on_publish: a new version starts a run by itself", async () => {
   const patch = await api(base, "PATCH", "/api/v1/admin/plugins/review-assistant", { config: { auto_on_publish: true } }, { cookie: admin.cookie });
   assert.equal(patch.status, 200, JSON.stringify(patch.data));
-  await publishSkill("0.2.0");
+  await publishSkill("0.2.0", NEXT_NOTES);
   const run = await until(async () => {
     const r = await api(base, "GET", `${EXT}/artifacts/skill/stale-notes/runs`, undefined, { cookie: rita.cookie });
     return r.data.items.find((x) => x.version === "0.2.0" && x.status === "done");

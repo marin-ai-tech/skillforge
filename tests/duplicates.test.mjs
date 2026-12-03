@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { startServer, api, login, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const b64 = (s) => Buffer.from(s).toString("base64");
 const skillMd = (name, description, body) => `---\nname: ${name}\ndescription: ${description}\n---\n\n${body}`;
@@ -147,7 +147,7 @@ test("card route: duplicates of the latest version; a unique one is empty; an un
 });
 
 test("a new version of the same artifact is not counted as its duplicate", async () => {
-  const v = await api(base, "POST", "/api/v1/artifacts/validate", { type: "skill", files: alphaFiles(NOTES_BODY + "\nAlso mention breaking changes first.\n") }, auth());
+  const v = await api(base, "POST", "/api/v1/artifacts/validate", { type: "skill", changelog: NEXT_NOTES, files: alphaFiles(NOTES_BODY + "\nAlso mention breaking changes first.\n") }, auth());
   assert.equal(v.status, 200);
   assert.ok(!v.data.duplicates.some((x) => x.type === "skill" && x.name === "alpha-writer"), JSON.stringify(v.data.duplicates));
   assert.deepEqual(kinds(v.data.duplicates, "command", "alpha-writer"), ["name_collision"], "a command with the same name is another type");

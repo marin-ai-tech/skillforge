@@ -170,6 +170,22 @@ export type AgentDuplicate = {
   reason: string;
 };
 
+export type ArtifactRatingComponent = { value: number | null; weight: number };
+
+export type ArtifactRating = {
+  score: number | null;
+  enough: boolean;
+  people: number;
+  components: {
+    usage: ArtifactRatingComponent;
+    checks: ArtifactRatingComponent;
+    transfer: ArtifactRatingComponent;
+    likes: ArtifactRatingComponent;
+    quality: ArtifactRatingComponent;
+  };
+  computed_at: string;
+};
+
 export type ArtifactSummary = {
   /** artifact-replacement: type/name of the successor. */
   replaced_by?: string | null;
@@ -198,6 +214,10 @@ export type ArtifactSummary = {
   latest_channel?: VersionChannel | null;
   versions_count: number;
   download_count?: number;
+  likes_count?: number;
+  liked_by_me?: boolean;
+  rating?: ArtifactRating;
+  rating_score?: number | null;
   created_by: string;
   created_at: string;
   updated_at: string;
@@ -437,6 +457,8 @@ export type VersionDetail = {
   files: Array<{ path: string; sha256: string; size: number }>;
   warnings: unknown[];
   changelog: string | null;
+  changelog_source?: "author" | "auto" | "model" | "pending" | null;
+  changelog_model?: string | null;
   model_compat: string[];
   provenance: { source: string; ref: string | null };
   evidence: EvidenceRecord[];
@@ -483,7 +505,7 @@ export type ListArtifactsParams = {
   label?: string;
   agent?: string;
   visibility?: string;
-  sort?: "updated" | "downloads";
+  sort?: "updated" | "downloads" | "rating";
   limit?: number;
   offset?: number;
 };
@@ -524,6 +546,9 @@ export type ArtifactDetailResponse = {
   viewer?: { watching: boolean } | null;
   usage_total?: UsageStats;
   install?: ArtifactInstall;
+  likes_count?: number;
+  liked_by_me?: boolean;
+  rating?: ArtifactRating;
 };
 
 export type InstallInfo = {
@@ -679,6 +704,7 @@ export type ValidateResponse = {
   conflicts: Array<"version_invalid" | "version_exists" | "digest_exists" | string>;
   quality?: QualityReport | null;
   duplicates?: RegistryDuplicate[];
+  release_notes?: { required: boolean; by_model: boolean };
 };
 
 export type PublishRequest = {
@@ -1606,6 +1632,10 @@ export type NewsItem = {
   actor: string | null;
   artifact: { type: string; name: string } | null;
   version: string | null;
+  /** First line of the version notes; omitted when pending or absent. */
+  notes?: string | null;
+  /** Source of those notes, when notes are present. */
+  notes_source?: string | null;
   from: string | null;
   to: string | null;
   replacement: { type: string; name: string } | null;

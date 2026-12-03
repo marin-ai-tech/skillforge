@@ -4,7 +4,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { startServer, api as rawApi, login, loadDir, toB64, FIXTURES as FIX, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api as rawApi, login, loadDir, toB64, FIXTURES as FIX, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 let srv;
 let dataDir;
@@ -74,12 +74,12 @@ test("validate: same bundle of an existing artifact → existing and digest_exis
 
 test("validate: explicit version — valid and invalid", async () => {
   const files = toB64(loadDir(join(FIX, "skill-standard")).map((f) => (f.path.endsWith("SKILL.md") ? { path: f.path, content: Buffer.from(f.content.toString("utf8") + "\nExtra.\n") } : f)));
-  const ok = await validate({ type: "skill", version: "0.0.1", files });
+  const ok = await validate({ type: "skill", version: "0.0.1", changelog: NEXT_NOTES, files });
   assert.equal(ok.data.next_version, "0.0.1");
   assert.deepEqual(ok.data.conflicts, []);
-  const dup = await validate({ type: "skill", version: "0.1.0", files });
+  const dup = await validate({ type: "skill", version: "0.1.0", changelog: NEXT_NOTES, files });
   assert.ok(dup.data.conflicts.includes("version_exists"), JSON.stringify(dup.data.conflicts));
-  const bad = await validate({ type: "skill", version: "v1", files });
+  const bad = await validate({ type: "skill", version: "v1", changelog: NEXT_NOTES, files });
   assert.ok(bad.data.conflicts.includes("version_invalid"), JSON.stringify(bad.data.conflicts));
   assert.equal(bad.data.next_version, null);
 });

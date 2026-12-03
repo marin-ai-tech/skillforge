@@ -7,6 +7,7 @@ learn:
   - How to switch versions and compare digests
   - How reviewers promote, retire and restore from the lifecycle panel
   - Which roles may publish, transition, validate and add evidence
+  - What a like is, how the artifact rating is computed, and that nobody sees who liked
 related: pages/catalog, getting-started/versions-and-digests, getting-started/lifecycle, getting-started/quality, actions/artifact/tabs, actions/quality/tab-quality, getting-started/evidence-and-usage, getting-started/tracked-sources
 ---
 
@@ -17,6 +18,8 @@ Route `/artifacts/:type/:name` presents one artifact identity and a selected imm
 ## What you see
 
 - Header fields `detail-name`, `detail-type`, `detail-status`, `detail-version`, and `detail-description`.
+- Like control: a signed-in visitor who is not the owner gets the button `artifact-like` («Like», with a visible pressed state, an icon, and `aria-pressed`); it sends `PUT` or `DELETE` `/api/v1/artifacts/:type/:name/like`. The likes count is a separate element with the visible number and an sr-only label «Likes: N», for the owner, an anonymous visitor, and a signed-in visitor alike. An anonymous visitor also sees a sign-in link. A failed toggle is rolled back and shown in an error line with `role="alert"` («Couldn't save your like. Try again.»); the error is cleared on the next success. Nobody sees who liked the artifact.
+- Rating block `artifact-rating` is a `section` labelled by its heading (`aria-labelledby`). It shows the score (for example 72 / 100) or «Not enough data» with «The rating appears when at least 3 people have used or liked this artifact (now: N).» (N is `rating.people`), and five parts (`data-part` `usage`, `checks`, `transfer`, `likes`, `quality`). Each part has its name, a one-line explanation, a percent or a dash (`aria-hidden` «—» plus sr-only «no data»), and the weight. A short line in normal contrast explains the formula: the rating combines five parts; a bigger weight means more influence; a part with no data is left out and the other weights are scaled up.
 - Lifecycle panel `lifecycle-panel` with optional `transition-*` buttons for reviewer and admin.
 - Version selector `version-select` defaulting to `latest_version`.
 - Tabs `tab-overview`, `tab-files`, `tab-versions`, `tab-audit`, `tab-install`, `tab-quality`, `tab-evidence` and `tab-comments` mirrored in the `tab` query parameter; those who may manage evals also see `tab-evals`, and with orchestration on `tab-workflows` and `tab-routines`. Enabled server plugins may add their own tabs.

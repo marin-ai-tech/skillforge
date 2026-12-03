@@ -43,6 +43,8 @@ function publish(name: string, version: string, rev = "") {
     {
       type: "skill",
       version,
+      // version-release-notes: a next version states what changed.
+      ...(version === "0.1.0" ? {} : { changelog: "Changes the skill body for the cache test." }),
       files: [{ path: "SKILL.md", content_base64: Buffer.from(md(name, rev)).toString("base64") }],
     },
   );

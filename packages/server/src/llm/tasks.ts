@@ -14,7 +14,7 @@ import {
  * purpose. Separate from the help assistant, so a task never spends a user's daily limit. Plugins reach this
  * through ctx.llm, which never exposes the key.
  */
-export const LLM_PURPOSES = ["skill_validation"] as const;
+export const LLM_PURPOSES = ["skill_validation", "release_notes"] as const;
 export type LlmPurpose = (typeof LLM_PURPOSES)[number];
 
 export type LlmTaskReason = "undecided" | "disabled" | "not_configured";

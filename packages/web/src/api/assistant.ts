@@ -40,10 +40,18 @@ export type AdminLlmView = {
     reason: "undecided" | "disabled" | "not_configured" | null;
     consumer_ready: boolean;
   };
+  release_notes: {
+    active: boolean;
+    reason: "undecided" | "disabled" | "not_configured" | null;
+    consumer_ready: boolean;
+  };
   usage: {
     today: UsageTotals;
     last_30_days: UsageTotals;
-    tasks: { skill_validation: { today: TaskUsageTotals; last_30_days: TaskUsageTotals } };
+    tasks: {
+      skill_validation: { today: TaskUsageTotals; last_30_days: TaskUsageTotals };
+      release_notes: { today: TaskUsageTotals; last_30_days: TaskUsageTotals };
+    };
   };
 };
 

@@ -1,12 +1,12 @@
 ---
 title: Publish fields
-summary: The Publish form fields for type, name, description, version, changelog, model compatibility, and provenance. Fill them to set the artifact's identity and metadata before you submit.
+summary: The Publish form fields for type, name, description, version, release notes, model compatibility, and provenance. Fill them to set the artifact's identity and metadata before you submit.
 related: pages/publish, getting-started/provenance
 ---
 
 ## What it does
 
-Form fields for type, name, description, optional version, changelog, model compatibility, and provenance source/ref (human|reckon|agentspace|dreamteam|import|agent|harvest).
+Form fields for type, name, description, optional version, release notes, model compatibility, and provenance source/ref (human|reckon|agentspace|dreamteam|import|agent|harvest). For the next version of an existing artifact, release notes are required (10–2000 characters) unless the model task is on; then you may leave the field empty and the model will describe the changes. The dry run tells whether notes are needed.
 
 ## When to use
 

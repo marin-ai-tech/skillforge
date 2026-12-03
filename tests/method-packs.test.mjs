@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startServer, api, login, createUser, toB64, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, createUser, toB64, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const CLI = join(ROOT, "packages", "cli", "dist", "index.js");
 const P = "/api/v1/packs";
@@ -16,9 +16,9 @@ const auth = {};
 let work;
 const call = (method, path, body, who = auth.lena) => api(srv.base, method, path, body, who ? { cookie: who.cookie } : {});
 
-async function skill(name, version, rev = "", activate = true) {
+async function skill(name, version, rev = "", activate = true, changelog) {
   const md = `---\nname: ${name}\ndescription: Pack probe ${name}. Use when testing packs.\n---\n\n# ${name}\n\nSteps.${rev}\n`;
-  const r = await call("POST", "/api/v1/artifacts", { type: "skill", version, files: toB64([{ path: `${name}/SKILL.md`, content: md }]) });
+  const r = await call("POST", "/api/v1/artifacts", { type: "skill", version, ...(changelog ? { changelog } : {}), files: toB64([{ path: `${name}/SKILL.md`, content: md }]) });
   assert.equal(r.status, 201, JSON.stringify(r.data));
   if (activate) assert.equal((await call("POST", `/api/v1/artifacts/skill/${name}/transitions`, { to: "active", reason: "pack test" }, auth.rita)).status, 200);
 }
@@ -71,7 +71,7 @@ test("pack publishing: only existing active versions; versions increase; only th
 });
 
 test("pack versions are immutable: a new artifact version does not change the pinned one", async () => {
-  await skill("plan-it", "0.2.0", " v2", false); // already active: a new version needs no transition
+  await skill("plan-it", "0.2.0", " v2", false, NEXT_NOTES); // already active: a new version needs no transition
   const r = await call("GET", `${P}/team-method`, undefined, auth.oscar);
   assert.equal(r.status, 200);
   assert.equal(r.data.pack.latest_version, "1.0.0");

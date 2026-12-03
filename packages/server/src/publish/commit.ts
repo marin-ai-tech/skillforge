@@ -32,6 +32,7 @@ import { latestOf, listChannelEntries, type Channel } from "../versions/channels
 import { getSuiteGate } from "../evals/suite.ts";
 import type { Role } from "../auth/users.ts";
 import type { ConflictKind, PrepareOk, PublishCtx, PublishResult } from "./types.ts";
+import { requestReleaseNotesPass } from "../llm/release-notes.ts";
 
 type ExistingRow = NonNullable<ReturnType<typeof getArtifactByTypeName>>;
 
@@ -198,6 +199,7 @@ function writeVersionRows(
     quality: prepared.quality ?? assessQuality(artifact),
     body_sha256: prepared.body_sha256 ?? artifactBodyFingerprint(artifact),
     changelog: prepared.changelog,
+    changelog_source: prepared.changelog_source,
     model_compat: prepared.modelCompat,
     agents,
     provenance,
@@ -361,6 +363,10 @@ function storeRubric(db: Database, versionId: string, rubric: RubricResult | nul
   return rubric;
 }
 
+function enqueueReleaseNotesIfPending(source: PrepareOk["changelog_source"]): void {
+  if (source === "pending") requestReleaseNotesPass();
+}
+
 export function commitPublish(ctx: PublishCtx, prepared: PrepareOk): PublishResult {
   const { db, dataDir, actor, role } = ctx;
   if (!isCommittable(prepared)) {
@@ -425,6 +431,7 @@ export function commitPublish(ctx: PublishCtx, prepared: PrepareOk): PublishResu
     const { owner, override, versionDetail, createdNotifications } = tx;
 
     db.exec("COMMIT");
+    enqueueReleaseNotesIfPending(versionDetail.changelog_source);
     emitNotifications(createdNotifications);
     bumpMarketplaceVersion();
 

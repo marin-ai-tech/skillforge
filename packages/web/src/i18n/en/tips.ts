@@ -58,7 +58,8 @@ const actionTips = {
   "publish-name": "Canonical artifact name (lowercase, hyphens). Must match frontmatter name.",
   "publish-description": "Short description shown in the catalog.",
   "publish-version": "Semver version for this publish, e.g. 1.0.0.",
-  "publish-changelog": "Optional notes describing what changed in this version.",
+  "publish-changelog":
+    "For the next version of an existing artifact, describe what changed (10–2000 characters), unless the model task is on — then you may leave it empty and the model will write the notes.",
   "publish-provenance-source": "Where this artifact came from (e.g. local, git, import).",
   "publish-provenance-ref": "Optional reference (commit, URL, or path) for provenance.",
   "publish-submit":

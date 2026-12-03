@@ -5,7 +5,7 @@
 // post is not news for that reader. Negative cases sit next to each positive one.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { startServer, api as rawApi, login, createUser, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api as rawApi, login, createUser, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 let srv;
 const who = {};
@@ -68,15 +68,15 @@ test("a new artifact is news once, on its first active; a candidate and aging ar
 });
 
 test("a stable version is news, the first one and beta are not; nothing for a candidate", async () => {
-  await publish("alice", "pdf", "1.1.0", { channel: "beta" });
+  await publish("alice", "pdf", "1.1.0", { channel: "beta", changelog: NEXT_NOTES });
   assert.equal(about((await feed("dave")).items, "pdf").filter(([k]) => k === "new_version").length, 0, "beta is not news");
   const promote = await api("POST", `${A("pdf")}/versions/1.1.0/channel`, { channel: "stable" }, "alice");
   assert.equal(promote.status, 200, JSON.stringify(promote.data));
-  await publish("alice", "pdf", "1.2.0");
+  await publish("alice", "pdf", "1.2.0", { changelog: NEXT_NOTES });
   const versions = about((await feed("dave")).items, "pdf").filter(([k]) => k === "new_version").map(([, v]) => v);
   assert.deepEqual(versions, ["1.2.0", "1.1.0"], "promotion to stable and a stable publication, newest first");
   await publish("alice", "draft-skill", "1.0.0");
-  await publish("alice", "draft-skill", "1.1.0");
+  await publish("alice", "draft-skill", "1.1.0", { changelog: NEXT_NOTES });
   assert.deepEqual(about((await feed("admin")).items, "draft-skill"), [], "versions of a candidate are not news");
 });
 
@@ -180,8 +180,8 @@ test("filters, pages and pinned posts", async () => {
 test("unread: newer than the reader's mark, without the reader's own actions and without what they cannot see", async () => {
   assert.equal((await api("POST", "/api/v1/news/seen", {}, "alice")).status, 200);
   assert.equal((await feed("alice")).unread_count, 0);
-  await publish("alice", "pdf", "1.3.0"); // her own action
-  await publish("mia", "ledger", "1.1.0", { visibility: "team", owner_team: "payments" }); // not visible to alice
+  await publish("alice", "pdf", "1.3.0", { changelog: NEXT_NOTES }); // her own action
+  await publish("mia", "ledger", "1.1.0", { visibility: "team", owner_team: "payments", changelog: NEXT_NOTES }); // not visible to alice
   await publish("dave", "grep", "1.0.0");
   await move("grep", "active"); // rita's action, visible to alice
   assert.equal((await feed("alice")).unread_count, 1);

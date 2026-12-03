@@ -7,7 +7,7 @@ import { DatabaseSync } from "node:sqlite";
 import { existsSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
-import { startServer, api as rawApi, login, createUser, toB64, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api as rawApi, login, createUser, toB64, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const S_DESC = "SECRET_DESC_7f3a91";
 const S_BODY = "SECRET_BODY_9c1d44";
@@ -78,7 +78,7 @@ test("metadata: edit without a version, bounds, permissions, publishing does not
   assert.deepEqual((await api("GET", "/api/v1/artifacts?tag=curated", undefined, "anon")).data.items.map((i) => i.name), ["meta-skill"]);
 
   // publishing a new version does not overwrite overrides
-  assert.equal((await publish("meta-skill", "0.2.0", { skillBody: "body v2", description: "Second version description" })).status, 201);
+  assert.equal((await publish("meta-skill", "0.2.0", { skillBody: "body v2", description: "Second version description" }, "alice", { changelog: NEXT_NOTES })).status, 201);
   const after = (await api("GET", A("meta-skill"))).data.artifact;
   assert.equal(after.description, "Curated description");
   assert.equal(after.display_name, "Renamed Skill");
@@ -117,7 +117,7 @@ test("metadata: edit without a version, bounds, permissions, publishing does not
 
 test("version purge: protection against accidental and foreign use, required reason and confirmation", async () => {
   assert.equal((await publish("leaky", "0.1.0", { skillBody: `token=${S_BODY}`, description: `Uses key ${S_DESC} for the API` })).status, 201);
-  assert.equal((await publish("leaky", "0.2.0", { skillBody: "clean body", description: "Clean description" })).status, 201);
+  assert.equal((await publish("leaky", "0.2.0", { skillBody: "clean body", description: "Clean description" }, "alice", { changelog: NEXT_NOTES })).status, 201);
   assert.equal((await api("POST", `${A("leaky")}/versions/0.1.0/evidence`, { kind: "gate", url: "https://ci.example/1", summary: S_EV }, "alice")).status, 201, "evidence intake is required");
   assert.equal((await api("POST", `${A("leaky")}/versions/0.1.0/evidence`, { kind: "run", url: `https://ci.example/${S_AUD}` }, "alice")).status, 201);
   assert.equal((await api("PATCH", `${A("leaky")}/metadata`, { description: `edited ${S_AUD}` }, "alice")).status, 200);
@@ -200,7 +200,7 @@ test("version purge: the secret is gone from blobs and DB/WAL files; the shared 
   assert.equal((await api("GET", `${A("leaky")}/resolve?spec=latest`)).data.version, "0.2.0");
 
   // the content cannot be resurrected
-  const again = await publish("leaky", "0.3.0", { skillBody: `token=${S_BODY}`, description: `Uses key ${S_DESC} for the API` });
+  const again = await publish("leaky", "0.3.0", { skillBody: `token=${S_BODY}`, description: `Uses key ${S_DESC} for the API` }, "alice", { changelog: NEXT_NOTES });
   assert.equal(again.status, 409, JSON.stringify(again.data));
   assert.equal(again.data.error, "content_purged");
   assert.equal(anyBlobContains(S_BODY), false, "the block worked before the blobs were written");

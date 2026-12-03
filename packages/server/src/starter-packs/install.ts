@@ -2,6 +2,7 @@ import { ensureSourceForArtifact, setEditsIfEmpty } from "../tracked/store.ts";
 import type { Database } from "../repo.ts";
 import { getArtifactByTypeName, hasDigest } from "../repo.ts";
 import { preparePublish, publishArtifact } from "../publish.ts";
+import { starterPackAutoText } from "../publish/notes.ts";
 import type { Role } from "../auth/users.ts";
 import {
   findStarterPack,
@@ -30,7 +31,10 @@ export function countInstalled(db: Database, pack: StarterPack): number {
   for (const a of pack.artifacts) {
     const files = readSkillPublishFiles(pack.dir, a);
     if (!files) continue;
-    const prepared = preparePublish(db, { type: "skill", files });
+    const prepared = preparePublish(db, { type: "skill", files }, null, {
+      notes: "auto",
+      autoText: starterPackAutoText(pack.title),
+    });
     if (prepared.kind !== "prepared" || !prepared.ok || !prepared.artifact) continue;
     const row = getArtifactByTypeName(db, "skill", prepared.artifact.name);
     if (row && hasDigest(db, row.id, prepared.artifact.digest)) n += 1;
@@ -75,6 +79,7 @@ export function installStarterPack(
         files,
         provenance: { source: "import", ref: provenanceRef(a) },
       },
+      { notes: "auto", autoText: starterPackAutoText(pack.title) },
     );
     keepPackEdits(db, a);
     if (published.kind === "created") {

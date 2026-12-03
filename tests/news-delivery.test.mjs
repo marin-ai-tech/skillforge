@@ -13,7 +13,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { startServer, api as rawApi, login, createUser, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api as rawApi, login, createUser, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const TICK = { SKILLFORGE_NEWS_TICK_MS: "500" };
 let work;
@@ -166,7 +166,7 @@ test("the summary: an empty period sends nothing; the news of the period by the 
   assert.equal(received.filter((e) => e.type === "news.summary").length, 0, "an empty summary was sent");
   assert.equal((await summaryNotes("mia")).length, 0, "an empty summary notification");
 
-  await publish("alice", "pdf", "1.1.0"); // alice's own action: news for others, not in her summary
+  await publish("alice", "pdf", "1.1.0", { changelog: NEXT_NOTES }); // alice's own action: news for others, not in her summary
   await until(() => publishedAbout((i) => i.kind === "new_version" && i.version === "1.1.0")[0]);
   // Move every item into the last daily period: an hour before the last 09:00 (server time).
   const boundary = new Date();
@@ -213,7 +213,7 @@ test("GET /api/v1/news: since, unread=true and the reader's seen_at; a flag valu
   await sleep(20);
   await publish("dave", "grep", "1.0.0");
   await move("grep", "active"); // rita's action, visible to alice
-  await publish("alice", "pdf", "1.2.0"); // her own action
+  await publish("alice", "pdf", "1.2.0", { changelog: NEXT_NOTES }); // her own action
   const unread = await api("GET", "/api/v1/news?unread=true", undefined, "alice");
   assert.equal(unread.status, 200, JSON.stringify(unread.data));
   assert.deepEqual(unread.data.items.map(label), ["new_artifact:grep"]);

@@ -10,6 +10,7 @@ import { scanImportTree } from "@skillforge/core";
 import type { AppConfig } from "../config.ts";
 import { getArtifactByTypeName, type Database } from "../repo.ts";
 import { preparePublish, commitPublish, type PrepareOk } from "../publish.ts";
+import { importedAutoText } from "../publish/notes.ts";
 import { publishGate } from "../hooks/engine.ts";
 import { loadImport, deleteImport, type ImportMeta } from "./store.ts";
 import { filesForPrepare, pluginMetaFromTree } from "./preview.ts";
@@ -192,10 +193,15 @@ export function resolveCandidates(
   const candidates: ImportCandidate[] = [];
   for (const c of scanned.candidates) {
     const body = preparePublishBody(c, tree);
-    const prepared: Prepared = preparePublish(ctx.db, body, {
-      username: ctx.actor,
-      role: ctx.role,
-    });
+    const prepared: Prepared = preparePublish(
+      ctx.db,
+      body,
+      {
+        username: ctx.actor,
+        role: ctx.role,
+      },
+      { notes: "auto", autoText: importedAutoText(c.provenance.source, c.provenance.ref) },
+    );
     const name =
       prepared.kind === "prepared" && prepared.artifact ? prepared.artifact.name : c.nameHint;
     candidates.push({
@@ -231,8 +237,16 @@ export async function importCandidate(
 ): Promise<RunResultItem> {
   const { db, dataDir, actor, role } = ctx;
   const body = candidateBody(ctx, c);
+  const provenance = ctx.provenanceSource
+    ? { source: ctx.provenanceSource, ref: provenanceRef(ctx, c) }
+    : c.provenance;
 
-  const prepared = preparePublish(db, body, { username: actor, role });
+  const prepared = preparePublish(
+    db,
+    body,
+    { username: actor, role },
+    { notes: "auto", autoText: importedAutoText(provenance.source, provenance.ref) },
+  );
   if (prepared.kind === "bad_request") {
     return {
       id: c.id,
@@ -278,10 +292,6 @@ export async function importCandidate(
       reason: "publish_blocked",
     };
   }
-
-  const provenance = ctx.provenanceSource
-    ? { source: ctx.provenanceSource, ref: provenanceRef(ctx, c) }
-    : c.provenance;
 
   const withMeta: PrepareOk & {
     provenance: { source: string; ref: string | null };

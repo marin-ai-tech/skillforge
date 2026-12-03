@@ -6,7 +6,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startServer, api, login, createUser, FIXTURES, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, createUser, FIXTURES, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const CLI = join(ROOT, "packages", "cli", "dist", "index.js");
 const DIR = join(FIXTURES, "skill-standard", "pdf-tools");
@@ -79,9 +79,9 @@ test("publish --visibility team --team: a member publishes, an outsider gets a c
   const ok = await cli(["publish", DIR, "--type", "skill", "--visibility", "team", "--team", "alpha", "--json"], "lena");
   assert.equal(ok.code, 0, ok.stdout + ok.stderr);
   assert.equal(JSON.parse(ok.stdout).artifact.visibility, "team");
-  const denied = await cli(["publish", DIR, "--type", "skill", "--visibility", "team", "--team", "alpha", "--version", "0.2.0"], "oscar");
+  const denied = await cli(["publish", DIR, "--type", "skill", "--visibility", "team", "--team", "alpha", "--version", "0.2.0", "--changelog", NEXT_NOTES], "oscar");
   assert.equal(denied.code, 1, denied.stdout + denied.stderr);
-  const noTeam = await cli(["publish", DIR, "--type", "skill", "--visibility", "team", "--version", "0.3.0"], "lena");
+  const noTeam = await cli(["publish", DIR, "--type", "skill", "--visibility", "team", "--version", "0.3.0", "--changelog", NEXT_NOTES], "lena");
   assert.equal(noTeam.code, 1, noTeam.stdout + noTeam.stderr);
 
   const info = await cli(["info", "skill/pdf-tools"], "oscar");

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startServer, api, login, createUser, toB64, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, createUser, toB64, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const RUNNER = join(ROOT, "tests", "fixtures", "eval-runners", "cost-runner.mjs");
 const RUNNERS = [
@@ -27,9 +27,9 @@ let srv;
 let admin, rita, carol;
 const call = (method, path, body, who = admin) => api(srv.base, method, path, body, who ? { cookie: who.cookie } : {});
 
-async function publish(name, version) {
+async function publish(name, version, changelog) {
   const md = `---\nname: ${name}\ndescription: Answers test tasks for the evals summary. Use when measuring agents.\n---\n\n# ${name}\n\nVersion ${version}.\n\nANSWER: good-answer\n`;
-  const r = await call("POST", "/api/v1/artifacts", { type: "skill", version, files: toB64([{ path: `${name}/SKILL.md`, content: md }]) });
+  const r = await call("POST", "/api/v1/artifacts", { type: "skill", version, ...(changelog ? { changelog } : {}), files: toB64([{ path: `${name}/SKILL.md`, content: md }]) });
   assert.equal(r.status, 201, JSON.stringify(r.data));
 }
 
@@ -67,7 +67,7 @@ before(async () => {
 
   await publish("summary-skill-a", "0.1.0");
   await publish("summary-skill-b", "0.1.0");
-  await publish("summary-skill-b", "0.2.0");
+  await publish("summary-skill-b", "0.2.0", NEXT_NOTES);
   for (const name of ["summary-skill-a", "summary-skill-b"]) {
     assert.equal((await call("PUT", `/api/v1/artifacts/skill/${name}/evals`, SUITE)).status, 200);
   }

@@ -17,6 +17,17 @@ export function parseTypeName(spec: string): { type: string; name: string; versi
   };
 }
 
+function latestNotesLine(
+  latest: { changelog?: string | null; changelog_source?: string | null } | null | undefined,
+): string | undefined {
+  const notes = latest?.changelog;
+  const notesSource = latest?.changelog_source;
+  if (notesSource === "pending" || !notes || !notes.trim()) return undefined;
+  const first = (notes.trim().split("\n")[0] ?? notes.trim()).replace(/\r$/, "");
+  const source = notesSource ?? "author";
+  return "notes (" + source + "): " + first;
+}
+
 export async function runInfo(ctx: AppContext, spec: string): Promise<void> {
   const { client } = requireClient(ctx);
   const { type, name } = parseTypeName(spec);
@@ -43,6 +54,7 @@ export async function runInfo(ctx: AppContext, spec: string): Promise<void> {
       version: string;
       provenance?: { source?: string; ref?: string | null };
       changelog?: string | null;
+      changelog_source?: string | null;
     } | null;
     versions: Array<{ version: string }>;
     install: InstallBlock;
@@ -58,6 +70,8 @@ export async function runInfo(ctx: AppContext, spec: string): Promise<void> {
     const p = data.latest.provenance;
     ctx.out.write(`provenance: ${p.source}${p.ref ? `:${p.ref}` : ""}`);
   }
+  const notesLine = latestNotesLine(data.latest);
+  if (notesLine) ctx.out.write(notesLine);
   if (a.tags?.length) ctx.out.write(`tags: ${a.tags.join(", ")}`);
   ctx.out.write(`downloads: ${a.download_count}`);
   for (const line of formatInstallLines(data.install, a.type)) {

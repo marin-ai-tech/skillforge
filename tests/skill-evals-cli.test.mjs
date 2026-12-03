@@ -7,7 +7,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startServer, api, login, createUser, toB64, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, createUser, toB64, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const CLI = join(ROOT, "packages", "cli", "dist", "index.js");
 const RUNNER = join(ROOT, "tests", "fixtures", "eval-runners", "mock-runner.mjs");
@@ -66,7 +66,7 @@ before(async () => {
     T[u] = (await api(srv.base, "POST", "/api/v1/me/tokens", { name: "cli" }, { cookie: C[u].cookie })).data.token;
   }
   for (const [v, a] of [["0.1.0", "old-answer"], ["0.2.0", "good-answer"]]) {
-    const r = await rest("POST", "/api/v1/artifacts", { type: "skill", version: v, files: toB64(skill(a)) }, "alice");
+    const r = await rest("POST", "/api/v1/artifacts", { type: "skill", version: v, ...(v === "0.1.0" ? {} : { changelog: NEXT_NOTES }), files: toB64(skill(a)) }, "alice");
     assert.equal(r.status, 201, JSON.stringify(r.data));
   }
 });

@@ -6,6 +6,7 @@ import type { VersionDetail } from "../api/types.ts";
 import { STR } from "../lib/strings.ts";
 import { errorText } from "../i18n/index.ts";
 import { HelpTip } from "./HelpTip.tsx";
+import { notesSourceLabel, visibleVersionNotes } from "./VersionNotes.tsx";
 
 /** The version asked by `?compare=` and the newest older stable version (else the next older one). */
 function compareTarget(
@@ -18,6 +19,18 @@ function compareTarget(
   const older = live.slice(i + 1);
   const prev = older.find((v) => v.channel === "stable") ?? older[0];
   return prev ? { from: prev.version, to: live[i]!.version } : null;
+}
+
+/** Notes of versions after from up to to inclusive, newest first. */
+function notesBetween(versions: VersionDetail[], from: string, to: string): VersionDetail[] {
+  const live = versions.filter((v) => !v.purged);
+  const oldestFirst = [...live].reverse();
+  const fromIdx = oldestFirst.findIndex((v) => v.version === from);
+  const toIdx = oldestFirst.findIndex((v) => v.version === to);
+  if (fromIdx < 0 || toIdx < 0) return [];
+  const olderIdx = Math.min(fromIdx, toIdx);
+  const newerIdx = Math.max(fromIdx, toIdx);
+  return oldestFirst.slice(olderIdx + 1, newerIdx + 1).reverse();
 }
 
 /** What changed between two versions (version-diff): file statuses and a line diff of each changed file. */
@@ -56,6 +69,7 @@ export function VersionCompare({
       ))}
     </select>
   );
+  const notesItems = notesBetween(versions, from, to);
   return (
     <details
       data-testid="version-compare"
@@ -73,6 +87,24 @@ export function VersionCompare({
             {pick(to, setTo, "compare-to")}
           </div>
         </HelpTip>
+        <h3 className="text-sm font-semibold text-ink">{STR.art.versions.compareNotesHeading}</h3>
+        {notesItems.length > 0 ? (
+          <ol data-testid="compare-notes" className="space-y-2">
+            {notesItems.map((v) => {
+              const text = visibleVersionNotes(v);
+              const mark = notesSourceLabel(v.changelog_source, v.changelog_model);
+              return (
+                <li key={v.version} className="text-sm">
+                  <span className="font-mono font-semibold">{v.version}</span>
+                  {mark ? <span className="ml-2 text-xs text-muted">{mark}</span> : null}
+                  <p className="mt-0.5 whitespace-pre-wrap text-ink-2" translate="no">
+                    {text ?? STR.art.versions.sourceNone}
+                  </p>
+                </li>
+              );
+            })}
+          </ol>
+        ) : null}
         {q.isError ? <p className="text-danger">{errorText(q.error)}</p> : null}
         {q.data ? (
           <>

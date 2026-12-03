@@ -18,6 +18,7 @@ import {
   type PublishRequestBody,
   type PublishResult,
 } from "./types.ts";
+import type { NotesOptions } from "./notes.ts";
 
 type Provenance = { source: string; ref: string | null };
 
@@ -152,6 +153,7 @@ export type PreparedArtifact =
 export function prepareArtifactPublish(
   ctx: PublishCtx,
   body: PublishRequestBody,
+  notes?: NotesOptions,
 ): PreparedArtifact {
   if (hasBadType(body.type)) {
     return { kind: "bad_request", message: "type is required and must be a known artifact type" };
@@ -162,11 +164,16 @@ export function prepareArtifactPublish(
     return { kind: "provenance_invalid" };
   }
 
-  const prepared = preparePublish(ctx.db, body, {
-    username: ctx.actor,
-    role: ctx.role,
-    ...(ctx.a2aRegistration ? { a2aRegistration: true } : {}),
-  });
+  const prepared = preparePublish(
+    ctx.db,
+    body,
+    {
+      username: ctx.actor,
+      role: ctx.role,
+      ...(ctx.a2aRegistration ? { a2aRegistration: true } : {}),
+    },
+    notes,
+  );
   if (prepared.kind === "bad_request") {
     return prepared;
   }
@@ -188,8 +195,12 @@ export function prepareArtifactPublish(
   return { kind: "ready", prepared: { ...prepared, agents: agents.value }, provenance };
 }
 
-export function publishArtifact(ctx: PublishCtx, body: PublishRequestBody): PublishResult {
-  const stage = prepareArtifactPublish(ctx, body);
+export function publishArtifact(
+  ctx: PublishCtx,
+  body: PublishRequestBody,
+  notes?: NotesOptions,
+): PublishResult {
+  const stage = prepareArtifactPublish(ctx, body, notes);
   if (stage.kind !== "ready") return stage;
   const withProv: PrepareOk & { provenance: Provenance } = {
     ...stage.prepared,

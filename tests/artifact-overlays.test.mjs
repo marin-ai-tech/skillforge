@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startServer, api, login, createUser, toB64, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, createUser, toB64, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const CLI = join(ROOT, "packages", "cli", "dist", "index.js");
 const A = "/api/v1/artifacts/skill/base-skill";
@@ -78,7 +78,7 @@ test("CLI: install applies overlays; updating to a new version keeps them; anoth
   assert.ok(file().indexOf("company VPN") < file().indexOf("Mia's note"), "overlay order");
   assert.equal(readFileSync(join(into, "skills/base-skill/team.md"), "utf8"), "Team alpha notes\n");
 
-  assert.equal((await call("POST", "/api/v1/artifacts", { type: "skill", version: "1.1.0", files: toB64([{ path: "base-skill/SKILL.md", content: md("Step one.\nStep two.") }]) })).status, 201);
+  assert.equal((await call("POST", "/api/v1/artifacts", { type: "skill", version: "1.1.0", changelog: NEXT_NOTES, files: toB64([{ path: "base-skill/SKILL.md", content: md("Step one.\nStep two.") }]) })).status, 201);
   const s = mia("sync", "--into", into);
   assert.equal(s.status, 0, s.stderr);
   assert.match(file(), /Step two\./, "the update arrived");

@@ -15,8 +15,10 @@ import {
 import { fetchAgentCard } from "../a2a/fetch-card.ts";
 import { checkRegistration, registrationBody, registrationVersion } from "../a2a/register.ts";
 import { a2aSection } from "../a2a/section.ts";
-import { getArtifactByTypeName } from "../repo.ts";
+import { getArtifactByTypeName, getVersion } from "../repo.ts";
 import { sendPublishFailure } from "./artifacts.ts";
+import { readBlob } from "../blobs.ts";
+import { agentCardAutoText, changedTopLevelFields, type NotesOptions } from "../publish/notes.ts";
 
 /**
  * a2a-agent-type: `POST /api/v1/a2a-agents` registers an A2A agent (the registry fetches its card) and
@@ -27,22 +29,49 @@ import { sendPublishFailure } from "./artifacts.ts";
 const validationFailed = (reply: FastifyReply, errors: Issue[]) =>
   reply.code(422).send({ error: "validation_failed", errors, warnings: [] });
 
+function previousCard(db: Database, dataDir: string, name: string): unknown | null {
+  const row = getArtifactByTypeName(db, "a2a-agent", name);
+  if (!row?.latest_version) return null;
+  const ver = getVersion(db, row.id, row.latest_version);
+  const file = ver?.files.find((f) => f.path.endsWith("agent-card.json"));
+  if (!file) return null;
+  try {
+    return JSON.parse(Buffer.from(readBlob(dataDir, file.sha256)).toString("utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function cardJson(bytes: Uint8Array): unknown | null {
+  try {
+    return JSON.parse(Buffer.from(bytes).toString("utf8")) as unknown;
+  } catch {
+    return null;
+  }
+}
+
 async function publishRegistered(
   ctx: Parameters<typeof prepareArtifactPublish>[0],
   body: Parameters<typeof prepareArtifactPublish>[1],
   config: AppConfig,
+  notes?: NotesOptions,
 ): Promise<PublishResult | { kind: "publish_blocked"; results: unknown }> {
   // The same card again is not a new version: digest_exists wins over version_exists (the card's version is the same).
-  const dry = preparePublish(ctx.db, body, {
-    username: ctx.actor,
-    role: ctx.role,
-    a2aRegistration: true,
-  });
+  const dry = preparePublish(
+    ctx.db,
+    body,
+    {
+      username: ctx.actor,
+      role: ctx.role,
+      a2aRegistration: true,
+    },
+    notes,
+  );
   const conflicts = dry.kind === "prepared" ? dry.conflicts : [];
   if (conflicts.includes("digest_exists") && !conflicts.includes("not_owner")) {
     return { kind: "digest_exists" };
   }
-  const stage = prepareArtifactPublish(ctx, body);
+  const stage = prepareArtifactPublish(ctx, body, notes);
   if (stage.kind !== "ready") return stage;
   const gate = await publishGate(
     ctx.db,
@@ -88,10 +117,16 @@ export const a2aAgentsRoutes: FastifyPluginAsync<{ db: Database; config: AppConf
       role: request.user!.role,
       a2aRegistration: true,
     };
+    const card = cardJson(fetched.bytes);
+    const prev = previousCard(db, config.dataDir, r.name);
     const result = await publishRegistered(
       ctx,
       registrationBody(r, fetched.bytes, version),
       config,
+      {
+        notes: "auto",
+        autoText: agentCardAutoText(changedTopLevelFields(prev, card)),
+      },
     );
     if (result.kind === "publish_blocked") {
       return reply.code(409).send({ error: "publish_blocked", results: result.results });

@@ -2,7 +2,7 @@
 // Requires `npm run build`.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { startServer, api, login, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const SKILL = "---\nname: round-trip\ndescription: Skill for the canonical path round trip. Use when the user asks for round trips.\n---\n\n# round-trip\n\nSee references/notes.md.\n";
 const NOTES = "# Notes\n\nBody.\n";
@@ -60,7 +60,7 @@ test("round trip: files from MCP pass validation without errors and give the sam
   assert.ok(!codes(v.data.warnings).includes("W_SINGLE_FILE_SKILL"), JSON.stringify(v.data.warnings));
 
   // Those bytes under those paths are the same bundle: the registry refuses it as an already published digest.
-  const again = await api(base, "POST", "/api/v1/artifacts", { type: "skill", files: fromMcp, version: "0.2.0" }, { cookie: admin.cookie });
+  const again = await api(base, "POST", "/api/v1/artifacts", { type: "skill", files: fromMcp, version: "0.2.0", changelog: NEXT_NOTES }, { cookie: admin.cookie });
   assert.equal(again.status, 409, JSON.stringify(again.data));
   assert.equal(again.data.error, "digest_exists");
 });

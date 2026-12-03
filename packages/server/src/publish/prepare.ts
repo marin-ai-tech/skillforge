@@ -36,6 +36,8 @@ import type {
   ValidateArtifactView,
   ValidateExistingView,
 } from "./types.ts";
+import { releaseNotesRule, resolvePublishNotes, type NotesOptions } from "./notes.ts";
+import { taskStatus } from "../llm/tasks.ts";
 
 /** When the publish body omits version, prefer a valid semver from the plugin manifest. */
 function versionFromPluginManifest(artifact: ParsedArtifact): string | null {
@@ -128,6 +130,8 @@ function preparedFailure(
     channel: null,
     channelExplicit: false,
     changelog,
+    changelog_source: null,
+    release_notes: { required: false, by_model: false },
     modelCompat,
     visibility: "org",
     ownerTeam: null,
@@ -328,6 +332,7 @@ export function preparePublish(
   db: Database,
   body: PublishRequestBody,
   actor?: { username: string; role: Role; a2aRegistration?: boolean } | null,
+  notes?: NotesOptions,
 ): PrepareResult {
   const basics = decodeBodyBasics(body);
   if (!basics.ok) {
@@ -373,8 +378,71 @@ export function preparePublish(
     );
   }
 
-  const artifact = parsed.artifact;
-  const warnings = parsed.warnings;
+  return finishPrepare(
+    db,
+    body,
+    actor,
+    notes,
+    changelog,
+    modelCompat,
+    type,
+    detected_type,
+    parsed.artifact,
+    parsed.warnings,
+  );
+}
+
+/** Notes are required only when a new version would actually be created. */
+function notesAfterConflicts(
+  input: Parameters<typeof resolvePublishNotes>[0],
+  conflicts: ConflictKind[],
+) {
+  const resolved = resolvePublishNotes(input);
+  if (resolved.ok || conflicts.length === 0) return resolved;
+  return { ok: true as const, value: { changelog: null, changelog_source: null } };
+}
+
+/** Resolve notes for publish, or skip a notes refusal on a dry run. */
+function prepareNotes(
+  db: Database,
+  changelog: string | null,
+  notes: NotesOptions | undefined,
+  firstVersion: boolean,
+  conflicts: ConflictKind[],
+) {
+  const modelActive = taskStatus(db, "release_notes").active;
+  const release_notes = releaseNotesRule(firstVersion, modelActive);
+  const resolved = notesAfterConflicts(
+    {
+      raw: changelog,
+      mode: notes?.notes ?? "human",
+      autoText: notes?.autoText ?? "",
+      firstVersion,
+      modelActive,
+    },
+    conflicts,
+  );
+  if (!resolved.ok && !notes?.dryRun) return resolved;
+  return {
+    ok: true as const,
+    changelog: resolved.ok ? resolved.value.changelog : null,
+    changelog_source: resolved.ok ? resolved.value.changelog_source : null,
+    release_notes,
+  };
+}
+
+function finishPrepare(
+  db: Database,
+  body: PublishRequestBody,
+  actor: { username: string; role: Role; a2aRegistration?: boolean } | null | undefined,
+  notes: NotesOptions | undefined,
+  changelog: string | null,
+  modelCompat: string[],
+  type: ArtifactType,
+  detected_type: ArtifactType | null,
+  artifact: ParsedArtifact,
+  warnings: Issue[],
+): PrepareResult {
   const existingRow = getArtifactByTypeName(db, type, artifact.name);
   const existing: ValidateExistingView | null = existingRow
     ? {
@@ -432,6 +500,13 @@ export function preparePublish(
 
   const quality = assessQuality(artifact);
   const { rubric, blocked } = publishGates(db, existingRow, ownerTeam, quality, artifact);
+  const preparedNotes = prepareNotes(db, changelog, notes, !existingRow, conflicts);
+  if (!preparedNotes.ok) {
+    return { kind: "bad_request", error: preparedNotes.error, message: preparedNotes.message };
+  }
+  const changelogResolved = preparedNotes.changelog;
+  const changelog_source = preparedNotes.changelog_source;
+  const release_notes = preparedNotes.release_notes;
   return {
     kind: "prepared",
     ok: blocked.length === 0,
@@ -452,7 +527,9 @@ export function preparePublish(
     version,
     channel,
     channelExplicit,
-    changelog,
+    changelog: changelogResolved,
+    changelog_source,
+    release_notes,
     modelCompat,
     visibility,
     ownerTeam,

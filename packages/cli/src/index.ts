@@ -667,15 +667,26 @@ addGlobals(
     .description("Show installed versions against the pinned (wanted) and latest versions")
     .option("--into <dir>", "Install root (default: .claude)")
     .option("--runtime <id>", RUNTIME_OPTION)
-    .option("--scope <scope>", SCOPE_OPTION),
-).action(async (opts: { into?: string; runtime?: string; scope?: string }, cmd: Command) => {
-  const ctx = createContext(globalsFrom(cmd));
-  try {
-    await runOutdated(ctx, { into: opts.into, runtime: opts.runtime, scope: opts.scope });
-  } catch (e) {
-    handleError(ctx, e);
-  }
-});
+    .option("--scope <scope>", SCOPE_OPTION)
+    .option("--notes", "Print release notes of versions newer than the installed one", false),
+).action(
+  async (
+    opts: { into?: string; runtime?: string; scope?: string; notes?: boolean },
+    cmd: Command,
+  ) => {
+    const ctx = createContext(globalsFrom(cmd));
+    try {
+      await runOutdated(ctx, {
+        into: opts.into,
+        runtime: opts.runtime,
+        scope: opts.scope,
+        notes: Boolean(opts.notes),
+      });
+    } catch (e) {
+      handleError(ctx, e);
+    }
+  },
+);
 
 addGlobals(
   program

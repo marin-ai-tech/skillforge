@@ -6,7 +6,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startServer, api, login, createUser, FIXTURES, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, createUser, FIXTURES, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const CLI = join(ROOT, "packages", "cli", "dist", "index.js");
 const DIR = join(FIXTURES, "skill-standard", "pdf-tools");
@@ -56,14 +56,14 @@ after(async () => {
 test("owner publishes; another contributor gets a clear refusal: exit code 1, owner name in stderr", async () => {
   const first = await cli(["publish", DIR, "--type", "skill"], aliceToken);
   assert.equal(first.code, 0, first.stdout + first.stderr);
-  const denied = await cli(["publish", DIR, "--type", "skill", "--version", "0.2.0"], bobToken);
+  const denied = await cli(["publish", DIR, "--type", "skill", "--version", "0.2.0", "--changelog", NEXT_NOTES], bobToken);
   assert.equal(denied.code, 1, denied.stdout + denied.stderr);
   assert.ok(denied.stderr.includes("alice"), `owner missing from stderr: ${denied.stderr}`);
   assert.match(denied.stderr, /owner/i, denied.stderr);
 });
 
 test("--json: error body as is", async () => {
-  const denied = await cli(["publish", DIR, "--type", "skill", "--version", "0.3.0", "--json"], bobToken);
+  const denied = await cli(["publish", DIR, "--type", "skill", "--version", "0.3.0", "--changelog", NEXT_NOTES, "--json"], bobToken);
   assert.equal(denied.code, 1, denied.stdout + denied.stderr);
   const body = JSON.parse(denied.stdout);
   assert.equal(body.error, "not_owner");

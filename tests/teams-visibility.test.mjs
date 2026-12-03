@@ -4,7 +4,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { startServer, api as rawApi, login, createUser, loadDir, toB64, FIXTURES, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api as rawApi, login, createUser, loadDir, toB64, FIXTURES, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 let srv;
 let base;
@@ -92,7 +92,7 @@ test("publishing to a team: team_required / team_unknown / not_team_member; fiel
   assert.equal((await publish("org-skill", "alice")).status, 201);
   assert.equal((await activate("org-skill")).status, 200);
   const v2 = toB64(rename("org-skill").map((f) => (f.path.endsWith("SKILL.md") ? { path: f.path, content: Buffer.from(f.content.toString("utf8") + "\nSecond version.\n") } : f)));
-  const again = await api("POST", "/api/v1/artifacts", { type: "skill", version: "0.2.0", files: v2, visibility: "team", owner_team: "alpha" }, "alice");
+  const again = await api("POST", "/api/v1/artifacts", { type: "skill", version: "0.2.0", changelog: NEXT_NOTES, files: v2, visibility: "team", owner_team: "alpha" }, "alice");
   assert.equal(again.status, 201, JSON.stringify(again.data));
   assert.equal((await api("GET", "/api/v1/artifacts/skill/org-skill")).data.artifact.visibility, "org");
 });
@@ -340,7 +340,7 @@ test("MATRIX: lists, search, counters, facets, marketplace, board, duplicates an
   const pub = await api("POST", "/api/v1/artifacts", { type: "skill", files: copyFiles }, "oscar");
   assert.ok(!JSON.stringify(pub.data).includes("team-skill"), "publish reveals team-skill");
   // name conflict: a stranger does not learn the owner
-  const clash = await publish("team-skill", "oscar", {}, "0.9.0");
+  const clash = await publish("team-skill", "oscar", { changelog: NEXT_NOTES }, "0.9.0");
   assert.equal(clash.status, 403);
   assert.equal(clash.data.error, "not_owner");
   assert.equal(clash.data.owner, undefined, "the owner is hidden");
@@ -493,6 +493,8 @@ test("route inventory: every path with /:type/:name is known to the test (a new 
     // a2a-agent-type: covered by the visibility gate; tests/a2a-agent-type.test.mjs checks a team artifact.
     "/api/v1/artifacts/:type/:name/a2a",
     "/api/v1/artifacts/:type/:name/comments",
+    // artifact-likes-rating: covered by the visibility gate; tests/artifact-likes-rating.test.mjs checks a team artifact.
+    "/api/v1/artifacts/:type/:name/like",
     "/api/v1/artifacts/:type/:name/watch",
     "/api/v1/artifacts/:type/:name/metadata",
     "/api/v1/artifacts/:type/:name/purge",
@@ -545,6 +547,8 @@ test("route inventory: every path with /:type/:name is known to the test (a new 
     "/api/v1/artifacts/:type/:name/versions/:version/evidence/documents/:sha256",
     "/api/v1/artifacts/:type/:name/versions/:version/files/*",
     "/api/v1/artifacts/:type/:name/versions/:version/validate",
+    // version-release-notes: covered by the visibility gate; tests/version-release-notes.test.mjs checks rights of a visible artifact.
+    "/api/v1/artifacts/:type/:name/versions/:version/notes",
     "/api/v1/plugins/:type/:name/:tarball",
     "/api/v1/plugins/ui/tabs/:plugin/:tab/:type/:name",
   ]);

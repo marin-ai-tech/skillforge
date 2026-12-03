@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startServer, api, login, createUser, loadDir, toB64, FIXTURES, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, createUser, loadDir, toB64, FIXTURES, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const CLI = join(ROOT, "packages", "cli", "dist", "index.js");
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
@@ -126,7 +126,7 @@ test("validate and publish: exit codes 0/1/2, type/name@version output, --json",
   assert.equal(pub.code, 0, pub.stdout + pub.stderr);
   assert.ok(pub.stdout.includes("skill/pdf-tools@0.1.0"), pub.stdout);
   assert.ok(pub.stdout.includes("/artifacts/skill/pdf-tools"), pub.stdout);
-  const again = await cli(["publish", dir, "--type", "skill"]);
+  const again = await cli(["publish", dir, "--type", "skill", "--changelog", NEXT_NOTES]);
   assert.equal(again.code, 2, again.stdout + again.stderr);
   assert.ok((again.stdout + again.stderr).includes("digest_exists"));
   const v2 = await cli(["publish", join(FIXTURES, "skill-e2e", "pdf-tools-e2e"), "--type", "skill", "--version", "1.0.0", "--changelog", "First", "--provenance", "reckon:run-7", "--json"]);
@@ -179,7 +179,7 @@ test("install: files and lock; repeat → up to date; local edit → 5, --force 
   assert.ok(/up to date/i.test(again.stdout), again.stdout);
 
   const v2 = loadDir(join(FIXTURES, "skill-standard")).map((f) => (f.path.endsWith("SKILL.md") ? { path: f.path, content: Buffer.from(f.content.toString("utf8") + "\nv2\n") } : f));
-  const pub = await api(base, "POST", "/api/v1/artifacts", { type: "skill", version: "0.2.0", files: toB64(v2) }, { token: aliceToken });
+  const pub = await api(base, "POST", "/api/v1/artifacts", { type: "skill", version: "0.2.0", changelog: NEXT_NOTES, files: toB64(v2) }, { token: aliceToken });
   assert.equal(pub.status, 201);
   writeFileSync(skill, readFileSync(skill, "utf8") + "\nlocal edit\n");
   const blocked = await cli(["install", "skill/pdf-tools@0.2.0", "--into", into]);

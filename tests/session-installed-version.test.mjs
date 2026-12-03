@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startServer, api as rawApi, login, createUser, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api as rawApi, login, createUser, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const CLI = join(ROOT, "packages", "cli", "dist", "index.js");
 const TEAM_JSON = readFileSync(join(ROOT, "tests", "fixtures", "sessions", "sdlc-team", "team.json"), "utf8");
@@ -27,8 +27,8 @@ const api = (method, path, body, who) => rawApi(base, method, path, body, who ? 
 const metrics = async (name) => (await api("GET", `/api/v1/artifacts/skill/${name}/metrics`)).data;
 const key = (n) => n.toString(16).padStart(32, "0");
 const skillMd = (name) => `---\nname: ${name}\ndescription: Skill ${name} for installed versions of session facts. Use when the user asks for ${name}.\n---\n\n# ${name}\n\nBody ${name}.\n`;
-const publish = async (name, version, body = version) => {
-  const r = await api("POST", "/api/v1/artifacts", { type: "skill", version, files: [{ path: `${name}/SKILL.md`, content_base64: Buffer.from(skillMd(`${name}`) + body).toString("base64") }] }, alice);
+const publish = async (name, version, body = version, changelog) => {
+  const r = await api("POST", "/api/v1/artifacts", { type: "skill", version, ...(changelog ? { changelog } : {}), files: [{ path: `${name}/SKILL.md`, content_base64: Buffer.from(skillMd(`${name}`) + body).toString("base64") }] }, alice);
   assert.equal(r.status, 201, JSON.stringify(r.data));
 };
 const send = (facts) => api("POST", "/api/v1/me/session-facts", { source: "claude-code", facts }, alice);
@@ -100,7 +100,7 @@ before(async () => {
   token = (await api("POST", "/api/v1/me/tokens", { name: "cli" }, alice)).data.token;
   for (const name of ["pdf-tools", "basis-skill", "repeat-skill"]) {
     await publish(name, "0.1.0", "first");
-    await publish(name, "0.1.1", "second");
+    await publish(name, "0.1.1", "second", NEXT_NOTES);
   }
   work = mkdtempSync(join(tmpdir(), "skillforge-installed-version-work-"));
   home = join(work, "home");

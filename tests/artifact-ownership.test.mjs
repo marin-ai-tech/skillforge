@@ -2,7 +2,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { startServer, api as rawApi, login, createUser, loadDir, toB64, FIXTURES, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api as rawApi, login, createUser, loadDir, toB64, FIXTURES, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 let srv;
 let base;
@@ -84,7 +84,7 @@ test("the owner adds a maintainer; the maintainer publishes, the owner does not 
   assert.deepEqual((await detail()).maintainers, ["carol"]);
   const again = await api("POST", "/api/v1/artifacts/skill/pdf-tools/maintainers", { username: "carol" }, alice);
   assert.equal(again.status, 200, "adding again is idempotent");
-  const r = await publishV(carol, "0.2.0", "carol-edit");
+  const r = await publishV(carol, "0.2.0", "carol-edit", { changelog: NEXT_NOTES });
   assert.equal(r.status, 201, JSON.stringify(r.data));
   assert.equal((await detail()).owner, "alice");
   assert.ok((await audit()).some((e) => e.action === "maintainer_add" && e.actor === "alice"));
@@ -111,9 +111,9 @@ test("removing a maintainer closes publishing; audit maintainer_remove", async (
 });
 
 test("reviewer and admin publish into a foreign artifact with a publish_override record", async () => {
-  const r = await publishV(rita, "0.3.0", "rita-fix");
+  const r = await publishV(rita, "0.3.0", "rita-fix", { changelog: NEXT_NOTES });
   assert.equal(r.status, 201, JSON.stringify(r.data));
-  const a = await publishV(admin, "0.4.0", "admin-fix");
+  const a = await publishV(admin, "0.4.0", "admin-fix", { changelog: NEXT_NOTES });
   assert.equal(a.status, 201, JSON.stringify(a.data));
   const ov = (await audit()).filter((e) => e.action === "publish_override");
   assert.deepEqual(ov.map((e) => e.actor).sort(), ["admin", "rita"]);
@@ -146,8 +146,8 @@ test("ownership transfer: permissions, reason, recipient, audit", async () => {
   assert.equal(ev.actor, "alice");
   assert.equal(ev.reason, "left the project");
   assert.deepEqual([ev.meta.from, ev.meta.to], ["alice", "bob"]);
-  assert.equal((await publishV(alice, "0.5.0", "alice-late")).status, 403, "the previous owner no longer publishes");
-  assert.equal((await publishV(bob, "0.5.0", "bob-owner")).status, 201);
+  assert.equal((await publishV(alice, "0.5.0", "alice-late", { changelog: NEXT_NOTES })).status, 403, "the previous owner no longer publishes");
+  assert.equal((await publishV(bob, "0.5.0", "bob-owner", { changelog: NEXT_NOTES })).status, 201);
 });
 
 test("admin transfers a foreign artifact; a disabled user cannot become the owner", async () => {
@@ -186,7 +186,7 @@ test("a maintainer name is normalized to the canonical users.username form; lett
   assert.deepEqual((await detail()).maintainers, ["bob"]);
   assert.equal((await api("POST", "/api/v1/artifacts/skill/pdf-tools/maintainers", { username: "Bob" }, alice)).status, 200);
   assert.deepEqual((await detail()).maintainers, ["bob"]);
-  assert.equal((await publishV(bob, "0.6.0", "bob-maintainer")).status, 201);
+  assert.equal((await publishV(bob, "0.6.0", "bob-maintainer", { changelog: NEXT_NOTES })).status, 201);
 });
 
 test("only the owner and admin can remove maintainers; transferring to the owner itself is invalid", async () => {
@@ -218,10 +218,10 @@ test("an MCP token is not accepted by mutating ownership routes: 403 mcp_token_f
 });
 
 test("validate reports a not_owner conflict for a foreign artifact", async () => {
-  const r = await api("POST", "/api/v1/artifacts/validate", { type: "skill", files: toB64(withExtra("probe")) }, bob);
+  const r = await api("POST", "/api/v1/artifacts/validate", { type: "skill", changelog: NEXT_NOTES, files: toB64(withExtra("probe")) }, bob);
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.ok(r.data.conflicts.includes("not_owner"), JSON.stringify(r.data.conflicts));
-  const own = await api("POST", "/api/v1/artifacts/validate", { type: "skill", files: toB64(withExtra("probe")) }, alice);
+  const own = await api("POST", "/api/v1/artifacts/validate", { type: "skill", changelog: NEXT_NOTES, files: toB64(withExtra("probe")) }, alice);
   assert.ok(!own.data.conflicts.includes("not_owner"));
 });
 

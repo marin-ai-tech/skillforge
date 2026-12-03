@@ -7,7 +7,7 @@ import { DatabaseSync } from "node:sqlite";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startServer, api as rawApi, login, createUser, loadDir, toB64, FIXTURES, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api as rawApi, login, createUser, loadDir, toB64, FIXTURES, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const CLI = join(ROOT, "packages", "cli", "dist", "index.js");
 const A = "/api/v1/artifacts/skill/pdf-tools";
@@ -21,7 +21,7 @@ const anon = (method, path, body) => rawApi(base, method, path, body, {});
 const skillFiles = loadDir(join(FIXTURES, "skill-standard"));
 const withExtra = (line) =>
   skillFiles.map((f) => (f.path.endsWith("SKILL.md") ? { path: f.path, content: Buffer.from(f.content.toString("utf8") + `\n${line}\n`) } : f));
-const publish = (version, extra) => api("POST", "/api/v1/artifacts", { type: "skill", version, files: toB64(withExtra(extra)) }, alice);
+const publish = (version, extra, more = {}) => api("POST", "/api/v1/artifacts", { type: "skill", version, files: toB64(withExtra(extra)), ...more }, alice);
 const evidence = (version, body, who) => api("POST", `${A}/versions/${version}/evidence`, body, who ?? alice);
 const usage = (body, who) => api("POST", `${A}/usage`, body, who ?? alice);
 const version = async (v) => (await api("GET", `${A}/versions/${v}`)).data;
@@ -79,7 +79,7 @@ before(async () => {
   aliceToken = await token(alice, { name: "cli" });
   bobToken = await token(bob, { name: "cli" });
   aliceMcp = await token(alice, { name: "agent", mcp: true });
-  for (const [v, x] of [["0.1.0", "v1"], ["0.2.0", "v2"], ["0.3.0", "v3"]]) assert.equal((await publish(v, x)).status, 201);
+  for (const [v, x] of [["0.1.0", "v1"], ["0.2.0", "v2"], ["0.3.0", "v3"]]) assert.equal((await publish(v, x, v === "0.1.0" ? {} : { changelog: NEXT_NOTES })).status, 201);
   work = mkdtempSync(join(tmpdir(), "skillforge-evidence-work-"));
 });
 

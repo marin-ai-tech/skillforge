@@ -400,6 +400,36 @@ function PublishFileList({ state, dispatch }: { state: State; dispatch: Dispatch
   ) : null;
 }
 
+function notesRule(summary: ValidateResponse | null): { required: boolean; by_model: boolean } {
+  return summary?.release_notes ?? { required: false, by_model: false };
+}
+
+function notesTypedLength(form: FormState): number {
+  return form.changelog.trim().length;
+}
+
+function notesLengthInvalid(form: FormState): boolean {
+  const n = notesTypedLength(form);
+  return n > 0 && (n < 10 || n > 2000);
+}
+
+function notesReady(form: FormState, summary: ValidateResponse | null): boolean {
+  const n = notesTypedLength(form);
+  if (n > 0) return n >= 10 && n <= 2000;
+  return !notesRule(summary).required;
+}
+
+function changelogDescribedBy(
+  summary: ValidateResponse | null,
+  form: FormState,
+): string | undefined {
+  const ids: string[] = [];
+  if (notesRule(summary).by_model) ids.push("publish-changelog-hint");
+  else if (notesRule(summary).required) ids.push("publish-changelog-required");
+  if (notesLengthInvalid(form)) ids.push("publish-changelog-error");
+  return ids.length > 0 ? ids.join(" ") : undefined;
+}
+
 function MetadataFields({
   state,
   dispatch,
@@ -474,16 +504,42 @@ function MetadataFields({
           />
         </HelpTip>
       </label>
-      <label className="block text-sm">
+      <label className="block text-sm sm:col-span-2">
         <span className="text-muted">{STR.publish.changelog}</span>
         <HelpTip action="publish-changelog">
-          <input
+          <textarea
             data-testid="publish-changelog"
             className="mt-1 w-full rounded-sf border border-line bg-bg px-3 py-1.5 text-sm"
+            rows={3}
             value={state.form.changelog}
+            aria-required={notesRule(summary).required || undefined}
+            aria-invalid={notesLengthInvalid(state.form) || undefined}
+            aria-describedby={changelogDescribedBy(summary, state.form)}
             onChange={(e) => dispatch({ type: "patch_form", patch: { changelog: e.target.value } })}
           />
         </HelpTip>
+        {notesRule(summary).by_model ? (
+          <p
+            id="publish-changelog-hint"
+            data-testid="publish-changelog-hint"
+            className="mt-1 text-xs text-muted"
+          >
+            {STR.publish.changelogHintModel}
+          </p>
+        ) : notesRule(summary).required ? (
+          <p
+            id="publish-changelog-required"
+            data-testid="publish-changelog-required"
+            className="mt-1 text-xs text-muted"
+          >
+            {STR.publish.changelogRequired}
+          </p>
+        ) : null}
+        {notesLengthInvalid(state.form) ? (
+          <p id="publish-changelog-error" className="mt-1 text-xs text-danger">
+            {STR.publish.changelogError}
+          </p>
+        ) : null}
       </label>
       <label className="block text-sm">
         <span className="text-muted">{STR.publish.provenanceSource}</span>
@@ -624,7 +680,8 @@ function isSubmittable(state: State): boolean {
     state.result.conflicts.length === 0 &&
     state.clientIssues.length === 0 &&
     !state.submitting &&
-    !!state.form.type
+    !!state.form.type &&
+    notesReady(state.form, state.result)
   );
 }
 
@@ -861,17 +918,24 @@ export function Publish() {
 
       <ValidationResult state={state} summary={summary} />
 
-      <HelpTip action="publish-submit">
-        <button
-          type="button"
-          data-testid="publish-submit"
-          disabled={!canSubmit}
-          className="rounded-sf bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:cursor-not-allowed disabled:opacity-40"
-          onClick={() => void onSubmit()}
-        >
-          {state.submitting ? STR.publish.submitting : STR.publish.submit}
-        </button>
-      </HelpTip>
+      <div className="flex flex-wrap items-center gap-3">
+        <HelpTip action="publish-submit">
+          <button
+            type="button"
+            data-testid="publish-submit"
+            disabled={!canSubmit}
+            className="rounded-sf bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:cursor-not-allowed disabled:opacity-40"
+            onClick={() => void onSubmit()}
+          >
+            {state.submitting ? STR.publish.submitting : STR.publish.submit}
+          </button>
+        </HelpTip>
+        {!notesReady(state.form, summary) ? (
+          <p data-testid="publish-submit-reason" className="text-sm text-muted">
+            {STR.publish.submitReasonNotes}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }

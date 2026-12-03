@@ -4,7 +4,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { startServer, api as rawApi, login, createUser, loadDir, toB64, FIXTURES, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api as rawApi, login, createUser, loadDir, toB64, FIXTURES, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const servers = [];
 after(async () => {
@@ -107,7 +107,7 @@ test("artifact metrics: four indicators, token estimate from the text files of t
   const f1 = files("mx-card", 400, 5000);
   await publish("mx-card", "alice", { version: "0.1.0", textPad: 400, scriptPad: 5000 });
   const f2 = files("mx-card", 3000, 20000);
-  await publish("mx-card", "alice", { version: "0.2.0", textPad: 3000, scriptPad: 20000 });
+  await publish("mx-card", "alice", { version: "0.2.0", textPad: 3000, scriptPad: 20000, extra: { changelog: NEXT_NOTES } });
   await activate("mx-card");
   await usage("mx-card", "alice", 6, 5, "0.1.0");
   await usage("mx-card", "bob", 4, 3, "0.2.0");

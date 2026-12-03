@@ -4,7 +4,7 @@
 // the audience of the token's owner. Requires `npm run build`.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { startServer, api, login, createUser, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, createUser, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 let srv;
 let base;
@@ -60,7 +60,7 @@ before(async () => {
   for (const [name, tag] of [["pay-notes", "payments"], ["search-notes", "search"]]) {
     await publish(name, tag, "1.0.0");
     await move(name, "active");
-    await publish(name, tag, "1.1.0");
+    await publish(name, tag, "1.1.0", { changelog: NEXT_NOTES });
   }
   await publish("ledger", "payments", "1.0.0", { visibility: "team", owner_team: "payments" });
   await move("ledger", "active");

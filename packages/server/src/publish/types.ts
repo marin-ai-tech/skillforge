@@ -11,6 +11,7 @@ import type { Database } from "../repo.ts";
 import type { ArtifactSummary, VersionDetail } from "../repo.ts";
 import type { Role } from "../auth/users.ts";
 import type { Channel } from "../versions/channels.ts";
+import type { ChangelogSource } from "./notes.ts";
 import type { RegistryDuplicate } from "../duplicates/registry.ts";
 
 export const PROVENANCE_SOURCES = new Set([
@@ -98,6 +99,9 @@ export type PrepareOk = {
   /** True when request body set channel explicitly. */
   channelExplicit: boolean;
   changelog: string | null;
+  changelog_source: ChangelogSource | null;
+  /** Dry-run rule for the publish form: next version needs notes, or the model writes them. */
+  release_notes: { required: boolean; by_model: boolean };
   modelCompat: string[];
   /** Normalized publish scope for a FIRST publication (ignored for existing artifacts). */
   visibility: string;

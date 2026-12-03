@@ -430,6 +430,18 @@ const registry: PurgeEraser[] = [
     sql: { artifact: "DELETE FROM artifact_watchers WHERE artifact_id = ?" },
   },
   {
+    table: "artifact_likes",
+    strategy: "delete",
+    scopes: ["artifact"],
+    sql: { artifact: "DELETE FROM artifact_likes WHERE artifact_id = ?" },
+  },
+  {
+    table: "artifact_ratings",
+    strategy: "delete",
+    scopes: ["artifact"],
+    sql: { artifact: "DELETE FROM artifact_ratings WHERE artifact_id = ?" },
+  },
+  {
     table: "artifact_badges",
     strategy: "delete",
     scopes: ["artifact"],

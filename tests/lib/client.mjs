@@ -147,3 +147,5 @@ export async function createUser(base, adminCookie, { username, password, role, 
   assert.equal(r.status, 201, `creating ${username} failed: ${r.status} ${JSON.stringify(r.data)}`);
   return r.data;
 }
+/** Default release notes for a next version in tests. */
+export const NEXT_NOTES = "Updates the artifact for the next test version.";

@@ -15,6 +15,7 @@ import type { AppConfig } from "./config.ts";
 import { openDatabase, migrate, type Database } from "./db.ts";
 import { countArtifacts } from "./repo.ts";
 import { artifactsRoutes } from "./routes/artifacts.ts";
+import { artifactLikesRoutes } from "./routes/artifact-likes.ts";
 import { metadataPurgeRoutes } from "./routes/metadata-purge.ts";
 import { evidenceRoutes } from "./routes/evidence.ts";
 import { authRoutes } from "./routes/auth.ts";
@@ -103,6 +104,8 @@ import {
   registerRedactSecrets,
 } from "./logging.ts";
 import { startBackgroundTask } from "./lib/background.ts";
+import { recomputeAllRatings } from "./ratings/recompute.ts";
+import { startReleaseNotesTask } from "./llm/release-notes.ts";
 import { diagnosticsBundleRoutes } from "./routes/diagnostics-bundle.ts";
 import { registerOversizedBodyDrain } from "./body-drain.ts";
 
@@ -245,9 +248,18 @@ export async function buildApp(config: AppConfig) {
     log: logger.error,
   });
 
+  recomputeAllRatings(db);
+  const ratingsTask = startBackgroundTask({
+    task: "artifact_ratings",
+    everyMs: 60 * 60 * 1000,
+    run: () => recomputeAllRatings(db),
+    log: logger.error,
+  });
+
   ensureImportsRoot(config.dataDir);
   cleanupExpiredImports(config.dataDir);
   const importCleanupTask = startImportCleanupTimer(config.dataDir, logger.error);
+  const releaseNotesTask = startReleaseNotesTask(db, config, logger.error);
 
   const app = Fastify({
     logger: false,
@@ -320,7 +332,9 @@ export async function buildApp(config: AppConfig) {
     stopRoutinesScheduler();
     sweepTask.stop();
     sessionRetentionTask.stop();
+    ratingsTask.stop();
     importCleanupTask.stop();
+    releaseNotesTask.stop();
     try {
       db.close();
     } catch {
@@ -372,6 +386,7 @@ export async function buildApp(config: AppConfig) {
   await app.register(teamsRoutes, { db });
   await app.register(scopeRoutes, { db });
   await app.register(artifactsRoutes, { db, config });
+  await app.register(artifactLikesRoutes, { db });
   await app.register(metadataPurgeRoutes, { db, config });
   await app.register(evidenceRoutes, { db, config });
   await app.register(lifecycleRoutes, { db, config });

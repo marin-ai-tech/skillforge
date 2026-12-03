@@ -4,7 +4,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { startServer, api, login, toB64, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, toB64, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 
 const A = "/api/v1/artifacts/skill/intact-skill";
 const REF = "# Reference\n\nThe original reference text.\n";
@@ -52,7 +52,7 @@ test("an intact file of the same version is still readable", async () => {
 });
 
 test("a new version with the same file restores it, and the old version is readable again", async () => {
-  const pub = await call("POST", "/api/v1/artifacts", { type: "skill", version: "0.2.0", files: files("two") });
+  const pub = await call("POST", "/api/v1/artifacts", { type: "skill", version: "0.2.0", changelog: NEXT_NOTES, files: files("two") });
   assert.equal(pub.status, 201, JSON.stringify(pub.data));
   for (const v of ["0.1.0", "0.2.0"]) {
     const r = await raw(`${A}/versions/${v}/files/${refPath}`);

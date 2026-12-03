@@ -8,7 +8,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startServer, api, login, createUser, toB64, loadDir, ROOT, ADMIN_PASSWORD } from "./lib/client.mjs";
+import { startServer, api, login, createUser, toB64, loadDir, ROOT, ADMIN_PASSWORD, NEXT_NOTES } from "./lib/client.mjs";
 import { ARTIFACT_TYPES } from "../packages/core/dist/index.js";
 
 const CLI = join(ROOT, "packages", "cli", "dist", "index.js");
@@ -48,8 +48,8 @@ function cli(args, cwd) {
   });
 }
 
-async function publish(type, version, files, activate = true) {
-  const r = await api(srv.base, "POST", "/api/v1/artifacts", { type, version, files }, as(admin));
+async function publish(type, version, files, activate = true, changelog) {
+  const r = await api(srv.base, "POST", "/api/v1/artifacts", { type, version, files, ...(changelog ? { changelog } : {}) }, as(admin));
   assert.equal(r.status, 201, `${type} ${version}: ${JSON.stringify(r.data)}`);
   const name = r.data.artifact?.name ?? r.data.name;
   if (activate) {
@@ -182,7 +182,7 @@ test("pack install for Codex: the rule lands as install rule/...@1.0.0 puts it; 
   assert.deepEqual(ruleEntry(join(viaPack, ".codex")), ruleEntry(join(viaInstall, ".codex")));
   assert.equal(ruleEntry(join(viaPack, ".codex")).pin, "1.0.0");
 
-  await publish("rule", "1.1.0", ruleFiles(RULE_V2), false);
+  await publish("rule", "1.1.0", ruleFiles(RULE_V2), false, NEXT_NOTES);
   const s = await cli(["sync", "--runtime", "codex"], viaPack);
   assert.equal(s.code, 0, s.err + s.out);
   assert.equal(ruleEntry(join(viaPack, ".codex")).version, "1.0.0", "sync does not lift a pinned rule");

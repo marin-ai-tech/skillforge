@@ -8,10 +8,10 @@ const tid = (id: string) => `[data-testid="${id}"]`;
 let n = 0;
 const key = () => (0xbe0000 + (Date.now() % 100_000) * 64 + ++n).toString(16).padStart(32, "0");
 
-async function publish(page: Page, name: string, version: string) {
+async function publish(page: Page, name: string, version: string, changelog?: string) {
   const md = `---\nname: ${name}\ndescription: Skill for the by-version e2e check on the metrics panel.\n---\n\n# ${name}\n\nVersion ${version}.\n`;
   const r = await page.request.post("/api/v1/artifacts", {
-    data: { type: "skill", version, files: [{ path: `${name}/SKILL.md`, content_base64: Buffer.from(md).toString("base64") }] },
+    data: { type: "skill", version, ...(changelog ? { changelog } : {}), files: [{ path: `${name}/SKILL.md`, content_base64: Buffer.from(md).toString("base64") }] },
   });
   expect(r.status(), await r.text()).toBe(201);
 }
@@ -29,7 +29,7 @@ test("metrics by version: installed plain, by time marked, unknown on its own li
   await loginAs(page, "alice");
   for (const name of [NAME, KNOWN]) {
     await publish(page, name, "0.1.0");
-    await publish(page, name, "0.1.1");
+    await publish(page, name, "0.1.1", "Updates the artifact for the next test version.");
   }
   const at = new Date(Date.now() + 3_600_000).toISOString();
   const fact = (skill: string, over: object) => ({ skill, session_key: key(), used_at: at, verification: "none", ...over });

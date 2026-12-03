@@ -20,12 +20,12 @@ recipes.
 - [Lifecycle and review](07-lifecycle-and-review.md) — statuses, transitions, the review queue and the lifecycle board.
 - [Lifecycle by data](08-lifecycle-by-data.md) — how usage, quality and age move artifacts along.
 - [Quality and security](09-quality-and-security.md) — the quality score, hook risks, the security scan and policies.
-- [Versions and channels](10-versions-and-channels.md) — immutability, stable and beta, pins, diffs and rollback.
+- [Versions and channels](10-versions-and-channels.md) — immutability, release notes, stable and beta, pins, diffs and rollback.
 - [Teams, visibility and ownership](11-teams-visibility-ownership.md) — who sees, owns and must install what.
 - [Agents and inventory](12-agents-and-inventory.md) — agent snapshots, the organization inventory, shadow MCP servers.
 - [MCP](13-mcp.md) — the registry as an MCP server, and MCP servers as artifacts.
 - [Plugins](14-plugins.md) — extend the server; the review-assistant plugin.
-- [Metrics dashboard](15-metrics-dashboard.md) — adoption, value and cleanup at a glance.
+- [Metrics dashboard](15-metrics-dashboard.md) — adoption, value and cleanup at a glance; likes and the artifact rating.
 - [Session metrics](16-session-metrics.md) — usage facts from local agent sessions.
 - [Skill evals](17-skill-evals.md) — eval suites, runners and the acceptance gate.
 - [Orchestration](18-orchestration.md) — workflows, routines and platform hooks.

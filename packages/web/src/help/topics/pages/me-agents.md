@@ -17,6 +17,7 @@ The My agents page (`/me/agents`) is your cabinet inventory of named agent snaps
 ## What you see
 
 - An `agents-list` of `agent-row` entries with the agent name (link to `/me/agents/<name>`), `agent-kind` text (`upload` or `server`), runtime, item count, summary chips (`agent-summary-<status>`), and the last scan time.
+- When the help assistant is available (or needs sign-in) and you have at least one agent, **Ask the assistant what is new for my agents** (`me-agents-whats-new`) opens the Getting started assistant so it can tell you about outdated artifacts in your snapshots.
 - An Add agent button (`agent-add`) that opens `agent-add-dialog` with kebab-case `agent-name`, `agent-runtime` select, and `agent-folder` using `webkitdirectory`. The runtime select lists every runtime of the server runtime table (`GET /api/v1/runtimes`, see [Agent support](getting-started/agent-support); Claude Code is the default), or Generic for folders that follow no client layout. If the table cannot be loaded, Generic and the current choice stay available.
 - Empty state `agents-empty` with the CLI hint `skillforge agent scan .claude --name <name>` when you have no agents yet.
 - Per-row Delete (`agent-delete`) with a confirm dialog, plus `agent-error` banners for failed uploads or deletes.

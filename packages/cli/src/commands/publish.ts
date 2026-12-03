@@ -23,6 +23,8 @@ export type PublishFlags = {
   team?: string;
   /** artifact-agent-compat: `claude-code>=2.1,codex`. */
   agents?: string;
+  /** Ask the model for a release notes draft and print it, without publishing. */
+  suggestNotes?: boolean;
 };
 
 type Issue = { code?: string; message?: string; path?: string; severity?: string };
@@ -215,11 +217,36 @@ export async function runValidate(
   setExit(EXIT.OK);
 }
 
+async function runSuggestNotes(
+  ctx: AppContext,
+  inputPath: string,
+  flags: PublishFlags,
+): Promise<void> {
+  const { client } = requireClient(ctx);
+  const body = buildBody(inputPath, flags);
+  const res = await client.request("POST", "/api/v1/artifacts/release-notes/draft", { body });
+  if (!res.ok) throw client.errorFromResult(res);
+  if (ctx.out.json) {
+    ctx.out.printJson(res.data);
+  } else {
+    const draft = (res.data as { draft?: unknown }).draft;
+    ctx.out.write(typeof draft === "string" ? draft : "");
+  }
+  setExit(EXIT.OK);
+}
+
 export async function runPublish(
   ctx: AppContext,
   inputPath: string,
   flags: PublishFlags,
 ): Promise<void> {
+  if (flags.suggestNotes && flags.changelog) {
+    throw new ApiError("--suggest-notes cannot be used with --changelog", EXIT.INVALID_INPUT);
+  }
+  if (flags.suggestNotes) {
+    await runSuggestNotes(ctx, inputPath, flags);
+    return;
+  }
   assertPublishVisibility(flags);
   const { client } = requireClient(ctx);
   const body = buildBody(inputPath, flags);

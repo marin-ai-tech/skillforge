@@ -122,6 +122,8 @@ type ChatArgs = {
   messages: AssistantTurn[];
   /** Agent Space task budget grant; sent with this request only, never stored in the browser. */
   budgetGrant?: string;
+  /** Artifact the chat is about: "<type>/<name>", already validated by the help page. */
+  artifact?: string | null;
   signal?: AbortSignal;
   onDelta: (text: string) => void;
 };
@@ -147,6 +149,7 @@ export async function streamAssistantChat(args: ChatArgs): Promise<void> {
       lang: args.lang,
       page_topic: args.pageTopic ?? undefined,
       messages: args.messages,
+      artifact: args.artifact || undefined,
       budget_grant: args.budgetGrant || undefined,
     }),
     signal: args.signal,

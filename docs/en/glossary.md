@@ -29,6 +29,8 @@ short definition and links to the page that explains the term in full.
   shown only once. See [Handbook by role](handbook/README.md#sessions-tokens-and-roles).
 - **Artifact.** A named, versioned package in the registry, identified by type and name: skill `deploy` and command
   `deploy` are different artifacts. See [Artifact types](05-artifact-types.md).
+- **Artifact rating.** A score from 0 to 100 made of usage, checks, transfer, likes and quality, shown once at least
+  three people have used or liked the artifact. See [Metrics dashboard](15-metrics-dashboard.md#likes-and-the-artifact-rating).
 - **Audit log.** The record of who did what and when: publishes, transitions, ownership, policy and user changes.
   See [Admin](handbook/admin.md#see-what-people-use).
 - **Availability.** A per-team setting on an artifact: not available, available, installed by default or required.
@@ -110,6 +112,9 @@ short definition and links to the page that explains the term in full.
   [Admin](handbook/admin.md#bring-artifacts-to-repositories-and-agents).
 - **Lifecycle status.** One of candidate, active, aging, zombie and retired. Only reviewers and admins change it. See
   [Lifecycle and review](07-lifecycle-and-review.md).
+- **Like.** A signed-in person's mark on an artifact they can see and do not own; the count is public, who liked is
+  not. A like from someone who used the artifact weighs more in the rating. See
+  [Metrics dashboard](15-metrics-dashboard.md#likes-and-the-artifact-rating).
 - **Lock file.** `.skillforge-lock.json` in an agent folder: the installed versions, digests, file hashes, pins and
   runtime. See [Agent runtimes](agents/README.md#install-and-sync-with-the-cli).
 
@@ -182,6 +187,9 @@ short definition and links to the page that explains the term in full.
 
 - **Registry.** The self-hosted SkillForge server that stores, reviews and distributes artifacts for an organisation.
   See [Why SkillForge](01-why-skillforge.md).
+- **Release notes.** The `changelog` of a version: 10–2000 characters on what changed, required for the next version
+  of an artifact, written by a person, by an automatic path or by the model. See
+  [Versions and channels](10-versions-and-channels.md#release-notes).
 - **Replaced.** A mark on an artifact that points to a successor of the same type; `sync` installs the successor.
   See [Versions and channels](10-versions-and-channels.md).
 - **Retired.** The status of an artifact that is no longer recommended; it can be restored to candidate. See

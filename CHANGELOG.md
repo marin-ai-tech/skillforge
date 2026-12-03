@@ -3,6 +3,12 @@
 All notable changes to SkillForge. Versions follow [Semantic Versioning](https://semver.org/); while the major version
 is 0, a minor version may change behavior.
 
+## 0.8.1 — 2026-12-03
+
+### Added
+- A release notes draft from the model before publishing: a **Suggest** button on the publish form (only when the dry run says the model writes notes) and `skillforge publish --suggest-notes`. The draft is 1–5 plain lines from the difference with the previous version; the author edits it and publishes it as their own text. The package content goes to the model provider. Without the model there is no button; `--suggest-notes` together with `--changelog` exits with code 2 and sends no request.
+- The help assistant can tell what is new between versions. From the Versions tab you can ask about an artifact you can see; from My agents you can ask what is new for your agents. Release notes of artifacts you can see go to the model provider; the assistant never acts on them.
+
 ## 0.8.0 — 2026-12-02
 
 ### Added

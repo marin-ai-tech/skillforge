@@ -13,6 +13,7 @@ import { buildSections } from "../help/sections.ts";
 import { STR } from "../lib/strings.ts";
 import { AssistantChat } from "../components/AssistantChat.tsx";
 import { getAssistantStatus, type AssistantMode } from "../api/assistant.ts";
+import { artifactRefString } from "../lib/artifact-ref.ts";
 
 const link: TopicLink = (id: string, children: ReactNode, className = "", current = false) => (
   <Link to={`/help/${id}`} className={className} aria-current={current ? "page" : undefined}>
@@ -67,16 +68,39 @@ function useAssistantView() {
   const shown = !!status.data && (status.data.available || status.data.reason === "sign_in");
   const mode: AssistantMode | null =
     shown && (raw === "onboarding" || raw === "consult") ? raw : null;
+  const [invalidArtifactNote, setInvalidArtifactNote] = useState(false);
+  const rawArtifact = params.get("artifact");
+  const artifact = artifactRefString(rawArtifact);
+
+  useEffect(() => {
+    if (rawArtifact == null || rawArtifact === "" || artifact) return;
+    setInvalidArtifactNote(true);
+    const sp = new URLSearchParams(params);
+    sp.delete("artifact");
+    setParams(sp, { replace: true });
+  }, [rawArtifact, artifact, params, setParams]);
+
   const open = (m: AssistantMode | null) => {
     const sp = new URLSearchParams(params);
-    if (m) sp.set("assistant", m);
-    else {
+    if (m) {
+      sp.set("assistant", m);
+      if (m === "onboarding") sp.delete("artifact");
+    } else {
       sp.delete("assistant");
       sp.delete("topic");
+      sp.delete("artifact");
     }
     setParams(sp);
   };
-  return { shown, mode, status: status.data, open, pageTopic: params.get("topic") };
+  return {
+    shown,
+    mode,
+    status: status.data,
+    open,
+    pageTopic: params.get("topic"),
+    artifact,
+    invalidArtifactNote,
+  };
 }
 
 function ViewTabs({
@@ -183,12 +207,20 @@ export function Help() {
 
         <div className="min-w-0">
           {assistant.mode && assistant.status ? (
-            <AssistantChat
-              mode={assistant.mode}
-              onMode={assistant.open}
-              status={assistant.status}
-              pageTopic={assistant.pageTopic}
-            />
+            <>
+              {assistant.invalidArtifactNote ? (
+                <p role="status" className="mb-3 text-sm text-ink-2">
+                  {STR.tips.help.assistant.invalidArtifact}
+                </p>
+              ) : null}
+              <AssistantChat
+                mode={assistant.mode}
+                onMode={assistant.open}
+                status={assistant.status}
+                pageTopic={assistant.pageTopic}
+                artifact={assistant.artifact}
+              />
+            </>
           ) : topics.loading ? (
             <Skeleton className="h-64" />
           ) : (

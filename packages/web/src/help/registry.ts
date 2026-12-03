@@ -59,6 +59,8 @@ export const ACTIONS = [
   "publish-description",
   "publish-version",
   "publish-changelog",
+  "publish-suggest-notes",
+  "publish-notes-draft-undo",
   "publish-provenance-source",
   "publish-provenance-ref",
   "publish-submit",
@@ -235,6 +237,10 @@ export const ACTIONS = [
   "news-atom-copy",
   "news-atom-revoke",
   "news-subscribe",
+  "assistant-artifact-context",
+  "assistant-ask-whats-new",
+  "artifact-ask-whats-new",
+  "me-agents-whats-new",
 ] as const;
 
 export type Action = (typeof ACTIONS)[number];
@@ -335,6 +341,8 @@ const ACTION_TOPICS: Record<Action, string> = {
   "publish-description": "actions/publish/fields",
   "publish-version": "getting-started/versions-and-digests",
   "publish-changelog": "actions/publish/fields",
+  "publish-suggest-notes": "actions/publish/fields",
+  "publish-notes-draft-undo": "actions/publish/fields",
   "publish-provenance-source": "getting-started/provenance",
   "publish-provenance-ref": "getting-started/provenance",
   "publish-submit": "actions/publish/submit",
@@ -513,6 +521,10 @@ const ACTION_TOPICS: Record<Action, string> = {
   "news-atom-copy": "pages/notifications",
   "news-atom-revoke": "pages/notifications",
   "news-subscribe": "pages/notifications",
+  "assistant-artifact-context": "getting-started/assistant",
+  "assistant-ask-whats-new": "getting-started/assistant",
+  "artifact-ask-whats-new": "pages/artifact",
+  "me-agents-whats-new": "pages/me-agents",
 };
 
 /** The tip is read on access from the current-language dictionary: the language can change at runtime. */

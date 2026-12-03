@@ -325,6 +325,20 @@ export async function listAudit(type: string, name: string): Promise<{ items: Au
   return (await res.json()) as { items: AuditEvent[] };
 }
 
+export type ReleaseNotesDraft = { draft: string; model: string };
+
+export async function draftReleaseNotes(
+  body: Omit<PublishRequest, "type"> & { type?: string },
+): Promise<ReleaseNotesDraft> {
+  const res = await fetch("/api/v1/artifacts/release-notes/draft", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw await parseError(res);
+  return (await res.json()) as ReleaseNotesDraft;
+}
+
 export async function validateArtifact(
   body: Omit<PublishRequest, "type"> & { type?: string },
 ): Promise<ValidateResponse> {

@@ -13,11 +13,13 @@ import {
   requestsToday,
   reserveRequest,
 } from "../llm/settings.ts";
+import { collectRegistryRecords, parseArtifactRef } from "../llm/registry-context.ts";
 
 /**
  * Read-only help assistant: signed-in users ask about SkillForge; the server
- * builds the context from the help and streams the model's answer as SSE. Nothing of the conversation is stored or
- * logged — only daily counters.
+ * builds the context from the help (and, when present, untrusted registry
+ * release notes) and streams the model's answer as SSE. Nothing of the
+ * conversation is stored or logged — only daily counters.
  */
 export type AssistantOpts = { db: Database; config: AppConfig };
 
@@ -31,6 +33,8 @@ type ChatRequest = {
   lang: HelpLang;
   pageTopic: string | null;
   messages: ChatMessage[];
+  /** Optional artifact the user asked about: `<type>/<name>`. */
+  artifact?: { type: string; name: string };
   /** Agent Space task budget grant (llm-budget-broker): a secret, only for the broker call. */
   budgetGrant?: string;
 };
@@ -54,26 +58,47 @@ function parseMessages(raw: unknown): ChatMessage[] {
   });
 }
 
+function parseMode(raw: unknown): AssistantMode {
+  if (raw !== "onboarding" && raw !== "consult")
+    throw new BadRequest("mode must be onboarding or consult");
+  return raw;
+}
+
+function parseLang(raw: unknown): HelpLang {
+  if (typeof raw !== "string" || !/^[a-z]{2,3}$/.test(raw)) {
+    throw new BadRequest("lang must be a language code such as en");
+  }
+  return raw;
+}
+
+function parsePageTopic(page: unknown): string | null {
+  if (page === undefined || page === null) return null;
+  if (typeof page !== "string" || !TOPIC_ID.test(page)) {
+    throw new BadRequest("page_topic must be a help topic id");
+  }
+  return page;
+}
+
+function parseOptionalArtifact(raw: unknown): { type: string; name: string } | undefined {
+  if (raw === undefined) return undefined;
+  const parsed = parseArtifactRef(raw);
+  if (!parsed) throw new BadRequest("artifact must be <type>/<name>");
+  return parsed;
+}
+
 /** Untrusted request body → typed request (parse at the boundary). */
 export function parseChatRequest(body: unknown): ChatRequest {
   const b = (body ?? {}) as Record<string, unknown>;
-  if (b.mode !== "onboarding" && b.mode !== "consult")
-    throw new BadRequest("mode must be onboarding or consult");
-  if (typeof b.lang !== "string" || !/^[a-z]{2,3}$/.test(b.lang)) {
-    throw new BadRequest("lang must be a language code such as en");
-  }
-  const page = b.page_topic;
-  if (page !== undefined && page !== null && (typeof page !== "string" || !TOPIC_ID.test(page))) {
-    throw new BadRequest("page_topic must be a help topic id");
-  }
   if (b.budget_grant !== undefined && !isBudgetGrant(b.budget_grant)) {
     throw new BadRequest("budget_grant must be an Agent Space task budget grant");
   }
+  const artifact = parseOptionalArtifact(b.artifact);
   return {
-    mode: b.mode,
-    lang: b.lang,
-    pageTopic: (page as string | undefined) ?? null,
+    mode: parseMode(b.mode),
+    lang: parseLang(b.lang),
+    pageTopic: parsePageTopic(b.page_topic),
     messages: parseMessages(b.messages),
+    ...(artifact ? { artifact } : {}),
     ...(isBudgetGrant(b.budget_grant) ? { budgetGrant: b.budget_grant } : {}),
   };
 }
@@ -108,6 +133,18 @@ function errorStatus(code: string): number {
   return 502;
 }
 
+/** Registry context must not fail the chat: the daily request is already reserved. */
+function registryRecordsOrEmpty(
+  db: Database,
+  user: Parameters<typeof collectRegistryRecords>[1],
+  opts: Parameters<typeof collectRegistryRecords>[2],
+): { records: ReturnType<typeof collectRegistryRecords>; registryContextError: boolean } {
+  try {
+    return { records: collectRegistryRecords(db, user, opts), registryContextError: false };
+  } catch {
+    return { records: [], registryContextError: true };
+  }
+}
 export const assistantRoutes: FastifyPluginAsync<AssistantOpts> = async (app, opts) => {
   const { db, config } = opts;
 
@@ -151,6 +188,11 @@ export const assistantRoutes: FastifyPluginAsync<AssistantOpts> = async (app, op
       return reply.code(429).send({ error: "assistant_daily_limit" });
     }
 
+    const registry = registryRecordsOrEmpty(db, request.user, {
+      mode: req.mode,
+      artifact: req.artifact,
+    });
+    const registryRecords = registry.records;
     const messages = buildMessages({
       mode: req.mode,
       lang: req.lang,
@@ -159,6 +201,7 @@ export const assistantRoutes: FastifyPluginAsync<AssistantOpts> = async (app, op
       messages: req.messages,
       corpus: loadCorpus(config, req.lang),
       contextTopics: settings.context_topics,
+      registryRecords,
     });
     reply.hijack();
     const out = sseWriter(reply);
@@ -192,7 +235,16 @@ export const assistantRoutes: FastifyPluginAsync<AssistantOpts> = async (app, op
       reply.raw.end();
       // Counters and timing only: the conversation is never logged.
       request.log.info(
-        { event: "assistant_chat", mode: req.mode, lang: req.lang, code, ms: Date.now() - started },
+        {
+          event: "assistant_chat",
+          mode: req.mode,
+          lang: req.lang,
+          artifact_context: registryRecords.some((r) => r.kind === "artifact"),
+          updates: registryRecords.filter((r) => r.kind === "update").length,
+          ...(registry.registryContextError ? { registry_context_error: true } : {}),
+          code,
+          ms: Date.now() - started,
+        },
         "assistant chat",
       );
     }

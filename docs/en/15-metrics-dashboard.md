@@ -4,7 +4,7 @@ The metrics dashboard shows, across the whole registry, how artifacts are used a
 verification pass rate, transfer rate, ablation uplift and a token estimate. The numbers come from three sources:
 session facts uploaded by the CLI ([Session metrics](16-session-metrics.md)), usage reports, and ablation evidence
 ([Skill evals](17-skill-evals.md)). This page defines each metric and describes the `/metrics` page, the artifact
-card panel, the API, the export and the report for management.
+card panel, the API, the export, the report for management, and likes and the artifact rating.
 
 ## Definitions
 
@@ -108,6 +108,59 @@ Without a flag it prints a table; `--json` prints the overview, `--csv` download
 The same data as JSON: `GET /api/v1/admin/report?days=30` (`days` 1–365). The context estimate is sessions ×
 (the every-turn cost + the when-used cost) from the Quality tab's context cost, so real use can be higher. In-app
 help: `pages/admin-report`.
+
+## Likes and the artifact rating
+
+### Likes
+
+A signed-in person who can see an artifact and does not own it can like it with **Like** on the artifact card, and
+take the like back by pressing it again. The owner sees the count without the button; an anonymous visitor sees the
+count and a sign-in link. The count is public; the registry never shows who liked an artifact.
+
+```bash
+curl -X PUT    "$SKILLFORGE_URL/api/v1/artifacts/skill/release-notes/like" -H "Authorization: Bearer $SKILLFORGE_TOKEN"
+curl -X DELETE "$SKILLFORGE_URL/api/v1/artifacts/skill/release-notes/like" -H "Authorization: Bearer $SKILLFORGE_TOKEN"
+```
+
+Both answer `200 { likes_count, liked_by_me }`, and repeating either changes nothing. Without sign-in the answer is
+`401`, for your own artifact `403 cannot_like_own`, for an MCP token `403`, and for an artifact you cannot see `404`.
+The artifact card returns `likes_count` and `liked_by_me`; a catalog item returns `likes_count`.
+
+### The rating
+
+The rating is a score from 0 to 100 made of five parts. Each part is a value from 0 to 1:
+
+| Part | Weight | Value | Without data |
+|---|---|---|---|
+| Usage | 0.30 | `min(1, log2(1 + people) / log2(21))`, where people are those with session facts or usage reports in the last 90 days (assigned installs do not count); 20 people give 1 | 0 |
+| Checks | 0.20 | `pass / (pass + fail)` over session facts | left out |
+| Transfer | 0.15 | the Transfer Rate | left out |
+| Likes | 0.20 | `w / (w + 5)`, where `w` = likes of people who used the artifact + 0.5 × other likes | 0 |
+| Quality | 0.15 | the quality score of the latest version / 100 | left out |
+
+`score = round(100 × Σ(weight × value) / Σ(weight))` over the parts that have a value, so a part without data does
+not pull the score down; the other weights are scaled up instead.
+
+The score is shown only when at least **three different people** have used or liked the artifact. Below that the
+card says **Not enough data** and how many people there are now, but still shows the parts, so the author can see
+what is missing. A like updates the rating of its artifact at once; everything else is recomputed when the server
+starts and then every hour.
+
+On the artifact card the **Rating** block shows the score, the five parts with their value and weight, and a short
+note on how the score is computed. Values are written as numbers, never only as colour. In the catalog an artifact
+with a rating shows `★ <score>` and its likes count, and **Sort → Rating** (`sort=rating`) puts the highest scores
+first and the artifacts without a rating after them.
+
+From the API, the artifact card carries `rating { score, enough, people, components, computed_at }`, where each of
+`components.usage`, `checks`, `transfer`, `likes` and `quality` is `{ value, weight }`, and a catalog item carries
+`rating_score` when the rating is shown:
+
+```bash
+curl "$SKILLFORGE_URL/api/v1/artifacts?sort=rating" -H "Authorization: Bearer $SKILLFORGE_TOKEN"
+```
+
+The rating helps you choose between artifacts; it does not move them through the lifecycle. Automatic aging and
+zombie moves follow their own rules ([Lifecycle by data](08-lifecycle-by-data.md)).
 
 ## See also
 

@@ -12,6 +12,7 @@ import { Navigate, useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ApiError,
+  draftReleaseNotes,
   publishArtifact,
   validateArtifact,
   listArtifactTypes,
@@ -34,6 +35,7 @@ import { STR } from "../lib/strings.ts";
 import { apiErrorMessage } from "../i18n/index.ts";
 import { PageHeader } from "../components/PageHeader.tsx";
 import { HelpTip } from "../components/HelpTip.tsx";
+import { Button } from "../components/Button.tsx";
 import { FALLBACK_TYPE_IDS } from "../lib/artifact-types.ts";
 
 type Mode = "files" | "paste";
@@ -422,12 +424,224 @@ function notesReady(form: FormState, summary: ValidateResponse | null): boolean 
 function changelogDescribedBy(
   summary: ValidateResponse | null,
   form: FormState,
+  includeInsertedStatus = false,
 ): string | undefined {
   const ids: string[] = [];
   if (notesRule(summary).by_model) ids.push("publish-changelog-hint");
   else if (notesRule(summary).required) ids.push("publish-changelog-required");
   if (notesLengthInvalid(form)) ids.push("publish-changelog-error");
+  if (includeInsertedStatus) ids.push("publish-notes-draft-status");
   return ids.length > 0 ? ids.join(" ") : undefined;
+}
+
+function draftErrorText(code: string): string {
+  if (code === "llm_budget_exhausted") return STR.publish.notesDraftErrorBudget;
+  if (code === "llm_disabled") return STR.publish.notesDraftErrorDisabled;
+  if (code === "no_changes") return STR.publish.notesDraftErrorNoChanges;
+  if (code === "file_encoding") return STR.publish.notesDraftErrorEncoding;
+  return STR.publish.notesDraftErrorOther;
+}
+
+function notesDraftStatusText(busy: boolean, inserted: boolean): string {
+  if (busy) return STR.publish.suggestNotesBusy;
+  if (inserted) return STR.publish.notesDraftStatus;
+  return "";
+}
+
+async function requestReleaseNotesDraft(
+  files: LocalFile[],
+  typeValue: string,
+  form: FormState,
+): Promise<{ ok: true; draft: string } | { ok: false; error: string }> {
+  const encoded = await encodeFiles(files);
+  if (!encoded.ok) return { ok: false, error: "file_encoding" };
+  const body: Parameters<typeof draftReleaseNotes>[0] = { files: encoded.files };
+  if (typeValue) body.type = typeValue;
+  if (form.name.trim()) body.name = form.name.trim();
+  if (form.version.trim()) body.version = form.version.trim();
+  try {
+    const res = await draftReleaseNotes(body);
+    return { ok: true, draft: res.draft };
+  } catch (e) {
+    return { ok: false, error: e instanceof ApiError ? e.error : "request_failed" };
+  }
+}
+
+function ReleaseNotesHints({
+  summary,
+  form,
+}: {
+  summary: ValidateResponse | null;
+  form: FormState;
+}) {
+  return (
+    <>
+      {notesRule(summary).by_model ? (
+        <p
+          id="publish-changelog-hint"
+          data-testid="publish-changelog-hint"
+          className="mt-1 text-xs text-muted"
+        >
+          {STR.publish.changelogHintModel}
+        </p>
+      ) : notesRule(summary).required ? (
+        <p
+          id="publish-changelog-required"
+          data-testid="publish-changelog-required"
+          className="mt-1 text-xs text-muted"
+        >
+          {STR.publish.changelogRequired}
+        </p>
+      ) : null}
+      {notesLengthInvalid(form) ? (
+        <p id="publish-changelog-error" className="mt-1 text-xs text-danger">
+          {STR.publish.changelogError}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function ReleaseNotesDraftLive({
+  statusText,
+  error,
+  undo,
+  onUndo,
+}: {
+  statusText: string;
+  error: string | null;
+  undo: string | null;
+  onUndo: () => void;
+}) {
+  return (
+    <>
+      <p
+        id="publish-notes-draft-status"
+        data-testid="publish-notes-draft-status"
+        role="status"
+        className={statusText ? "mt-1 text-xs text-muted" : "hidden"}
+      >
+        {statusText}
+      </p>
+      {undo !== null ? (
+        <HelpTip action="publish-notes-draft-undo">
+          <button
+            type="button"
+            data-testid="publish-notes-draft-undo"
+            className="mt-1 min-h-8 rounded-sf border border-line bg-surface px-2 py-1 text-xs text-ink hover:bg-bg"
+            onClick={onUndo}
+          >
+            {STR.publish.notesDraftUndo}
+          </button>
+        </HelpTip>
+      ) : null}
+      <p
+        data-testid="publish-notes-draft-error"
+        role="alert"
+        className={error ? "mt-1 text-xs text-danger" : "hidden"}
+      >
+        {error ? draftErrorText(error) : ""}
+      </p>
+    </>
+  );
+}
+
+function ReleaseNotesField({
+  state,
+  dispatch,
+  summary,
+  typeValue,
+}: {
+  state: State;
+  dispatch: Dispatch<Action>;
+  summary: ValidateResponse | null;
+  typeValue: string;
+}) {
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [inserted, setInserted] = useState(false);
+  const [undo, setUndo] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const byModel = notesRule(summary).by_model;
+  const statusText = notesDraftStatusText(busy, inserted);
+
+  function patchChangelog(value: string, fromUser: boolean) {
+    dispatch({ type: "patch_form", patch: { changelog: value } });
+    if (fromUser) {
+      setUndo(null);
+      setInserted(false);
+    }
+  }
+
+  async function onSuggest() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setInserted(false);
+    try {
+      const result = await requestReleaseNotesDraft(state.files, typeValue, state.form);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      const previous = state.form.changelog;
+      patchChangelog(result.draft, false);
+      setUndo(previous.trim() === "" ? null : previous);
+      setInserted(true);
+      queueMicrotask(() => fieldRef.current?.focus());
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="block text-sm sm:col-span-2">
+      <div className="flex flex-wrap items-center gap-2 text-muted">
+        <label htmlFor="publish-changelog">{STR.publish.changelog}</label>
+        {byModel ? (
+          <HelpTip action="publish-suggest-notes">
+            <Button
+              type="button"
+              data-testid="publish-suggest-notes"
+              className="min-h-8 rounded-sf border border-line bg-surface px-2 py-1 text-xs text-ink hover:bg-bg"
+              pending={busy}
+              aria-busy={busy ? "true" : undefined}
+              onClick={() => void onSuggest()}
+            >
+              {STR.publish.suggestNotes}
+            </Button>
+          </HelpTip>
+        ) : null}
+      </div>
+      <HelpTip action="publish-changelog">
+        <textarea
+          ref={fieldRef}
+          id="publish-changelog"
+          data-testid="publish-changelog"
+          className="mt-1 w-full rounded-sf border border-line bg-bg px-3 py-1.5 text-sm"
+          rows={3}
+          value={state.form.changelog}
+          aria-required={notesRule(summary).required || undefined}
+          aria-invalid={notesLengthInvalid(state.form) || undefined}
+          aria-describedby={changelogDescribedBy(summary, state.form, inserted)}
+          onChange={(e) => patchChangelog(e.target.value, true)}
+        />
+      </HelpTip>
+      <ReleaseNotesHints summary={summary} form={state.form} />
+      <ReleaseNotesDraftLive
+        statusText={statusText}
+        error={error}
+        undo={undo}
+        onUndo={() => {
+          if (undo === null) return;
+          patchChangelog(undo, false);
+          setUndo(null);
+          setInserted(false);
+          queueMicrotask(() => fieldRef.current?.focus());
+        }}
+      />
+    </div>
+  );
 }
 
 function MetadataFields({
@@ -504,43 +718,12 @@ function MetadataFields({
           />
         </HelpTip>
       </label>
-      <label className="block text-sm sm:col-span-2">
-        <span className="text-muted">{STR.publish.changelog}</span>
-        <HelpTip action="publish-changelog">
-          <textarea
-            data-testid="publish-changelog"
-            className="mt-1 w-full rounded-sf border border-line bg-bg px-3 py-1.5 text-sm"
-            rows={3}
-            value={state.form.changelog}
-            aria-required={notesRule(summary).required || undefined}
-            aria-invalid={notesLengthInvalid(state.form) || undefined}
-            aria-describedby={changelogDescribedBy(summary, state.form)}
-            onChange={(e) => dispatch({ type: "patch_form", patch: { changelog: e.target.value } })}
-          />
-        </HelpTip>
-        {notesRule(summary).by_model ? (
-          <p
-            id="publish-changelog-hint"
-            data-testid="publish-changelog-hint"
-            className="mt-1 text-xs text-muted"
-          >
-            {STR.publish.changelogHintModel}
-          </p>
-        ) : notesRule(summary).required ? (
-          <p
-            id="publish-changelog-required"
-            data-testid="publish-changelog-required"
-            className="mt-1 text-xs text-muted"
-          >
-            {STR.publish.changelogRequired}
-          </p>
-        ) : null}
-        {notesLengthInvalid(state.form) ? (
-          <p id="publish-changelog-error" className="mt-1 text-xs text-danger">
-            {STR.publish.changelogError}
-          </p>
-        ) : null}
-      </label>
+      <ReleaseNotesField
+        state={state}
+        dispatch={dispatch}
+        summary={summary}
+        typeValue={typeValue}
+      />
       <label className="block text-sm">
         <span className="text-muted">{STR.publish.provenanceSource}</span>
         <HelpTip action="publish-provenance-source">

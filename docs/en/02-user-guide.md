@@ -61,16 +61,19 @@ The [Glossary](glossary.md) defines every term used in these pages.
 Several named sign-ins can live side by side in `~/.skillforge/config.json` as CLI profiles. Choose one with `--profile`, `SKILLFORGE_PROFILE`, or a Profile Binding file `.skillforge/profile` in the project (one profile name, searched upward; the file in the CLI config directory is not a binding). An explicit profile uses its own address and tokens; `SKILLFORGE_TOKEN` does not override it (`--token` still wins). `skillforge profile list` shows names and addresses, never tokens. A cloned repository can point the binding at one of your profiles; override it with `--profile` or `SKILLFORGE_PROFILE`.
 ## 3. Catalog and artifact page
 
-- `/artifacts` — search, filters by type/status/team/labels, pagination.
+- `/artifacts` — search, filters by type/status/team/labels, sorting by updated time, downloads or
+  rating, pagination. A card shows the rating (`★ 72`) when there is one and the likes count.
 - `/artifacts/:type/:name` — the card: name, type, status, version, channels
-  (`stable x.y.z`, `beta x.y.z`), visibility, labels, digest, description.
+  (`stable x.y.z`, `beta x.y.z`), visibility, labels, digest, description, the **Like** button with
+  the likes count and the **Rating** block (§13).
 - Tabs:
   - **Overview** — metadata, data signals (sessions, usage);
   - **Files** — files of the selected version;
-  - **Versions** — version list: channel, author, digest, changelog,
-    validation mark; actions `set-channel`, `validate`, `purge-version`;
-    **Compare versions** shows added, removed and changed files with a line
-    diff (`GET …/diff`);
+  - **Versions** — version list: channel, author, digest, release notes with
+    their source, validation mark; actions `set-channel`, `validate`,
+    `purge-version`, **Edit notes**; **Compare versions** lists the release
+    notes between the two versions and shows added, removed and changed files
+    with a line diff (`GET …/diff`);
   - **Comments** — threads with replies, `@mentions`, edit and soft-delete;
     version filter;
   - **Evals** (skill, managers only) — eval suite, runs, journal, gate;
@@ -113,6 +116,7 @@ artifacts (`getting-started/upload-artifacts`) and in
   artifact's status: a new version of an `active` artifact stays `active` and
   is not reviewed again. To let volunteers try a change first, publish it to
   the `beta` channel.
+- Release notes: the next version of an existing artifact needs notes (§14).
 - Contracts: name/type come from frontmatter (`name:`) or structure;
   re-publishing identical content → `digest_exists`; same version →
   `version_exists`.
@@ -314,7 +318,12 @@ collected: [Session metrics](16-session-metrics.md).
 
 `/help` — the help center covering pages and actions; `?` (HelpTip) buttons
 next to controls open the matching topic. Error codes are documented under
-`help/codes/`.
+`help/codes/`. When an administrator has turned the help assistant on, it
+answers from this help. From the Versions tab you can ask what is new in an
+artifact you can see, and from My agents you can ask what is new for your
+agents: the assistant then receives those release notes so it can explain the
+changes. The notes are written by artifact authors and are sent to the model
+provider; the assistant never acts on them (it does not update or install).
 
 ## 12. News
 
@@ -322,7 +331,8 @@ next to controls open the matching topic. Error codes are documented under
 last visit, and **What's new** on Home shows the latest five.
 
 - Automatic news: a new artifact (the first time it becomes `active`), a new stable version (not the first one, and
-  not of a candidate or a retired artifact), and a status change to `zombie` or `retired` or back to `active`. Beta
+  not of a candidate or a retired artifact; it shows the first line of the version's release notes once they are
+  ready), and a status change to `zombie` or `retired` or back to `active`. Beta
   versions, moves to `aging` and anything about candidates make no news. Automatic news is kept for a year.
 - Posts: an admin writes for everyone or for any team, a team lead for their own team. A post can be a draft, wait
   for a publication time, end at an expiry time, be pinned to the top or marked **Important**. The text is Markdown
@@ -348,6 +358,34 @@ last visit, and **What's new** on Home shows the latest five.
 - **Terminal**: `skillforge news [--since <date>] [--unread] [--kind <kinds>] [--limit <n>] [--json]` and
   `skillforge news seen` (a personal token; an MCP token is refused). Agents read news over MCP with `list_news`
   ([MCP](13-mcp.md)).
+
+## 13. Likes and rating
+
+- **Like** on the artifact card marks an artifact you find useful; press it again to take the like back. You can
+  like an artifact you can see and do not own. The owner sees the count without the button, an anonymous visitor
+  sees the count and a sign-in link. Nobody sees who liked.
+- **Rating** is a score from 0 to 100 made of five parts: usage (people in the last 90 days), checks (session
+  checks that passed), transfer (how often it helped), likes (likes of people who used it count more) and quality
+  (the score of the latest version). A part without data is left out and the other weights grow.
+- The score appears once at least three different people have used or liked the artifact; until then the card says
+  **Not enough data** and still shows the parts.
+- The catalog sorts by rating (**Sort → Rating**, `sort=rating`): the highest scores first, artifacts without a
+  rating after them.
+- API: `PUT` / `DELETE /api/v1/artifacts/:type/:name/like`; the card carries `likes_count`, `liked_by_me` and
+  `rating`. The formula and the API are in [Metrics dashboard](15-metrics-dashboard.md#likes-and-the-artifact-rating).
+
+## 14. Release notes
+
+- Every next version of an existing artifact says what changed: 10–2000 characters in the **Release notes** field
+  on `/publish` or `--changelog "…"` in the CLI. The first version needs no notes.
+- If your admin turned on the model task, you may leave the field empty: the model writes the notes from the file
+  changes and marks them **Generated by the model**. Check them and edit them if they are wrong.
+- Imports, mirrors, tracked git sources, starter packs and harvests write their own notes, marked **Automatic**;
+  with the model task on, the model replaces that text with a description of the changes.
+- The owner, a maintainer or an admin edits the notes of any version with **Edit notes** on the Versions tab.
+- Notes are shown on the Versions tab, in **Compare versions**, on news items about new versions, in
+  `skillforge info type/name` and in `skillforge outdated --notes`.
+- Details: [Versions and channels](10-versions-and-channels.md#release-notes).
 
 ## See also
 

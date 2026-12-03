@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useQueryClient } from "@tanstack/react-query";
@@ -18,32 +18,46 @@ import { Button } from "./Button.tsx";
 /**
  * Read-only help assistant: a conversation kept in this tab's
  * sessionStorage, answers streamed from the server. Answers render as markdown without HTML; only help links
- * (`/help/…`) are links, anything else stays plain text.
+ * (`/help/…`) are links, anything else stays plain text. Conversations with a different artifact context
+ * are stored under a separate key and do not mix.
  */
 type Props = {
   mode: AssistantMode;
   onMode: (m: AssistantMode) => void;
   status: AssistantStatus;
   pageTopic: string | null;
+  artifact: string | null;
 };
 
 const STORE_KEY = "sf.assistant.conversation";
 
-type Stored = { mode: AssistantMode; turns: AssistantTurn[] };
+type Stored = { mode: AssistantMode; artifact: string | null; turns: AssistantTurn[] };
 
-function loadStored(mode: AssistantMode): AssistantTurn[] {
+function storageKey(mode: AssistantMode, artifact: string | null): string {
+  return artifact ? `${STORE_KEY}:${mode}:${artifact}` : `${STORE_KEY}:${mode}`;
+}
+
+function loadStored(mode: AssistantMode, artifact: string | null): AssistantTurn[] {
   try {
-    const raw = window.sessionStorage.getItem(STORE_KEY);
+    const raw = window.sessionStorage.getItem(storageKey(mode, artifact));
     const parsed = raw ? (JSON.parse(raw) as Stored) : null;
-    return parsed && parsed.mode === mode && Array.isArray(parsed.turns) ? parsed.turns : [];
+    return parsed &&
+      parsed.mode === mode &&
+      parsed.artifact === artifact &&
+      Array.isArray(parsed.turns)
+      ? parsed.turns
+      : [];
   } catch {
     return [];
   }
 }
 
-function saveStored(mode: AssistantMode, turns: AssistantTurn[]): void {
+function saveStored(mode: AssistantMode, artifact: string | null, turns: AssistantTurn[]): void {
   try {
-    window.sessionStorage.setItem(STORE_KEY, JSON.stringify({ mode, turns }));
+    window.sessionStorage.setItem(
+      storageKey(mode, artifact),
+      JSON.stringify({ mode, artifact, turns }),
+    );
   } catch {
     // Storage unavailable: the conversation simply does not survive a reload.
   }
@@ -206,24 +220,69 @@ function BudgetGrantField({
   );
 }
 
-export function AssistantChat({ mode, onMode, status, pageTopic }: Props) {
+const ARTIFACT_CONTEXT_ID = "assistant-artifact-context-label";
+
+function ArtifactContext({ artifact }: { artifact: string }) {
+  const [params, setParams] = useSearchParams();
+  const clear = () => {
+    const sp = new URLSearchParams(params);
+    sp.delete("artifact");
+    setParams(sp);
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <HelpTip action="assistant-artifact-context">
+        <p
+          id={ARTIFACT_CONTEXT_ID}
+          data-testid="assistant-artifact-context"
+          className="text-sm text-ink-2"
+        >
+          {STR.tips.help.assistant.artifactContext(artifact)}
+        </p>
+      </HelpTip>
+      <Button
+        type="button"
+        data-testid="assistant-clear-context"
+        onClick={clear}
+        className="inline-flex min-h-6 min-w-6 items-center justify-center px-2 py-1 text-sm text-ink-2"
+      >
+        {STR.tips.help.assistant.clearContext}
+      </Button>
+    </div>
+  );
+}
+
+export function AssistantChat({ mode, onMode, status, pageTopic, artifact }: Props) {
   const lang = useLang();
   const queryClient = useQueryClient();
-  const [turns, setTurns] = useState<AssistantTurn[]>(() => loadStored(mode));
+  const [turns, setTurns] = useState<AssistantTurn[]>(() => loadStored(mode, artifact));
   const [input, setInput] = useState("");
   const [budgetGrant, setBudgetGrant] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const autoStarted = useRef(false);
+  const skipSave = useRef(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (artifact && status.available) inputRef.current?.focus();
+  }, [artifact, status.available]);
 
   useEffect(() => {
     abortRef.current?.abort();
-    setTurns(loadStored(mode));
+    setTurns(loadStored(mode, artifact));
     autoStarted.current = false;
-  }, [mode]);
+    skipSave.current = true;
+  }, [mode, artifact]);
 
-  useEffect(() => saveStored(mode, turns), [mode, turns]);
+  useEffect(() => {
+    if (skipSave.current) {
+      skipSave.current = false;
+      return;
+    }
+    saveStored(mode, artifact, turns);
+  }, [mode, artifact, turns]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -238,6 +297,7 @@ export function AssistantChat({ mode, onMode, status, pageTopic }: Props) {
         mode,
         lang,
         pageTopic,
+        artifact,
         messages: history,
         budgetGrant: budgetGrant.trim() || undefined,
         signal: controller.signal,
@@ -275,20 +335,36 @@ export function AssistantChat({ mode, onMode, status, pageTopic }: Props) {
     );
   }
 
-  const submit = () => {
-    const text = input.trim();
+  const submitText = (text: string) => {
     if (!text || busy) return;
     setInput("");
     void send([...turns, { role: "user", content: text }]);
   };
+
+  const submit = () => submitText(input.trim());
 
   return (
     <Shell mode={mode} onMode={onMode}>
       {status.budget_grant ? (
         <BudgetGrantField value={budgetGrant} onChange={setBudgetGrant} busy={busy} />
       ) : null}
+      {artifact ? <ArtifactContext artifact={artifact} /> : null}
       {mode === "onboarding" ? (
         <p className="text-xs text-muted">{STR.tips.help.assistant.onboardingHint}</p>
+      ) : null}
+      {artifact ? (
+        <HelpTip action="assistant-ask-whats-new">
+          <Button
+            type="button"
+            data-testid="assistant-ask-whats-new"
+            pending={busy}
+            aria-describedby={ARTIFACT_CONTEXT_ID}
+            onClick={() => submitText(STR.tips.help.assistant.askWhatsNew(artifact))}
+            className="rounded-sf border border-line px-3 py-1.5 text-sm text-ink-2 hover:bg-surface-2"
+          >
+            {STR.tips.help.assistant.askWhatsNew(artifact)}
+          </Button>
+        </HelpTip>
       ) : null}
       <div className="space-y-2" aria-live="polite">
         {turns.map((t, i) => (
@@ -308,6 +384,7 @@ export function AssistantChat({ mode, onMode, status, pageTopic }: Props) {
         }}
       >
         <textarea
+          ref={inputRef}
           data-testid="assistant-input"
           value={input}
           onChange={(e) => setInput(e.target.value)}

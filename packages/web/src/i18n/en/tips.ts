@@ -60,6 +60,10 @@ const actionTips = {
   "publish-version": "Semver version for this publish, e.g. 1.0.0.",
   "publish-changelog":
     "For the next version of an existing artifact, describe what changed (10–2000 characters), unless the model task is on — then you may leave it empty and the model will write the notes.",
+  "publish-suggest-notes":
+    "Ask the model for a release notes draft from the difference with the previous version. The package content goes to the model provider. You can edit the draft before publishing.",
+  "publish-notes-draft-undo":
+    "Put back the text that was in the field before the draft was inserted.",
   "publish-provenance-source": "Where this artifact came from (e.g. local, git, import).",
   "publish-provenance-ref": "Optional reference (commit, URL, or path) for provenance.",
   "publish-submit":
@@ -280,6 +284,12 @@ const actionTips = {
     "A one-time secret from Agent Space that charges the answers to a task budget. Leave empty to use the shared budget.",
   "assistant-stop": "Stop the answer that is being written.",
   "assistant-new": "Start a new conversation; the current one is cleared from this tab.",
+  "assistant-artifact-context": "The assistant is talking about this artifact and its versions.",
+  "assistant-ask-whats-new":
+    "Ask the assistant what is new in the latest versions of this artifact.",
+  "artifact-ask-whats-new":
+    "Open the help assistant and ask what is new in this artifact's latest versions.",
+  "me-agents-whats-new": "Open the help assistant to hear what is new for your agents.",
   "metrics-export-csv": "Download the metrics board as CSV with the current filters (signed-in).",
   "metrics-export-json": "Download the metrics board as JSON with the current filters (signed-in).",
   "eval-save": "Save the eval suite (cases and gate) for this skill.",
@@ -412,6 +422,12 @@ export const tips = {
       remaining: (n: number) => `Requests left today: ${n}`,
       disclaimer: "Answers can be inaccurate: check the linked help topics.",
       chatLabel: "Conversation with the assistant",
+      artifactContext: (ref: string) => `About artifact ${ref}`,
+      askWhatsNew: (ref: string) => `What is new in the latest versions of ${ref}?`,
+      askWhatsNewLink: "Ask the assistant what is new in this artifact",
+      agentsWhatsNewLink: "Ask the assistant what is new for my agents",
+      clearContext: "Clear context",
+      invalidArtifact: "The artifact link is not valid; the assistant answers without it.",
     },
   },
 };

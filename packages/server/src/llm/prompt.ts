@@ -1,11 +1,13 @@
 import type { ChatMessage } from "./client.ts";
 import type { CorpusTopic, HelpLang } from "./corpus.ts";
 import { topTopics } from "./retrieval.ts";
+import { REGISTRY_DATA_RULE, blockBody, type RegistryRecord } from "./registry-context.ts";
 
 /**
  * Model context for the help assistant. The system message is in English
  * (models follow it most reliably) and demands the interface language. It holds the rules, the user's role, a map of
- * all help topics and the full text of the topics closest to the question. No other registry data goes in.
+ * all help topics, the full text of the topics closest to the question, and — when present — an untrusted block of
+ * registry records (release notes written by artifact authors).
  */
 export type AssistantMode = "onboarding" | "consult";
 
@@ -41,6 +43,27 @@ const MODE_RULES: Record<AssistantMode, string> = {
     "Mode: consultation. Answer the user's question. If it can be read in several ways, ask a clarifying question first.",
 };
 
+const ONBOARDING_UPDATES_RULE =
+  " If the registry data includes updates for the user's agents, briefly name those artifacts and what is new in them.";
+const CONSULT_ARTIFACT_RULE =
+  " When registry data about an artifact's versions is present, answer about those versions from that data.";
+
+function modeRule(mode: AssistantMode, records: RegistryRecord[]): string {
+  let rule = MODE_RULES[mode];
+  if (mode === "onboarding" && records.some((r) => r.kind === "update")) {
+    rule += ONBOARDING_UPDATES_RULE;
+  }
+  if (mode === "consult" && records.some((r) => r.kind === "artifact" || r.kind === "version")) {
+    rule += CONSULT_ARTIFACT_RULE;
+  }
+  return rule;
+}
+
+function registrySection(records: RegistryRecord[]): string[] {
+  if (records.length === 0) return [];
+  return [REGISTRY_DATA_RULE, blockBody(records)];
+}
+
 function topicBlock(t: CorpusTopic): string {
   const body = t.body.length > BODY_LIMIT ? `${t.body.slice(0, BODY_LIMIT)}\n…` : t.body;
   return `### ${t.title} (/help/${t.id})\n${t.summary}\n\n${body}`;
@@ -54,6 +77,8 @@ type BuildOpts = {
   messages: ChatMessage[];
   corpus: CorpusTopic[];
   contextTopics: number;
+  /** Untrusted registry records to print after the help topics; omitted or empty means no block. */
+  registryRecords?: RegistryRecord[];
 };
 
 /** Topics for the context: the current page first, onboarding basics, then the closest to the recent user turns. */
@@ -75,10 +100,11 @@ function pickTopics(o: BuildOpts): CorpusTopic[] {
 }
 
 export function buildMessages(o: BuildOpts): ChatMessage[] {
+  const records = o.registryRecords ?? [];
   const topics = pickTopics(o);
   const system = [
     "You are the SkillForge help assistant inside the SkillForge web app (an internal registry of skills, commands, agents, hooks, plugins and settings profiles for AI coding agents).",
-    MODE_RULES[o.mode],
+    modeRule(o.mode, records),
     `Always answer in ${languageName(o.lang)}, the language of the user's interface. Keep product terms that the help keeps in English (statuses, roles, codes, commands).`,
     ...RULES,
     `The user's role: ${o.role}.`,
@@ -86,6 +112,7 @@ export function buildMessages(o: BuildOpts): ChatMessage[] {
     o.corpus.map((t) => `- /help/${t.id} — ${t.title}`).join("\n"),
     "## Relevant help topics",
     topics.map(topicBlock).join("\n\n"),
+    ...registrySection(records),
   ].join("\n\n");
   const turns = o.messages.length
     ? o.messages

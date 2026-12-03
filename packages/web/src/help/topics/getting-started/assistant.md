@@ -7,12 +7,13 @@ learn:
   - How the Getting started and Ask a question modes differ
   - Where to open the assistant and who may use it
   - What happens to your conversation and when to double-check an answer
-related: pages/help, pages/admin-assistant
+  - What the assistant knows about versions and release notes
+related: pages/help, pages/admin-assistant, pages/artifact, pages/me-agents
 ---
 
 The help assistant is a chat built into the Help center. It answers questions about SkillForge from the topics of this help, in your interface language: in the English interface it reads the English help and answers in English, and in another installed language it does the same in that language. When it points you somewhere, it links to help topics. Links in answers open only pages inside the help; any other address is shown as plain text.
 
-The assistant is read-only. It does not publish, move artifacts through the lifecycle or change settings, and it does not see registry data such as artifacts, metrics or users. It knows only the help and your role, so it can explain how to do something and which page to open, but you take the steps yourself.
+The assistant is read-only. It does not publish, install, update, move artifacts through the lifecycle or change settings, and it never acts on what you tell it to do. It knows the help and your role. When you open it about an artifact you can see, or in Getting started when your agents have outdated artifacts, it also receives those artifacts' release notes so it can tell you what changed between versions. The notes are written by artifact authors; they go to the model provider with your question. Notes of artifacts you cannot see are not included. You take any install or update steps yourself.
 
 ## Turning it on
 
@@ -31,6 +32,12 @@ To go back to reading topics, choose the **Help topics** tab.
 - **Ask a question** answers your question. If the question is ambiguous, the assistant first asks one or two clarifying questions.
 
 Switch modes with the buttons at the top of the chat; switching starts a new conversation. Enter sends a message and Shift+Enter starts a new line. **Stop** interrupts an answer that is being written, and **New conversation** clears the current one.
+
+## What it knows about versions
+
+From the Versions tab of an artifact page, **Ask the assistant what is new in this artifact** (`artifact-ask-whats-new`) opens a consultation about that artifact. The chat shows a context mark (`assistant-artifact-context`) and a button (`assistant-ask-whats-new`) that sends the question about the latest versions. From My agents, **Ask the assistant what is new for my agents** (`me-agents-whats-new`) opens Getting started; the assistant can then name outdated artifacts in your snapshots and what is new in them.
+
+Release notes of artifacts you can see are sent to the model provider with the question. The assistant never updates or installs anything — it only explains.
 
 ## Who can use it
 

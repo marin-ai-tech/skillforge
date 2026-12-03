@@ -2,7 +2,7 @@ import { bumpRegistryEpoch } from "../registry-epoch.ts";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import { actorFromRequest } from "../actor.ts";
-import { requireRole, requireUser } from "../auth/guard.ts";
+import { requireRole, requireUser, type RequestUser } from "../auth/guard.ts";
 import { roleAtLeast, type Role } from "../auth/users.ts";
 import { bumpMarketplaceVersion, NOT_PLUGINS } from "../distribution/marketplace.ts";
 import { canPublishVersion, recheckManageRight } from "../ownership.ts";
@@ -29,9 +29,19 @@ import {
   prepareArtifactPublish,
   preparePublish,
   type PrepareOk,
+  type PrepareResult,
   type PublishResult,
 } from "../publish.ts";
 import { NOTES_MAX, NOTES_MIN, RELEASE_NOTES_INVALID_MESSAGE } from "../publish/notes.ts";
+import { LlmError } from "../llm/client.ts";
+import {
+  buildReleaseNotesMessages,
+  sanitizeModelName,
+  sanitizeModelNotes,
+  versionNotesDiffFromFiles,
+} from "../llm/release-notes.ts";
+import { loadSettings } from "../llm/settings.ts";
+import { completeTask, taskStatus } from "../llm/tasks.ts";
 import { postPublishHooks, publishGate } from "../hooks/engine.ts";
 import { maybeAutoAblation } from "../evals/auto-ablation.ts";
 import { findRegistryDuplicates } from "../duplicates/registry.ts";
@@ -41,7 +51,7 @@ import { artifactMetrics, skillAgeDays } from "../sessions/facts.ts";
 import { cardLikeFields } from "../ratings/recompute.ts";
 import { skillSessionComparison } from "../sessions/records.ts";
 import type { AppConfig } from "../config.ts";
-import type { ArtifactRow, Database } from "../repo.ts";
+import type { ArtifactRow, Database, VersionDetail } from "../repo.ts";
 import { pluginName } from "../distribution/plugin.ts";
 import {
   ARTIFACT_TYPES,
@@ -50,6 +60,7 @@ import {
   runtimeScopes,
   runtimeSupport,
   type ArtifactType,
+  type ParsedArtifact,
   RUNTIME_IDS,
   type RuntimeId,
 } from "@skillforge/core";
@@ -72,6 +83,73 @@ import {
   removeMaintainer,
   resolveRecipient,
 } from "../ownership.ts";
+
+function draftLlmStatus(code: string): number {
+  if (code === "llm_disabled") return 409;
+  if (code === "llm_budget_exhausted") return 429;
+  if (code === "llm_timeout") return 504;
+  return 502;
+}
+
+function latestLiveVersion(db: Database, artifact: ArtifactRow): VersionDetail | null {
+  if (artifact.latest_version) {
+    const current = getVersion(db, artifact.id, artifact.latest_version);
+    if (current && !current.purged) return current;
+  }
+  return listVersions(db, artifact.id).find((v) => !v.purged) ?? null;
+}
+
+function memoryDraftFiles(
+  parsed: ParsedArtifact,
+): Array<{ path: string; content: Uint8Array; sha256?: string }> {
+  const sha = new Map(parsed.files.map((f) => [f.path, f.sha256]));
+  return parsed.canonical.map((f) => {
+    const hash = sha.get(f.path);
+    return hash
+      ? { path: f.path, content: f.content, sha256: hash }
+      : { path: f.path, content: f.content };
+  });
+}
+
+type DraftGate =
+  | { ok: false; status: number; error: string }
+  | {
+      ok: true;
+      type: string;
+      name: string;
+      latest: VersionDetail;
+      files: Array<{ path: string; content: Uint8Array; sha256?: string }>;
+    };
+
+function gateReleaseNotesDraft(
+  db: Database,
+  user: RequestUser,
+  prepared: PrepareResult,
+): DraftGate {
+  if (prepared.kind !== "prepared" || !prepared.parsed) {
+    return { ok: false, status: 422, error: "invalid_bundle" };
+  }
+  const parsed = prepared.parsed;
+  const row = getArtifactByTypeName(db, parsed.type, parsed.name);
+  if (!row || !canView(db, { username: user.username, role: user.role }, row)) {
+    return { ok: false, status: 404, error: "not_found" };
+  }
+  const right = canPublishVersion(db, user.username, user.role, { id: row.id, owner: row.owner });
+  if (!right.allowed) return { ok: false, status: 403, error: "not_owner" };
+  const latest = latestLiveVersion(db, row);
+  if (!latest) return { ok: false, status: 409, error: "no_previous_version" };
+  if (latest.digest === parsed.digest) return { ok: false, status: 409, error: "no_changes" };
+  if (!taskStatus(db, "release_notes").active) {
+    return { ok: false, status: 409, error: "llm_disabled" };
+  }
+  return {
+    ok: true,
+    type: parsed.type,
+    name: parsed.name,
+    latest,
+    files: memoryDraftFiles(parsed),
+  };
+}
 
 const channelBodySchema = z.object({
   channel: z.unknown(),
@@ -453,8 +531,8 @@ export const artifactsRoutes: FastifyPluginAsync<ArtifactsPluginOpts> = async (a
     });
   });
 
-  // Publish and validate carry the whole bundle as base64 JSON (a 64 MiB bundle is about 86 MiB of body), so
-  // these two routes accept a larger body; every other route keeps the global limit.
+  // Publish, validate and the notes draft carry the whole bundle as base64 JSON (a 64 MiB bundle is about 86 MiB of body), so
+  // these routes accept a larger body; every other route keeps the global limit.
   const bundleBodyLimit = 96 * 1024 * 1024;
 
   app.post("/api/v1/artifacts/validate", { bodyLimit: bundleBodyLimit }, async (request, reply) => {
@@ -491,6 +569,46 @@ export const artifactsRoutes: FastifyPluginAsync<ArtifactsPluginOpts> = async (a
       release_notes: prepared.release_notes,
     });
   });
+
+  app.post(
+    "/api/v1/artifacts/release-notes/draft",
+    { bodyLimit: bundleBodyLimit },
+    async (request, reply) => {
+      if (!requireUser(request, reply)) return;
+      const body = (request.body ?? {}) as Record<string, unknown>;
+      const prepared = preparePublish(
+        db,
+        body,
+        { username: request.user.username, role: request.user.role },
+        { dryRun: true },
+      );
+      const gate = gateReleaseNotesDraft(db, request.user, prepared);
+      if (!gate.ok) return reply.code(gate.status).send({ error: gate.error });
+      const diff = versionNotesDiffFromFiles(dataDir, gate.latest, gate.files);
+      try {
+        const result = await completeTask(db, config, {
+          purpose: "release_notes",
+          messages: buildReleaseNotesMessages({
+            type: gate.type,
+            name: gate.name,
+            version:
+              prepared.kind === "prepared" && prepared.next_version
+                ? prepared.next_version
+                : gate.latest.version,
+            previousNotes: gate.latest.changelog,
+            diff,
+          }),
+        });
+        const draft = sanitizeModelNotes(result.text);
+        if (!draft) return reply.code(502).send({ error: "llm_empty_answer" });
+        const model = sanitizeModelName(result.model || loadSettings(db).model);
+        return reply.code(200).send({ draft, model });
+      } catch (e) {
+        const code = e instanceof LlmError ? e.code : "llm_upstream_error";
+        return reply.code(draftLlmStatus(code)).send({ error: code });
+      }
+    },
+  );
 
   app.post("/api/v1/artifacts", { bodyLimit: bundleBodyLimit }, async (request, reply) => {
     if (!requireRole(request, reply, "contributor")) return;

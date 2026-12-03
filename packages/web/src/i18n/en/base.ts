@@ -333,6 +333,17 @@ export const base = {
     changelogHintModel: "Leave it empty and the model will describe the changes",
     changelogRequired: "Required for the next version (10–2000 characters).",
     changelogError: "Release notes must be 10–2000 characters",
+    suggestNotes: "Suggest",
+    suggestNotesBusy: "Preparing a draft…",
+    notesDraftStatus: "Draft from the model inserted — check and edit it.",
+    notesDraftUndo: "Put my text back",
+    notesDraftErrorBudget:
+      "The daily limit for the model task is used up. Try again tomorrow or write the notes yourself.",
+    notesDraftErrorDisabled: "The model task is off, so a draft cannot be prepared.",
+    notesDraftErrorNoChanges:
+      "The files are the same as the latest version; there is nothing to describe.",
+    notesDraftErrorOther: "Could not prepare a draft. Try again or write the notes yourself.",
+    notesDraftErrorEncoding: "Could not read the files for a draft.",
     submitReasonNotes: "Describe the changes (10–2000 characters) to publish",
     provenanceSource: "Provenance source",
     provenanceRef: "Provenance ref",

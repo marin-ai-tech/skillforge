@@ -28,6 +28,7 @@ import { NotFound } from "./NotFound.tsx";
 import { Overview } from "./artifact/Overview.tsx";
 import { Files } from "./artifact/Files.tsx";
 import { Versions } from "./artifact/Versions.tsx";
+import { ArtifactAskWhatsNewLink } from "../components/AssistantWhatsNewLinks.tsx";
 import { Audit } from "./artifact/Audit.tsx";
 import { Install } from "./artifact/Install.tsx";
 import { Quality } from "./artifact/Quality.tsx";
@@ -494,14 +495,17 @@ function VersionsTab({ ctx }: { ctx: TabCtx }) {
   ) : versionsQ.isLoading || !versionsQ.data ? (
     <Skeleton className="h-40" />
   ) : (
-    <Versions
-      type={type}
-      name={name}
-      versions={versionsQ.data.items}
-      onSelect={(v) => setQuery({ version: v })}
-      isAdmin={isAdmin}
-      canEditNotes={ctx.canManageSource && !ctx.artifact.purged_at}
-    />
+    <div className="space-y-3">
+      <Versions
+        type={type}
+        name={name}
+        versions={versionsQ.data.items}
+        onSelect={(v) => setQuery({ version: v })}
+        isAdmin={isAdmin}
+        canEditNotes={ctx.canManageSource && !ctx.artifact.purged_at}
+      />
+      <ArtifactAskWhatsNewLink type={type} name={name} />
+    </div>
   );
 }
 

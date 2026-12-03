@@ -14,6 +14,7 @@ import { useAgentRuntimeOptions } from "../../lib/runtimes.ts";
 import { STR } from "../../lib/strings.ts";
 import { codeMessage, errorText } from "../../i18n/index.ts";
 import { Button } from "../../components/Button.tsx";
+import { MeAgentsWhatsNewLink } from "../../components/AssistantWhatsNewLinks.tsx";
 
 const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -173,22 +174,25 @@ function AgentsPage() {
         description={STR.ws.agents.description}
         topic="pages/me-agents"
         actions={
-          <HelpTip action="agent-add">
-            <button
-              type="button"
-              data-testid="agent-add"
-              className="rounded-sf bg-accent px-4 py-2 text-sm font-medium text-on-accent"
-              onClick={() => {
-                setError(null);
-                setName("");
-                setRuntime("claude-code");
-                setFolder(null);
-                setDialogOpen(true);
-              }}
-            >
-              {STR.ws.agents.add}
-            </button>
-          </HelpTip>
+          <div className="flex flex-wrap items-center gap-3">
+            <MeAgentsWhatsNewLink hasAgents={items.length >= 1} />
+            <HelpTip action="agent-add">
+              <button
+                type="button"
+                data-testid="agent-add"
+                className="rounded-sf bg-accent px-4 py-2 text-sm font-medium text-on-accent"
+                onClick={() => {
+                  setError(null);
+                  setName("");
+                  setRuntime("claude-code");
+                  setFolder(null);
+                  setDialogOpen(true);
+                }}
+              >
+                {STR.ws.agents.add}
+              </button>
+            </HelpTip>
+          </div>
         }
       />
 

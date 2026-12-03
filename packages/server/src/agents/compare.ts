@@ -173,50 +173,45 @@ function compareOne(db: Database, item: AgentItemRow, viewer: Viewer): CompareIt
   return withTranslated(item, result);
 }
 
+function collectRegistryOnly(
+  db: Database,
+  items: CompareItem[],
+  registryStatus: string,
+  viewer: Viewer | null,
+): RegistryOnlyItem[] {
+  const keys = new Set(items.map((i) => i.key));
+  for (const i of items) if (i.source) keys.add(`${i.source.type}/${i.source.name}`);
+  const listed =
+    registryStatus === "all"
+      ? listArtifacts(db, { limit: 10000, offset: 0, viewer })
+      : listArtifacts(db, { status: registryStatus, limit: 10000, offset: 0, viewer });
+  const registry_only: RegistryOnlyItem[] = [];
+  for (const a of listed.items) {
+    if (registryStatus === "all" && a.status === "retired") continue;
+    const key = `${a.type}/${a.name}`;
+    if (keys.has(key)) continue;
+    registry_only.push({
+      type: a.type,
+      name: a.name,
+      status: a.status,
+      latest_version: a.latest_version,
+      description: a.description,
+    });
+  }
+  registry_only.sort((a, b) => `${a.type}/${a.name}`.localeCompare(`${b.type}/${b.name}`));
+  return registry_only;
+}
+
 export function compareAgent(
   db: Database,
   agent: AgentRow,
-  opts: { registryStatus?: string; viewer?: Viewer } = {},
+  opts: { registryStatus?: string; viewer?: Viewer; skipRegistryOnly?: boolean } = {},
 ): CompareResult {
   const viewer = opts.viewer ?? null;
   const items = listAgentItems(db, agent.id).map((it) => compareOne(db, it, viewer));
-  const keys = new Set(items.map((i) => i.key));
-  for (const i of items) if (i.source) keys.add(`${i.source.type}/${i.source.name}`);
-
-  const registryStatus = opts.registryStatus ?? "active";
-  const registry_only: RegistryOnlyItem[] = [];
-
-  if (registryStatus === "all") {
-    const listed = listArtifacts(db, { limit: 10000, offset: 0, viewer });
-    for (const a of listed.items) {
-      if (a.status === "retired") continue;
-      const key = `${a.type}/${a.name}`;
-      if (keys.has(key)) continue;
-      registry_only.push({
-        type: a.type,
-        name: a.name,
-        status: a.status,
-        latest_version: a.latest_version,
-        description: a.description,
-      });
-    }
-  } else {
-    const listed = listArtifacts(db, { status: registryStatus, limit: 10000, offset: 0, viewer });
-    for (const a of listed.items) {
-      const key = `${a.type}/${a.name}`;
-      if (keys.has(key)) continue;
-      registry_only.push({
-        type: a.type,
-        name: a.name,
-        status: a.status,
-        latest_version: a.latest_version,
-        description: a.description,
-      });
-    }
-  }
-
-  registry_only.sort((a, b) => `${a.type}/${a.name}`.localeCompare(`${b.type}/${b.name}`));
-
+  const registry_only = opts.skipRegistryOnly
+    ? []
+    : collectRegistryOnly(db, items, opts.registryStatus ?? "active", viewer);
   const summary: CompareSummary = {
     local_only: items.filter((i) => i.status === "local_only").length,
     in_sync: items.filter((i) => i.status === "in_sync").length,
@@ -224,6 +219,5 @@ export function compareAgent(
     modified: items.filter((i) => i.status === "modified").length,
     registry_only: registry_only.length,
   };
-
   return { summary, items, registry_only };
 }

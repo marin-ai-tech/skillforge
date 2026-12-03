@@ -18,7 +18,7 @@ Publish is the UI for `POST /api/v1/artifacts`. Contributors upload or paste a p
 ## What you see
 
 - Mode switches for upload versus paste (and related publish modes).
-- Fields for type, name, description, optional version, release notes, and provenance source/ref. For the next version of an existing artifact, release notes (10–2000 characters) are required unless the model task is on; when it is on, you may leave the field empty and the model will describe the changes. The dry run tells whether notes are needed (`release_notes.required` or `release_notes.by_model`), so the form does not use the admin model settings.
+- Fields for type, name, description, optional version, release notes, and provenance source/ref. For the next version of an existing artifact, release notes (10–2000 characters) are required unless the model task is on; when it is on, you may leave the field empty and the model will describe the changes. When the dry run says `release_notes.by_model`, a Suggest button asks the model for a draft from the difference with the previous version; you can edit it before publishing. The package content goes to the model provider. The dry run tells whether notes are needed (`release_notes.required` or `release_notes.by_model`), so the form does not use the admin model settings.
 - Staged files list with sizes; live issue list showing Blocking errors and Warnings with issue-help links.
 - A file that looks like a secret by its name (`.env`, a private key, credentials) stops the upload before anything is sent ([E_SECRET_FILE](codes/E_SECRET_FILE)).
 - After dry-run validation, Quality (`publish-quality`) and Possible duplicates (`publish-duplicates`) blocks appear; they are advisory and do not change whether Submit is enabled.

@@ -289,15 +289,21 @@ addGlobals(
     .option("--provenance <source[:ref]>", "Provenance source[:ref]")
     .option("--visibility <visibility>", "Scope: org | team (first publish)")
     .option("--team <name>", "Owner team when --visibility team")
-    .option("--agents <list>", "Agents the artifact is for, e.g. claude-code>=2.1,codex"),
-).action(async (inputPath: string, opts: Record<string, string | undefined>, cmd: Command) => {
-  const ctx = createContext(globalsFrom(cmd));
-  try {
-    await runPublish(ctx, inputPath, opts);
-  } catch (e) {
-    handleError(ctx, e);
-  }
-});
+    .option("--agents <list>", "Agents the artifact is for, e.g. claude-code>=2.1,codex")
+    .option(
+      "--suggest-notes",
+      "Ask the model for a release notes draft and print it, without publishing",
+    ),
+).action(
+  async (inputPath: string, opts: Record<string, string | boolean | undefined>, cmd: Command) => {
+    const ctx = createContext(globalsFrom(cmd));
+    try {
+      await runPublish(ctx, inputPath, opts);
+    } catch (e) {
+      handleError(ctx, e);
+    }
+  },
+);
 
 addGlobals(
   program

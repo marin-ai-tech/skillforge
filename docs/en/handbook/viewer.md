@@ -38,7 +38,9 @@ A viewer who is a member of a team also sees that team's artifacts.
    Filters stay in the URL, so a link restores the same view.
 3. Press Ctrl+K (⌘+K on a Mac) on any page to jump to the catalog search.
 4. Pick your agent in the **Agent** filter to keep only what installs into it.
-5. Open **Metrics** (`/metrics`) to compare artifacts by Transfer Rate, Ablation Score, sessions and token estimate.
+5. Sort the catalog by **Rating** to see first what people use and like; an artifact without enough data comes
+   last.
+6. Open **Metrics** (`/metrics`) to compare artifacts by Transfer Rate, Ablation Score, sessions and token estimate.
    Signed in, you can export the filtered rows as CSV or JSON. Numbers are signals, not proofs.
 
 From the terminal:
@@ -61,7 +63,7 @@ The artifact page (`/artifacts/<type>/<name>`) has tabs that keep their state in
 |---|---|
 | Overview | the rendered main file, metrics, metadata, provenance, and the **Agents** section |
 | Files | the file tree; markdown renders, and **Source** shows the exact bytes |
-| Versions | every version with digest and channel; **Compare versions** shows a diff |
+| Versions | every version with digest, channel and release notes; **Compare versions** lists the notes in between and shows a diff |
 | Quality | grade, security scan verdict, context cost, hook risk table, duplicates |
 | Evidence | evidence links, usage, Transfer Rate |
 | Install | the command for your agent, marketplace commands, downloads |
@@ -69,6 +71,10 @@ The artifact page (`/artifacts/<type>/<name>`) has tabs that keep their state in
 
 Check the status chip first. Only `active` artifacts get install commands; `candidate` means nobody has approved it
 yet. A **Replaced** chip points to the successor.
+
+Under the description the page shows the **Rating** block: a score from 0 to 100 with its five parts, or **Not enough data** until
+three people have used or liked the artifact. See
+[Likes and the artifact rating](../15-metrics-dashboard.md#likes-and-the-artifact-rating).
 
 ## Install into your agent
 
@@ -170,6 +176,8 @@ Remove your facts in **My workspace** under **My sessions**. See [Session metric
 ## Discuss and follow artifacts
 
 - On the **Comments** tab, post plain text, mention `@username`, and reply in a thread. Never paste secrets.
+- Press **Like** on an artifact that helped you, and press it again to take the like back. The count is public; who
+  liked is not. A like from someone who used the artifact weighs more in its rating.
 - Use **Watch** on the artifact header to get new versions, status changes and comments. Commenting watches
   automatically; `skillforge watch skill/pdf-tools --off` stops it.
 - The bell in the header counts unread notifications; `/me/notifications` lists them and lets you turn off every

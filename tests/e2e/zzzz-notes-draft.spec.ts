@@ -70,10 +70,21 @@ test("release notes draft: waiting, inserted, own text back, a failed draft keep
   // missed the button, no draft request was sent and aria-busy never appeared).
   await page.waitForLoadState("networkidle");
 
-  // Waiting: the answer is held.
-  const sent = page.waitForRequest((r) => r.url().includes("/api/v1/artifacts/release-notes/draft"));
+  // Waiting: the answer is held. If no draft request leaves, the failure says what the page showed and logged.
+  const problems: string[] = [];
+  page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() === "error") problems.push(`console: ${m.text()}`);
+  });
+  const sent = page
+    .waitForRequest((r) => r.url().includes("/api/v1/artifacts/release-notes/draft"), { timeout: 10_000 })
+    .then(() => true, () => false);
   await suggest.click();
-  await sent;
+  if (!(await sent)) {
+    const shown = await page.locator(`${tid("publish-notes-draft-status")}, ${tid("publish-notes-draft-error")}`).allInnerTexts();
+    const button = await suggest.evaluate((b) => b.outerHTML);
+    throw new Error(`no draft request after the click; shown: ${JSON.stringify(shown)}; button: ${button}; ${problems.join(" | ")}`);
+  }
   await expect(suggest).toHaveAttribute("aria-busy", "true");
   release();
   await expect(field).toHaveValue(DRAFT);

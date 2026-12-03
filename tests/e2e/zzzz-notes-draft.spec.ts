@@ -66,9 +66,14 @@ test("release notes draft: waiting, inserted, own text back, a failed draft keep
   const field = page.locator(tid("publish-changelog"));
   const suggest = page.locator(tid("publish-suggest-notes"));
   await expect(suggest).toBeVisible();
+  // The detected type re-runs the dry run; click only once the form is quiet (GitHub CI: a click during the re-render
+  // missed the button, no draft request was sent and aria-busy never appeared).
+  await page.waitForLoadState("networkidle");
 
   // Waiting: the answer is held.
+  const sent = page.waitForRequest((r) => r.url().includes("/api/v1/artifacts/release-notes/draft"));
   await suggest.click();
+  await sent;
   await expect(suggest).toHaveAttribute("aria-busy", "true");
   release();
   await expect(field).toHaveValue(DRAFT);

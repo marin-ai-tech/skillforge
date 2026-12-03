@@ -2,6 +2,7 @@ import {
   cloneElement,
   useCallback,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type FocusEvent,
@@ -21,6 +22,36 @@ type Props = {
 
 type TipPos = { top: number; left: number };
 
+const MARGIN = 8;
+
+/** Place the tip by its measured size so it never covers the control. */
+function positionTip(tip: HTMLElement, rect: DOMRect): TipPos {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  // Width where the right edge does not shrink the tip, then the final left.
+  tip.style.left = `${MARGIN}px`;
+  tip.style.top = `${MARGIN}px`;
+  const width = tip.getBoundingClientRect().width;
+  const left = Math.min(Math.max(MARGIN, rect.left), Math.max(MARGIN, vw - width - MARGIN));
+  tip.style.left = `${left}px`;
+
+  // Height at the final left: a tip narrowed by the right edge grows taller.
+  const height = tip.getBoundingClientRect().height;
+  const below = rect.bottom + MARGIN;
+  const above = rect.top - MARGIN - height;
+  let top: number;
+  if (below + height <= vh) {
+    top = below;
+  } else if (above >= 0) {
+    top = above;
+  } else {
+    top = vh - rect.bottom >= rect.top ? below : above;
+  }
+  tip.style.top = `${top}px`;
+  return { top, left };
+}
+
 export function HelpTip({ action, family, children }: Props) {
   const key = (family ?? action)!;
   const entry = ACTION_HELP[key];
@@ -31,8 +62,12 @@ export function HelpTip({ action, family, children }: Props) {
   const tipDomId = `help-tip-${reactId.replace(/:/g, "")}`;
   const [visible, setVisible] = useState(false);
   const [pos, setPos] = useState<TipPos>({ top: 0, left: 0 });
+  const [ready, setReady] = useState(false);
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const [showCount, setShowCount] = useState(0);
   const hideTimer = useRef<number | null>(null);
   const wrapRef = useRef<HTMLSpanElement>(null);
+  const tipRef = useRef<HTMLDivElement>(null);
 
   const clearHide = () => {
     if (hideTimer.current != null) {
@@ -43,18 +78,17 @@ export function HelpTip({ action, family, children }: Props) {
 
   const showFrom = useCallback((el: HTMLElement) => {
     clearHide();
-    const rect = el.getBoundingClientRect();
-    const tipH = 96;
-    let top = rect.bottom + 8;
-    if (top + tipH > window.innerHeight) {
-      top = Math.max(8, rect.top - tipH - 8);
-    }
-    setPos({
-      top,
-      left: Math.min(Math.max(8, rect.left), window.innerWidth - 280),
-    });
+    setReady(false);
+    setAnchorEl(el);
     setVisible(true);
+    setShowCount((n) => n + 1);
   }, []);
+
+  useLayoutEffect(() => {
+    if (!visible || !anchorEl || !tipRef.current) return;
+    setPos(positionTip(tipRef.current, anchorEl.getBoundingClientRect()));
+    setReady(true);
+  }, [visible, anchorEl, tipText, showCount]);
 
   const scheduleHide = useCallback(() => {
     clearHide();
@@ -93,11 +127,17 @@ export function HelpTip({ action, family, children }: Props) {
   if (visible && typeof document !== "undefined") {
     portal = createPortal(
       <div
+        ref={tipRef}
         id={tipDomId}
         data-testid="help-tip"
         role="tooltip"
         className="pointer-events-none z-[80] max-w-xs rounded-sf border border-line bg-surface px-3 py-2 text-sm text-ink shadow-sm"
-        style={{ position: "fixed", top: pos.top, left: pos.left }}
+        style={{
+          position: "fixed",
+          top: pos.top,
+          left: pos.left,
+          visibility: ready ? "visible" : "hidden",
+        }}
         onMouseEnter={clearHide}
         onMouseLeave={scheduleHide}
       >

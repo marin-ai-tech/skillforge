@@ -35,10 +35,11 @@ export type SessionsImportFlags = {
   includeSessions?: boolean;
 };
 
-/** Claude Code keeps transcripts in ~/.claude/projects; OpenCode has no documented store (opencode-sessions). */
+/** Native journals for Claude Code and Qwen; OpenCode uses explicit exports. */
 function defaultRoot(harness: string): string | null {
   const env = process.env.SKILLFORGE_SESSIONS_ROOT;
   if (env && env.trim()) return path.resolve(env.trim());
+  if (harness === "qwen") return path.join(os.homedir(), ".qwen", "projects");
   return harness === "claude-code" ? path.join(os.homedir(), ".claude", "projects") : null;
 }
 

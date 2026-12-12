@@ -19,6 +19,7 @@ type Install = { version: string; at: string };
 const AGENT_FOLDERS: Readonly<Record<string, { project: string[]; user: string[] }>> = {
   "claude-code": { project: [".claude"], user: [".claude"] },
   opencode: { project: [".opencode"], user: [path.join(".config", "opencode")] },
+  qwen: { project: [".qwen"], user: [".qwen"] },
 };
 
 /** OpenCode keeps its user folder under XDG_CONFIG_HOME when that is set. */

@@ -3,6 +3,11 @@
 All notable changes to SkillForge. Versions follow [Semantic Versioning](https://semver.org/); while the major version
 is 0, a minor version may change behavior.
 
+## 0.9.0 — 2026-12-12
+
+### Added
+- `skillforge sessions import --harness qwen` reads native Qwen Code 0.26.9 JSONL. It records successful skill calls, resolves the installed version from local evidence when available and supports preview, session records and deduplicated imports.
+
 ## 0.8.1 — 2026-12-03
 
 ### Added

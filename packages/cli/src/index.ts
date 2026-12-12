@@ -1138,7 +1138,11 @@ addGlobals(
   sessions
     .command("import")
     .description("Parse local session transcripts and upload usage facts")
-    .option("--harness <name>", "Session harness adapter", "claude-code")
+    .option(
+      "--harness <name>",
+      "Session harness adapter (claude-code, opencode, qwen)",
+      "claude-code",
+    )
     .option("--root <dir>", "Sessions root directory")
     .option("--since <date>", "Only facts with used_at >= date (ISO)")
     .option("--no-model", "Send no model name with the facts")

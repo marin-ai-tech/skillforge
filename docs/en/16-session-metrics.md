@@ -103,10 +103,12 @@ otherwise. When no such command ran, the fact is `none` and does not count towar
 ## CLI
 
 ```bash
-skillforge sessions import [--harness claude-code|opencode] [--root <dir>] [--since <date>] [--dry-run] [--json] [--include-local] [--include-sessions] [--no-model]
+skillforge sessions import [--harness claude-code|opencode|qwen] [--root <dir>] [--since <date>] [--dry-run] [--json] [--include-local] [--include-sessions] [--no-model]
 ```
 
-- `--root` defaults to `~/.claude/projects`, or `SKILLFORGE_SESSIONS_ROOT` when set.
+- An explicit `--root` takes priority over `SKILLFORGE_SESSIONS_ROOT`. Claude Code defaults to `~/.claude/projects`.
+- `--harness qwen` reads Qwen Code 0.26.9 JSONL from `~/.qwen/projects` by default. A skill use requires a
+  successful matching `skill` result in the same session. The recorded verification is `none`.
 - `--harness opencode` reads OpenCode session exports (`opencode export <session-id> > <dir>/<session-id>.json`)
   and needs `--root <dir>`: OpenCode has no documented session store. A completed `skill` tool call is a use; the
   last test or build command after it decides `pass` or `fail`.

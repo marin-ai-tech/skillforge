@@ -52,6 +52,43 @@ function statusCode(status: number, config: AppConfig, grant: string | undefined
   return "llm_upstream_error";
 }
 
+/**
+ * A budget refusal code by the broker's own rule (Agent Space `src/model/deepseek.ts`): `budget_exceeded` or any
+ * `<scope>_budget_exceeded` — task, project, model, period, purpose, analysis and budgets Agent Space adds later.
+ */
+function isBudgetCode(code: unknown): boolean {
+  return (
+    typeof code === "string" &&
+    /^[a-z][a-z_]{0,79}$/.test(code) &&
+    (code === "budget_exceeded" || code.endsWith("_budget_exceeded"))
+  );
+}
+
+/** Only a scoped local broker may identify a budget refusal; never trust a provider's 429 body. */
+async function scopedBudgetRefusal(res: Response): Promise<boolean> {
+  const reader = res.body?.getReader();
+  if (!reader) return false;
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const part = await reader.read();
+      if (part.done) break;
+      size += part.value.byteLength;
+      if (size > 4096) return false;
+      chunks.push(part.value);
+    }
+    const text = new TextDecoder().decode(Buffer.concat(chunks));
+    const value = JSON.parse(text) as { error?: { code?: unknown } };
+    return isBudgetCode(value?.error?.code);
+  } catch {
+    return false;
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+}
+
 function usageOf(obj: {
   usage?: { prompt_tokens?: unknown; completion_tokens?: unknown };
 }): Usage | null {
@@ -133,6 +170,18 @@ function requestModel(
   });
 }
 
+/** Error code of a refused call; only a 429 from the broker with a grant may be read for a budget refusal. */
+async function refusalCode(
+  res: Response,
+  config: AppConfig,
+  grant: string | undefined,
+): Promise<LlmErrorCode> {
+  if (res.status === 429 && config.budgetSocket && grant && (await scopedBudgetRefusal(res)))
+    return "llm_budget_exhausted";
+  await res.body?.cancel().catch(() => undefined);
+  return statusCode(res.status, config, grant);
+}
+
 /** Streams one chat completion; resolves with token usage (zeros when the provider does not report it). */
 export async function streamChat(opts: StreamOpts): Promise<Usage> {
   const { config, settings } = opts;
@@ -149,10 +198,7 @@ export async function streamChat(opts: StreamOpts): Promise<Usage> {
       stream_options: { include_usage: true },
     });
     const res = await requestModel(config, settings, payload, signal, opts.budgetGrant);
-    if (!res.ok || !res.body) {
-      await res.body?.cancel().catch(() => undefined);
-      throw new LlmError(statusCode(res.status, config, opts.budgetGrant));
-    }
+    if (!res.ok || !res.body) throw new LlmError(await refusalCode(res, config, opts.budgetGrant));
     let usage: Usage | null;
     if ((res.headers.get("content-type") ?? "").includes("application/json")) {
       const obj = (await res.json()) as Chunk;

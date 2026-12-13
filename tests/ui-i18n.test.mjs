@@ -93,6 +93,19 @@ test("translations by code: every core ISSUE_CODE and quality check code Q_*", a
   assert.deepEqual(missing, []);
 });
 
+// agent-space-budget-refusals: a model error code without a dictionary entry reaches the person as the bare code
+// (`apiErrorMessage` falls back to it), e.g. «llm_budget_exhausted» in the assistant chat. The list is the server's
+// `LlmErrorCode` union, not examples; the Russian dictionary follows through the `ApiErrors` type.
+test("translations by code: every model error code LlmErrorCode has an apiErrors message", async () => {
+  const en = await english();
+  const client = readFileSync(join(ROOT, "packages", "server", "src", "llm", "client.ts"), "utf8");
+  const union = /export type LlmErrorCode =([^;]+);/.exec(client)?.[1] ?? "";
+  const codes = [...union.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+  assert.ok(codes.length >= 8, `too few LlmErrorCode members parsed: ${codes.join(", ")}`);
+  const missing = codes.filter((c) => !en.apiErrors?.[c]);
+  assert.deepEqual(missing, []);
+});
+
 test("help tips come from the dictionary; English help topics are Latin script only", () => {
   const reg = readFileSync(join(WEB, "help", "registry.ts"), "utf8");
   const literalTips = [...reg.matchAll(/\btip:\s*["'`]/g)].length;

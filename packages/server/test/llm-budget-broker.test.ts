@@ -14,6 +14,127 @@ import type { AppConfig } from "../src/config.ts";
 
 const GRANT = `as_sf_${"x".repeat(43)}`;
 
+test(
+  "scoped broker budget refusals differ from provider rate limits",
+  { skip: process.platform === "win32" },
+  async () => {
+    const dir = mkdtempSync(join(tmpdir(), "sf-budget-refusal-")),
+      socket = join(dir, "broker.sock");
+    let code = "task_budget_exceeded";
+    const server = createServer((_req, res) =>
+      res
+        .writeHead(429, { "content-type": "application/json" })
+        .end(JSON.stringify({ error: { code } })),
+    );
+    await new Promise<void>((resolve) => server.listen(socket, resolve));
+    const config = {
+      llmApiKey: null,
+      llmKeyOrigins: [],
+      budgetSocket: socket,
+    } as unknown as AppConfig;
+    const settings = {
+      ...DEFAULT_LLM_SETTINGS,
+      enabled: true,
+      base_url: "https://api.deepseek.com/v1",
+      model: "m",
+    };
+    const call = (budgetGrant?: string) =>
+      streamChat({
+        config,
+        settings,
+        messages: [{ role: "user", content: "hi" }],
+        budgetGrant,
+        onDelta: () => undefined,
+      });
+    try {
+      for (const name of [
+        "task_budget_exceeded",
+        "project_budget_exceeded",
+        "model_budget_exceeded",
+        "period_budget_exceeded",
+        "purpose_budget_exceeded",
+        "analysis_budget_exceeded",
+      ]) {
+        code = name;
+        await assert.rejects(call(GRANT), /llm_budget_exhausted/);
+      }
+      code = "provider_rate_limited";
+      await assert.rejects(call(GRANT), /llm_rate_limited/);
+      code = "task_budget_exceeded";
+      await assert.rejects(call(), /llm_rate_limited/);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+// Lead acceptance (agent-space-budget-refusals 1.1). The oracle is the broker's own rule, not SkillForge's list:
+// agent-space src/model/deepseek.ts (0399bba) answers a request with x-agent-space-grant with 429 {"error":{"code":C}}
+// when C is `budget_exceeded` or ends with `_budget_exceeded` (codes are /^[a-z_]{3,80}$/). Any other 429 stays a rate
+// limit: the broker's own model_rate_limited, another body shape, a body over 4 KB, not JSON.
+test(
+  "the broker's budget rule decides, not a list of codes; other 429 bodies stay rate limits",
+  { skip: process.platform === "win32" },
+  async () => {
+    const dir = mkdtempSync(join(tmpdir(), "sf-budget-rule-")),
+      socket = join(dir, "broker.sock");
+    let body = "";
+    const server = createServer((_req, res) =>
+      res.writeHead(429, { "content-type": "application/json" }).end(body),
+    );
+    await new Promise<void>((resolve) => server.listen(socket, resolve));
+    const config = {
+      llmApiKey: null,
+      llmKeyOrigins: [],
+      budgetSocket: socket,
+    } as unknown as AppConfig;
+    const settings = {
+      ...DEFAULT_LLM_SETTINGS,
+      enabled: true,
+      base_url: "https://api.deepseek.com/v1",
+      model: "m",
+    };
+    const call = () =>
+      streamChat({
+        config,
+        settings,
+        messages: [{ role: "user", content: "hi" }],
+        budgetGrant: GRANT,
+        onDelta: () => undefined,
+      });
+    const coded = (code: string) => JSON.stringify({ error: { code } });
+    try {
+      for (const code of [
+        "budget_exceeded",
+        "semantic_analysis_budget_exceeded",
+        "executor_mandate_budget_exceeded",
+        "bureaucrat_role_budget_exceeded",
+      ]) {
+        body = coded(code);
+        await assert.rejects(call(), /llm_budget_exhausted/, code);
+      }
+      for (const [label, value] of [
+        ["the broker's own rate limit", coded("model_rate_limited")],
+        ["a suffix that is not the last word", coded("budget_exceeded_soon")],
+        ["an upper-case code", coded("TASK_budget_exceeded")],
+        ["error as a string", JSON.stringify({ error: "task_budget_exceeded" })],
+        [
+          "a body over 4 KB",
+          JSON.stringify({ error: { code: "task_budget_exceeded" }, pad: "x".repeat(5000) }),
+        ],
+        ["not JSON", "task_budget_exceeded"],
+      ]) {
+        body = value!;
+        await assert.rejects(call(), /llm_rate_limited/, label);
+      }
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+);
+
 test("the provider table: three origins, nothing else", () => {
   assert.equal(brokerProvider("https://api.deepseek.com"), "deepseek");
   assert.equal(brokerProvider("https://api.deepseek.com/v1"), "deepseek");

@@ -130,6 +130,7 @@ function sseWriter(reply: FastifyReply) {
 function errorStatus(code: string): number {
   if (code === "llm_timeout") return 504;
   if (code === "budget_grant_rejected") return 403;
+  if (code === "llm_budget_exhausted") return 429;
   return 502;
 }
 

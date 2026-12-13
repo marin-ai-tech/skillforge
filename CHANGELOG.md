@@ -3,6 +3,11 @@
 All notable changes to SkillForge. Versions follow [Semantic Versioning](https://semver.org/); while the major version
 is 0, a minor version may change behavior.
 
+## 0.9.1 — 2026-12-13
+
+### Changed
+- With an Agent Space budget broker, a call with a task budget grant that the broker refuses because a budget is spent (`429`, code `budget_exceeded` or `*_budget_exceeded`) is reported as `llm_budget_exhausted`: the assistant answers `429` instead of `502 llm_rate_limited`, and the chat explains what to do. The interface also has texts for `llm_disabled` and `unknown_purpose`.
+
 ## 0.9.0 — 2026-12-12
 
 ### Added

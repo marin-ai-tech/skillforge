@@ -122,6 +122,23 @@ test("a malformed grant is refused before the model", { skip: WIN && "Unix socke
   assert.equal(broker.chatRequests().length, before);
 });
 
+test("a scoped task budget refusal is shown by the assistant without retry", { skip: WIN && "Unix sockets" }, async () => {
+  const before = broker.chatRequests().length;
+  broker.next("budget429");
+  const result = await chat(srv, auth.alice, { budget_grant: GRANT });
+  assert.equal(result.status, 429, result.text);
+  assert.equal(JSON.parse(result.text).error, "llm_budget_exhausted");
+  assert.equal(broker.chatRequests().length, before + 1);
+  broker.next("generic-budget429");
+  const generic = await chat(srv, auth.alice, { budget_grant: GRANT });
+  assert.equal(generic.status, 429, generic.text);
+  assert.equal(JSON.parse(generic.text).error, "llm_budget_exhausted");
+  assert.equal(broker.chatRequests().length, before + 2);
+  broker.next("budget429");
+  const unscoped = await chat(srv, auth.alice);
+  assert.equal(JSON.parse(unscoped.text).error, "llm_rate_limited");
+});
+
 test("an address outside the provider table is refused without any request", { skip: WIN && "Unix sockets" }, async () => {
   const before = broker.chatRequests().length;
   assert.equal((await call(srv, "PUT", "/api/v1/admin/llm", { base_url: "https://example.com/v1" }, auth.admin)).status, 200);

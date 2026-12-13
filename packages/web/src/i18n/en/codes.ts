@@ -258,6 +258,10 @@ export const apiErrors = {
   llm_upstream_error: "The model provider returned an error.",
   budget_grant_rejected:
     "Agent Space did not accept the budget grant: it was revoked or has expired, or its task is no longer claimed. Get a new grant and try again.",
+  llm_budget_exhausted:
+    "The budget for model calls is used up. With an Agent Space task budget grant, that task's budget is spent: raise it in Agent Space or enter a grant of another task. Otherwise the daily limit of the model task is reached: try again tomorrow.",
+  llm_disabled: "The model task is off. An administrator can turn it on.",
+  unknown_purpose: "The request names a model task that does not exist.",
   llm_aborted: "The answer was stopped.",
   release_notes_required: "Describe what changed in this version (10–2000 characters).",
   release_notes_invalid: "Release notes must be 10–2000 characters after trimming.",

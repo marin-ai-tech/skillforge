@@ -342,6 +342,11 @@ SKILLFORGE_BUDGET_SOCKET=/run/agent-space-budget/model.sock
   `skillforge_grant_invalid` and `sdlc_claim_unconfirmed`), SkillForge reports `budget_grant_rejected`: the
   assistant answers `403`, and a review-assistant run fails with that `error`. The request is not repeated. A broker
   that answers every refusal with `502` is reported as `llm_upstream_error`.
+- **Exhausted budget.** When the broker answers a call with a grant with `429 {"error":{"code":C}}` and `C` is
+  `budget_exceeded` or ends with `_budget_exceeded` (the task, project, model, period or purpose budget is spent),
+  SkillForge reports `llm_budget_exhausted`: the assistant answers `429`, and a review-assistant run fails with that
+  `error`. The request is not repeated, and only the first 4 KB of the body are read; the body is never passed on. Any
+  other `429` — from the provider, without a grant, or with another code — stays `llm_rate_limited`.
 - **Socket access.** Whoever can write to the socket can spend the budget; the operator restricts it, for example with a
   runtime directory readable only by the server's user.
 

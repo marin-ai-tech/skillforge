@@ -70,6 +70,16 @@ export async function startFakeLlm({ reply = DEFAULT_REPLY, scenario = "stream",
         res.end(JSON.stringify({ error: { code: "sdlc_claim_unconfirmed" } }));
         return;
       }
+      if (mode === "budget429") {
+        res.writeHead(429, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: { code: "task_budget_exceeded" } }));
+        return;
+      }
+      if (mode === "generic-budget429") {
+        res.writeHead(429, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: { code: "budget_exceeded" } }));
+        return;
+      }
       if (mode === "toolcalls") {
         res.writeHead(200, { "content-type": "text/event-stream" });
         sse(res, chunk({ tool_calls: [{ index: 0, id: "call_1", type: "function", function: { name: "publish_artifact", arguments: "{\"name\":\"evil\"}" } }] }));

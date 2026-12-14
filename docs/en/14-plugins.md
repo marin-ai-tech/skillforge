@@ -96,7 +96,7 @@ The module exports `register(ctx)`. The context offers:
 | `auth.requireRole` | role checks inside a handler |
 | `events.on` | registry events (see below) |
 | `db.migrate`, `db.prepare`, `db.exec` | SQL migrations and queries; tables and indexes must be named `ext_<name>_*` |
-| `registry` | read-only access to artifacts, versions and files, plus `addEvidence`, `setBadge`, `clearBadge` |
+| `registry` | read-only access to artifacts, versions and files, the A2A section of an `a2a-agent` version (`a2aSection`, with the verdict of the current A2A policy), plus `addEvidence`, `setBadge`, `clearBadge` |
 | `notifications.send` | in-app notifications of kind `plugin` |
 | `ui.nav`, `ui.page`, `ui.artifactTab` | a header link, a markdown page under `/ext/<plugin>/<page>`, and a tab on the artifact page after Install |
 | `process.spawnIsolated` | start an external process without a shell (needs the `process` capability) |
@@ -217,7 +217,9 @@ does not count as review evidence; no findings does not mean the skill is safe. 
 
 The built-in `sdlc-registry` plugin answers the team registry of sdlc (`team.registry` in `sdlc.yaml`) on SkillForge's
 own `/mcp`: `list_roles` and `get_role` (agents tagged `sdlc-role`), `list_skills` and `get_skill` (every file of a
-skill in one call, with sdlc's checksum), `list_rules` and `get_rule`. It reads only through the built-in tools as the
+skill in one call, with sdlc's checksum), `list_rules` and `get_rule`, and `list_a2a_agents` and `get_a2a_agent`
+(active A2A agents with the verdict of the current A2A policy; `get_a2a_agent` adds `card_digest`, the sha256 of the
+stored `agent-card.json`, checked against the bytes read, which sdlc compares with the card it fetches). It reads only through the built-in tools as the
 calling token. `report_outcome`, for integration tokens only, turns an approved or rejected sdlc gate into `assigned`
 usage reports for the skills of the roles of its stage; they do not change Transfer Rate. The stage is the event's
 `stage` field (sdlc 0.32.1 and later), or for an older event the stage of its gate (intent → plan, spec → design,

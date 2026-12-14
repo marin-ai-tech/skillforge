@@ -4,6 +4,7 @@
 // so sdlc sees exactly what that token may; ctx.registry only lists candidate names, which are then checked as the
 // caller. Process events (`report_outcome`) are for integration tokens only and become `assigned` usage reports.
 import { createHash } from "node:crypto";
+import { registerA2aTools } from "./a2a.js";
 
 const ROLE_TAG = "sdlc-role";
 const PAGE = 200;
@@ -64,11 +65,17 @@ function checkFile(id, listed, bytes) {
 }
 
 export async function register(ctx) {
-  /** Active artifacts of a type the caller can see: names from ctx.registry, each confirmed as the caller. */
+  /** Active artifacts of a type the caller can see: org and team candidates, each confirmed as the caller. */
   async function visible(call, type, keep = () => true) {
     const out = [];
     for (let offset = 0; ; offset += PAGE) {
-      const page = ctx.registry.listArtifacts({ type, status: "active", limit: PAGE, offset });
+      const page = ctx.registry.listArtifacts({
+        type,
+        status: "active",
+        limit: PAGE,
+        offset,
+        includeTeam: true,
+      });
       for (const a of page.items) {
         if (!keep(a)) continue;
         try {
@@ -317,4 +324,5 @@ export async function register(ctx) {
     (a, call) => reportOutcome(call, a),
     "integration",
   );
+  registerA2aTools(ctx, { tool, visible, idOf, checkFile, NONE, BY_ID });
 }

@@ -402,7 +402,12 @@ function backfillQueue(ctx, status) {
   let skipped = 0;
   const pageSize = 100;
   for (let offset = 0; ; offset += pageSize) {
-    const page = ctx.registry.listArtifacts({ type: "skill", limit: pageSize, offset });
+    const page = ctx.registry.listArtifacts({
+      type: "skill",
+      limit: pageSize,
+      offset,
+      includeTeam: true,
+    });
     for (const a of page.items) {
       const version = a.latest_version;
       const busy = version && findActiveRun(ctx.db, a.type, a.name, version);

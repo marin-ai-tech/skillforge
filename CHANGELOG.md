@@ -3,6 +3,14 @@
 All notable changes to SkillForge. Versions follow [Semantic Versioning](https://semver.org/); while the major version
 is 0, a minor version may change behavior.
 
+## 0.9.2 — 2026-12-14
+
+### Added
+- The built-in `sdlc-registry` plugin answers `list_a2a_agents` and `get_a2a_agent`: active A2A agents with their version and the verdict of the current A2A policy, and for one agent the digest of its stored Agent Card (`card_digest`, checked against the bytes read), its interfaces, skills, authorization schemes by kind and the policy's reasons. sdlc compares the digest with the card it fetches itself. An A2A agent the token cannot see, a candidate or an unknown name is an error that does not say which.
+
+### Fixed
+- `sdlc-registry` lists now include team artifacts visible to the caller, and review backfill includes team skills. Plugin lists without `includeTeam` retain anonymous visibility; purged artifacts remain excluded.
+
 ## 0.9.1 — 2026-12-13
 
 ### Changed

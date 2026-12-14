@@ -592,6 +592,12 @@ function agentClause(agent: RuntimeId, where: string[], params: Array<string | n
   params.push(agent);
 }
 
+function listVisibilityClause(filters: { viewer?: Viewer; allVisibilities?: true }) {
+  return filters.allVisibilities === true
+    ? { sql: "artifacts.purged_at IS NULL", params: [] }
+    : visibleClause(filters.viewer ?? null, "artifacts");
+}
+
 export function listArtifacts(
   db: Database,
   filters: {
@@ -607,6 +613,7 @@ export function listArtifacts(
     /** artifact-agent-compat: the type installs into this agent and the declaration is empty or lists it. */
     agent?: RuntimeId;
     viewer?: Viewer;
+    allVisibilities?: true;
     sort?: "updated" | "downloads" | "rating";
     limit: number;
     offset: number;
@@ -615,7 +622,7 @@ export function listArtifacts(
   const where: string[] = [];
   const params: Array<string | number> = [];
 
-  const vis = visibleClause(filters.viewer ?? null, "artifacts");
+  const vis = listVisibilityClause(filters);
   where.push(vis.sql);
   params.push(...vis.params);
 

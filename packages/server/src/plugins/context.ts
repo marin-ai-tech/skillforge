@@ -19,6 +19,7 @@ import {
   type ArtifactSummary,
   type VersionDetail,
 } from "../repo.ts";
+import { a2aSection } from "../a2a/section.ts";
 import { readBlob } from "../blobs.ts";
 import type { AppConfig } from "../config.ts";
 import type { ChatMessage } from "../llm/client.ts";
@@ -102,7 +103,13 @@ export type PluginContext = {
     exec: (sql: string) => void;
   };
   registry: {
-    listArtifacts: (opts?: { type?: string; status?: string; limit?: number; offset?: number }) => {
+    listArtifacts: (opts?: {
+      type?: string;
+      status?: string;
+      limit?: number;
+      offset?: number;
+      includeTeam?: boolean;
+    }) => {
       items: ArtifactSummary[];
       total: number;
     };
@@ -115,6 +122,12 @@ export type PluginContext = {
       version: string,
       evidence: { kind: string; url: string },
     ) => Array<{ kind: string; url: string }> | null;
+    /**
+     * sdlc-registry-a2a-agents: the A2A section of an a2a-agent version (as `GET .../a2a`) with the verdict of the
+     * current A2A policy; null for an unknown agent or version or a version without a readable card. Like
+     * `getArtifact`, it does not check visibility: confirm it as the caller first.
+     */
+    a2aSection: (name: string, version: string) => ReturnType<typeof a2aSection>;
     /** plugin-artifact-badges: a badge of this plugin on the artifact card; the same id replaces it. */
     setBadge: (type: string, name: string, badge: unknown) => void;
     clearBadge: (type: string, name: string, id: string) => void;
@@ -432,6 +445,7 @@ export function createContext(state: PluginState, deps: ContextDeps): PluginCont
         return listArtifacts(db, {
           type: opts.type,
           status: opts.status,
+          allVisibilities: opts.includeTeam === true ? true : undefined,
           limit: opts.limit ?? 50,
           offset: opts.offset ?? 0,
         });
@@ -469,6 +483,12 @@ export function createContext(state: PluginState, deps: ContextDeps): PluginCont
         const ver = version === "latest" ? (row.latest_version ?? "") : version;
         if (!ver) return null;
         return addVersionEvidence(db, row.id, ver, evidence);
+      },
+      a2aSection: (artifactName, version) => {
+        const row = getArtifactByTypeName(db, "a2a-agent", artifactName);
+        const ver = version === "latest" ? (row?.latest_version ?? "") : version;
+        if (!row || !ver) return null;
+        return a2aSection(db, dataDir, row.id, ver);
       },
       setBadge: (type, artifactName, badge) => {
         const row = getArtifactByTypeName(db, type, artifactName);

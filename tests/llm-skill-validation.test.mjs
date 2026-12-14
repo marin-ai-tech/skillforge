@@ -308,6 +308,27 @@ test("manual check and backfill: permissions, a repeat makes no new requests, a 
   await putLlm({ model: "m1" });
 });
 
+// fix-plugin-registry-list-visibility: the backfill queue came from a plugin list that skipped team artifacts, so a
+// team skill was never checked in the background. Runs are inserted before the backfill answers.
+test("backfill queues a team skill too", async () => {
+  const name = "team-backfill-skill";
+  fake.setReply(findingsReply([]));
+  assert.equal((await call("POST", "/api/v1/teams", { name: "val-team", lead: "alice" })).status, 201);
+  const r = await call("POST", "/api/v1/artifacts", { type: "skill", files: toB64([{ path: `${name}/SKILL.md`, content: skillMd(name) }]), visibility: "team", owner_team: "val-team" }, auth.alice);
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  await finishedRun(name);
+  const before = (await runsOf(name)).length;
+  await putLlm({ model: "m-team" });
+  try {
+    const fill = await call("POST", `${EXT}/validation/backfill`, {});
+    assert.equal(fill.status, 200, JSON.stringify(fill.data));
+    assert.equal((await runsOf(name)).length, before + 1, `the team skill was not queued: ${JSON.stringify(fill.data)}`);
+    await until(async () => (await runsOf(name)).every((x) => x.status === "done" || x.status === "failed"));
+  } finally {
+    await putLlm({ model: "m1" });
+  }
+});
+
 test("without a reviewers file a manual run uses only the model; validator off gives 503 as before", async () => {
   const name = "manual-skill";
   await putLlm({ validation_enabled: false });

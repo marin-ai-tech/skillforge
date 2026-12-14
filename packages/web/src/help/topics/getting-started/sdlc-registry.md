@@ -9,13 +9,14 @@ learn:
 related: getting-started/plugins, getting-started/mcp, actions/tokens/mcp
 ---
 
-sdlc keeps a team registry (`team.registry` in `sdlc.yaml`): an MCP server that answers `list_roles`, `get_role`, `list_skills`, `get_skill`, `list_rules` and `get_rule`, and receives process events through `report_outcome`. The built-in `sdlc-registry` plugin answers these tools on SkillForge's own `/mcp`, so sdlc needs no adapter.
+sdlc keeps a team registry (`team.registry` in `sdlc.yaml`): an MCP server that answers `list_roles`, `get_role`, `list_skills`, `get_skill`, `list_rules`, `get_rule`, `list_a2a_agents` and `get_a2a_agent`, and receives process events through `report_outcome`. The built-in `sdlc-registry` plugin answers these tools on SkillForge's own `/mcp`, so sdlc needs no adapter.
 
 ## Where the answers come from
 
 - **Roles** are agents in the registry tagged `sdlc-role`. The role's front matter gives `title`, `stages`, `tools`, `readonly` and `skills`; the body after the front matter is the role text. `get_role` also returns the marker `skillforge-source: agent/<id>@<version>` that sdlc writes into the role agents it builds, so `skillforge agent scan` links them back to the registry ([Agents](getting-started/agents)).
 - **Skills** are active skills; `get_skill` returns every file of the version in one call, with paths inside the skill folder and sdlc's checksum. A skill with a binary file is refused, because sdlc takes text files only.
 - **Rules** are active rules with their `tags`, `paths` and body.
+- **A2A agents** are active A2A agents (type `a2a-agent` in [Artifact types](getting-started/artifact-types)). `list_a2a_agents` gives each with its version and whether the current A2A policy allows it. `get_a2a_agent` adds the digest of the stored Agent Card (`card_digest`), its interfaces and skills, the authorization schemes by kind and the policy's reasons. sdlc compares the digest with the card it fetches itself, so a person accepts a new card version before it is used. SkillForge keeps no token of an A2A agent.
 - Every answer is read as the calling token: a team artifact the token cannot see does not exist for sdlc either, and MCP tags on the token narrow the lists.
 
 ## Turning it on

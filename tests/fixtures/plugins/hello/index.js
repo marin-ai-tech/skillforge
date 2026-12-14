@@ -47,6 +47,12 @@ export async function register(ctx) {
       const { items } = ctx.registry.listArtifacts({ status: "active", limit: 50 });
       return { names: items.map((a) => `${a.type}/${a.name}`) };
     });
+    // fix-plugin-registry-list-visibility: with includeTeam the list has team artifacts too; checking who may see
+    // them is the plugin's job (this route only shows the names to the test).
+    app.get("/active-all", async () => {
+      const { items } = ctx.registry.listArtifacts({ status: "active", limit: 50, includeTeam: true });
+      return { names: items.map((a) => `${a.type}/${a.name}`) };
+    });
     app.get("/skill-md/:name", async (request, reply) => {
       const name = request.params.name;
       const artifact = ctx.registry.getArtifact("skill", name);

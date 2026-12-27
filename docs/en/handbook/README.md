@@ -24,7 +24,7 @@ lower role can.
 | viewer | reads the catalog, installs active artifacts, connects agents, keeps agent snapshots | Home, Catalog, artifact page, My workspace, API tokens, My agents |
 | contributor | also publishes new versions and imports packages | Publish, Import, the artifact's Versions, Evidence and metadata panels |
 | reviewer | also changes lifecycle status and validates versions | Lifecycle, First-run guide, the artifact's lifecycle panel |
-| admin | also manages users, teams, policies, plugins, backups and operations | Users, Teams, the admin pages in the user menu |
+| admin | also manages users, teams, policies, plugins, backups and operations | Teams, the admin pages under **Administration** in the user menu |
 
 ## Chapters
 

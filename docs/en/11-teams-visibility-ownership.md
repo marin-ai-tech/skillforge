@@ -95,8 +95,8 @@ skillforge scope skill/refund-policy --visibility team --team payments --reason 
 skillforge scope skill/refund-policy --visibility org
 ```
 
-Who may change the scope: an admin; the owner, if they are a member of both the current and the target
-team; or the lead of the current team. The web page asks for confirmation when you narrow (`org` to `team`)
+Who may change the scope: an admin; the owner, if they are a member of the target team and, when the
+artifact already belongs to a team, of that team too; or the lead of the current team. The web page asks for confirmation when you narrow (`org` to `team`)
 or widen (`team` to `org`). Every change is written to the audit log as `scope_change`. MCP tokens cannot
 change the scope.
 
@@ -134,7 +134,8 @@ On the artifact page, **Availability for teams** sets one of four states for eac
 An admin changes the state for any team, a lead for their own team. Every change is audited as
 `availability_set`. For a person in several teams the most permissive state wins: one team marking an
 artifact `unavailable` does not block it for someone whose other team leaves it `available`. Only active
-artifacts count.
+artifacts count. `default` and `required` are refused with `409 security_not_cleared` for a version whose security
+scan failed and was not cleared ([Security clearance](09-quality-and-security.md#security-clearance)).
 
 ```bash
 skillforge sync                          # installs required and default artifacts as well

@@ -33,6 +33,9 @@ Direct archive downloads still work for other statuses.
 | `zombie` | `active` (revalidate), `retired` |
 | `retired` | `candidate` (restore) |
 
+A move to `active` is refused with `409 security_not_cleared` while the latest version's security scan is **fail** and no
+reviewer has cleared its findings ([Security clearance](09-quality-and-security.md#security-clearance)).
+
 Any other move is refused with `409 invalid_transition`. A move to `retired` or `zombie` needs a reason of 1–500
 characters (`reason_required`); for other moves the reason is optional. Revalidating an `aging` or `zombie`
 artifact back to `active` also sets `validated_at` on its latest version, which restarts the aging clock.
@@ -120,8 +123,8 @@ itself requires a reviewer.
 
 `SKILLFORGE_AGING_DAYS` (default 90) moves an `active` artifact to `aging` when its latest version was last
 validated, or published, longer ago than that. The sweep runs at server start, every hour, and when an admin
-calls `POST /api/v1/admin/lifecycle/sweep`. Usage-based zombie and revive rules, the policy page and dry runs are
-described in [Lifecycle by data](08-lifecycle-by-data.md). Automation never retires or purges anything: only a
+calls `POST /api/v1/admin/lifecycle/sweep`. An artifact people still use and that still helps is not moved: the sweep
+confirms it. The confirm, zombie and revive rules, the policy page and dry runs are described in [Lifecycle by data](08-lifecycle-by-data.md). Automation never retires or purges anything: only a
 reviewer retires.
 
 ## Holds

@@ -3,7 +3,8 @@ import type { CorpusTopic } from "./corpus.ts";
 /**
  * Topic selection for the assistant context: BM25 over words, no external
  * services. Words are lowercased letters/digits; a crude stem (first 6 characters) lets inflected word forms meet.
- * Title and summary weigh more than the body.
+ * An identifier with underscores (an error code, a field) counts as a whole and as its parts, so that a question that
+ * names a code finds that code and not its neighbours. Title and summary weigh more than the body.
  */
 const STEM = 6;
 const K1 = 1.2;
@@ -11,9 +12,13 @@ const B = 0.75;
 const TITLE_WEIGHT = 3;
 
 export function tokens(text: string): string[] {
-  return (text.toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? [])
-    .filter((w) => w.length > 1)
-    .map((w) => (w.length > STEM ? w.slice(0, STEM) : w));
+  return (text.toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? []).flatMap((w) => {
+    const parts = w
+      .split("_")
+      .filter((p) => p.length > 1)
+      .map((p) => p.slice(0, STEM));
+    return w.includes("_") && parts.length > 1 ? [w, ...parts] : parts;
+  });
 }
 
 type Indexed = { topic: CorpusTopic; tf: Map<string, number>; length: number };
@@ -21,7 +26,7 @@ type Indexed = { topic: CorpusTopic; tf: Map<string, number>; length: number };
 function index(topics: CorpusTopic[]): Indexed[] {
   return topics.map((topic) => {
     const tf = new Map<string, number>();
-    const head = tokens(`${topic.title} ${topic.summary} ${topic.id.replace(/[/_-]/g, " ")}`);
+    const head = tokens(`${topic.title} ${topic.summary} ${topic.id}`);
     const body = tokens(topic.body);
     for (const w of head) tf.set(w, (tf.get(w) ?? 0) + TITLE_WEIGHT);
     for (const w of body) tf.set(w, (tf.get(w) ?? 0) + 1);

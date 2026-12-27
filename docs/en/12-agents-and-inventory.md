@@ -49,7 +49,7 @@ The runtime ids are those of [Agents](agents/README.md); use `generic` for a fol
 layout. Client formats are converted before parsing: for example, Codex TOML agents and commands are read as
 markdown agents and commands.
 
-From the browser: open **Agents** in the user menu (`/me/agents`), choose **Add agent**, enter a kebab-case
+From the browser: open **My agents** in the user menu (`/me/agents`), choose **Add agent**, enter a kebab-case
 name, pick the runtime and select the folder. The browser cannot read every folder (for example a home
 folder such as `~/.claude`); use the CLI there.
 
@@ -149,7 +149,7 @@ in `SKILLFORGE_AGENT_ROOTS` (separated by `;` or `:`; empty disables the feature
 `403 agent_roots_disabled`). Paths are checked both as written and after resolving links, so a junction that
 leads outside the roots fails with `path_outside_roots`.
 
-Register them on **Agents administration** (`/admin/agents`): enter a kebab-case name, an absolute path under
+Register them on **Server agents** (`/admin/agents`): enter a kebab-case name, an absolute path under
 a root and a runtime. The first scan runs immediately. A server agent belongs to the admin who created it and
 appears in their own list with kind `server`; it is refreshed with **Rescan** instead of a new upload.
 Admins can also rescan and delete any agent snapshot from that page.
@@ -181,15 +181,22 @@ available as JSON from `GET /api/v1/admin/inventory`.
 When people scan with `--mcp`, the inventory also shows an MCP section (field `mcp` in the JSON):
 
 - totals: agents scanned with `--mcp`, people, distinct servers, installs, unpinned installs, installs with a
-  literal secret, remote installs;
+  literal secret, remote installs, installs pinned to a version other than the registry's;
 - one row per package (for example `package:npx:tickets-mcp`), per remote origin (for example
   `origin:https://mcp.example.com`) or, for local scripts, per name — with names, people, pinned versions and
   counts of unpinned, secret-carrying and disabled installs. Rows with literal secrets come first, then
-  unpinned ones;
+  unpinned ones, then those pinned to another version than the registry's;
 - a registry column that names the `mcp-server` artifact declaring the same package or origin, with its
-  status, or says it is not in the registry: a shadow server.
+  status and version, or says it is not in the registry: a shadow server.
 
 See [MCP](13-mcp.md) for how to describe approved MCP servers in the registry.
+
+### Shadow skills in the inventory
+
+**Shadow skills** are skills people use that are not in the registry. The page learns of them only when someone runs
+`skillforge sessions import --include-local`, and gets only the skill name and a fingerprint of its text. A skill is
+named only when at least two people sent it; the others are shown as one count. People's names are never shown. See
+[Session metrics](16-session-metrics.md#privacy).
 
 ## See also
 

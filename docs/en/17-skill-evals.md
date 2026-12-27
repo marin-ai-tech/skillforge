@@ -65,6 +65,8 @@ The operator lists runners in a JSON file and points `SKILLFORGE_EVAL_RUNNERS_FI
 }
 ```
 
+`timeout_s` is 60 by default and 600 at most.
+
 Without the file, or with an empty list, every run answers `503 runners_not_configured`.
 
 ### Runner protocol
@@ -106,6 +108,9 @@ Limits:
 
 `output_excerpt` in results is plain text of up to 500 characters for people and the UI; it is never rendered as
 HTML.
+
+Reviewers and admins see a summary across the registry at the bottom of `/metrics` (`GET /api/v1/evals/summary`): one
+row per eval runtime, from the latest ablation run of each skill.
 
 ## Batches across runners
 

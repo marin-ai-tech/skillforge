@@ -7,7 +7,16 @@ export const MAX_REPORT_ID = 128;
 export const MAX_REPORTS_PER_DAY = 200;
 export const MAX_OCCURRENCE_ID = 128;
 
-export type UsageStats = { uses: number; helped: number; transfer_rate: number | null };
+/**
+ * `uses` — every counted use; `unassessed_uses` — the part of them whose benefit was not measured
+ * (usage-not-assessed). Transfer Rate is over the rest and `null` when nothing was assessed.
+ */
+export type UsageStats = {
+  uses: number;
+  helped: number;
+  transfer_rate: number | null;
+  unassessed_uses: number;
+};
 
 /** `loaded`: the skill was really applied; `assigned`: only assigned to a role, not counted. */
 export const USAGE_BASES = ["loaded", "assigned"] as const;
@@ -16,7 +25,8 @@ export type UsageBasis = (typeof USAGE_BASES)[number];
 export type UsageInput = {
   version: string | null;
   uses: number;
-  helped: number;
+  /** `null`: the skill was applied, its benefit was not measured; 0: it did not help. */
+  helped: number | null;
   source: string | null;
   report_id: string | null;
   basis: UsageBasis | null;
@@ -24,17 +34,32 @@ export type UsageInput = {
   occurrence_id: string | null;
 };
 
-export function transferRate(uses: number, helped: number): number | null {
-  if (uses <= 0) return null;
-  return Math.round((helped / uses) * 1000) / 1000;
+/** `usage_invalid` in words, for the REST answer and the MCP error. */
+export const USAGE_INVALID_MESSAGE = `uses must be an integer from 0 to ${MAX_USES_PER_REPORT}; helped is required: an integer from 0 to uses, or null when the benefit was not measured; source at most ${MAX_USAGE_SOURCE} characters, report_id and occurrence_id at most ${MAX_REPORT_ID}; basis is ${USAGE_BASES.join(" or ")}`;
+
+/** The denominator is the assessed uses: uses minus the unassessed ones. */
+export function transferRate(assessedUses: number, helped: number): number | null {
+  if (assessedUses <= 0) return null;
+  return Math.round((helped / assessedUses) * 1000) / 1000;
 }
 
-export function usageStats(uses: number, helped: number): UsageStats {
-  return { uses, helped, transfer_rate: transferRate(uses, helped) };
+export function usageStats(uses: number, helped: number, unassessedUses: number): UsageStats {
+  return {
+    uses,
+    helped,
+    transfer_rate: transferRate(uses - unassessedUses, helped),
+    unassessed_uses: unassessedUses,
+  };
 }
 
 function isCount(v: unknown): v is number {
   return typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= MAX_USES_PER_REPORT;
+}
+
+/** `null` means not assessed and must be written out; `undefined` (also a missing field) means invalid. */
+function parseHelped(v: unknown, uses: number): number | null | undefined {
+  if (v === null) return null;
+  return isCount(v) && v <= uses ? v : undefined;
 }
 
 function optionalString(v: unknown, max: number): string | null | undefined {
@@ -59,7 +84,9 @@ function parseUsageBasis(v: unknown): UsageBasis | null | undefined {
 export function parseUsageInput(body: unknown): UsageInput | undefined {
   if (!body || typeof body !== "object" || Array.isArray(body)) return undefined;
   const b = body as Record<string, unknown>;
-  if (!isCount(b.uses) || !isCount(b.helped) || b.helped > b.uses) return undefined;
+  if (!isCount(b.uses)) return undefined;
+  const helped = parseHelped(b.helped, b.uses);
+  if (helped === undefined) return undefined;
   const version = parseUsageVersion(b.version);
   if (version === undefined) return undefined;
   const source = optionalString(b.source, MAX_USAGE_SOURCE);
@@ -71,7 +98,7 @@ export function parseUsageInput(body: unknown): UsageInput | undefined {
   return {
     version,
     uses: b.uses,
-    helped: b.helped,
+    helped,
     source,
     report_id: reportId,
     basis,
@@ -79,28 +106,28 @@ export function parseUsageInput(body: unknown): UsageInput | undefined {
   };
 }
 
+type VersionCounters = { use_count: number; help_count: number; unassessed_count: number };
+
+/** The report as stored; for a repeated `report_id` — the first one, which stays. */
+export type StoredReport = Pick<UsageInput, "uses" | "helped" | "basis">;
+
+type RecordedUsage = VersionCounters & { version: string; report: StoredReport };
+
 export type RecordUsageResult =
   | { kind: "not_found" }
   | { kind: "rate_limited" }
-  | { kind: "created" | "duplicate"; version: string; use_count: number; help_count: number };
+  | ({ kind: "created" | "duplicate" } & RecordedUsage);
 
-export type UsageResponse = {
-  version: string;
-  use_count: number;
-  help_count: number;
-  transfer_rate: number | null;
-};
+export type UsageResponse = RecordedUsage & { transfer_rate: number | null };
 
-export function usageResponse(r: {
-  version: string;
-  use_count: number;
-  help_count: number;
-}): UsageResponse {
+export function usageResponse(r: RecordedUsage): UsageResponse {
   return {
     version: r.version,
     use_count: r.use_count,
     help_count: r.help_count,
-    transfer_rate: transferRate(r.use_count, r.help_count),
+    transfer_rate: transferRate(r.use_count - r.unassessed_count, r.help_count),
+    unassessed_count: r.unassessed_count,
+    report: r.report,
   };
 }
 
@@ -108,15 +135,18 @@ function versionCounters(
   db: Database,
   artifactId: string,
   version: string,
-): { use_count: number; help_count: number } | null {
+): VersionCounters | null {
   const row = db
     .prepare(
-      "SELECT use_count, help_count FROM artifact_versions WHERE artifact_id = ? AND version = ?",
+      "SELECT use_count, help_count, unassessed_count FROM artifact_versions WHERE artifact_id = ? AND version = ?",
     )
-    .get(artifactId, version) as
-    { use_count: number | bigint; help_count: number | bigint } | undefined;
+    .get(artifactId, version) as Record<keyof VersionCounters, number | bigint> | undefined;
   if (!row) return null;
-  return { use_count: Number(row.use_count), help_count: Number(row.help_count) };
+  return {
+    use_count: Number(row.use_count),
+    help_count: Number(row.help_count),
+    unassessed_count: Number(row.unassessed_count),
+  };
 }
 
 type PriorReport = {
@@ -124,7 +154,18 @@ type PriorReport = {
   artifact_id: string;
   version: string;
   occurrence_id: string | null;
+  uses: number | bigint;
+  helped: number | bigint | null;
+  basis: UsageBasis | null;
 };
+
+function storedReport(prior: PriorReport): StoredReport {
+  return {
+    uses: Number(prior.uses),
+    helped: prior.helped === null ? null : Number(prior.helped),
+    basis: prior.basis,
+  };
+}
 
 /**
  * usage-breakdown: a report key the author already sent. From another event (`occurrence_id` given and not the last
@@ -141,7 +182,8 @@ function noteRepeat(db: Database, prior: PriorReport, occurrenceId: string | nul
 
 /**
  * A report key the author already sent: ends the transaction (a commit when it noted a repeat) and answers with the
- * counters of the earlier report's version. `null` — a new report key, the transaction stays open.
+ * counters of the earlier report's version. The earlier report stays even when the repeat differs, also in whether the
+ * benefit was assessed; the answer carries it. `null` — a new report key, the transaction stays open.
  */
 function answerRepeat(
   db: Database,
@@ -151,20 +193,40 @@ function answerRepeat(
   if (report.report_id === null) return null;
   const prior = db
     .prepare(
-      "SELECT id, artifact_id, version, occurrence_id FROM artifact_usage_reports WHERE reporter = ? AND report_id = ?",
+      `SELECT id, artifact_id, version, occurrence_id, uses, basis,
+              CASE WHEN assessed = 0 THEN NULL ELSE helped END AS helped
+       FROM artifact_usage_reports WHERE reporter = ? AND report_id = ?`,
     )
     .get(reporter, report.report_id) as PriorReport | undefined;
   if (!prior) return null;
   const counters = versionCounters(db, prior.artifact_id, prior.version);
   db.exec(noteRepeat(db, prior, report.occurrence_id) ? "COMMIT" : "ROLLBACK");
   if (!counters) return { kind: "not_found" };
-  return { kind: "duplicate", version: prior.version, ...counters };
+  return {
+    kind: "duplicate",
+    version: prior.version,
+    ...counters,
+    report: storedReport(prior),
+  };
 }
 
 function utcDayStart(now: Date): string {
   return new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
   ).toISOString();
+}
+
+/**
+ * What a report adds to the version counters. An assigned report stays in the reports only: Transfer Rate and
+ * lifecycle read these counters. An unassessed one is a use that Transfer Rate does not divide by.
+ */
+function countedOf(report: UsageInput): VersionCounters {
+  if (report.basis === "assigned") return { use_count: 0, help_count: 0, unassessed_count: 0 };
+  return {
+    use_count: report.uses,
+    help_count: report.helped ?? 0,
+    unassessed_count: report.helped === null ? report.uses : 0,
+  };
 }
 
 /**
@@ -240,32 +302,35 @@ export function recordUsage(
 
     db.prepare(
       `INSERT INTO artifact_usage_reports
-         (artifact_id, version, reporter, uses, helped, source, report_id, reported_at, basis, occurrence_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (artifact_id, version, reporter, uses, helped, source, report_id, reported_at, basis, occurrence_id, assessed)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       row.id,
       version,
       input.reporter,
       report.uses,
-      report.helped,
+      report.helped ?? 0,
       input.source,
       report.report_id,
       at,
       report.basis,
       report.occurrence_id,
+      report.helped === null ? 0 : 1,
     );
-    // An assigned report stays in the reports only: Transfer Rate and lifecycle read these counters.
-    const counted = report.basis === "assigned" ? { uses: 0, helped: 0 } : report;
+    const counted = countedOf(report);
     db.prepare(
-      `UPDATE artifact_versions SET use_count = use_count + ?, help_count = help_count + ?
+      `UPDATE artifact_versions SET use_count = use_count + ?, help_count = help_count + ?,
+              unassessed_count = unassessed_count + ?
        WHERE artifact_id = ? AND version = ?`,
-    ).run(counted.uses, counted.helped, row.id, version);
+    ).run(counted.use_count, counted.help_count, counted.unassessed_count, row.id, version);
     db.exec("COMMIT");
     return {
       kind: "created",
       version,
-      use_count: counters.use_count + counted.uses,
-      help_count: counters.help_count + counted.helped,
+      use_count: counters.use_count + counted.use_count,
+      help_count: counters.help_count + counted.help_count,
+      unassessed_count: counters.unassessed_count + counted.unassessed_count,
+      report: { uses: report.uses, helped: report.helped, basis: report.basis },
     };
   } catch (e) {
     try {
@@ -286,7 +351,13 @@ export type UsageBySource = {
 } & UsageStats;
 
 /** usage-breakdown: reports with basis `assigned` — not counted in `total` or Transfer Rate. */
-export type AssignedUsage = { reports: number; uses: number; helped: number; repeats: number };
+export type AssignedUsage = {
+  reports: number;
+  uses: number;
+  helped: number;
+  repeats: number;
+  unassessed_uses: number;
+};
 
 export type UsageSummary = {
   versions: Array<{ version: string } & UsageStats>;
@@ -307,18 +378,22 @@ function usageBySource(db: Database, artifactId: string): UsageBySource[] {
   const rows = db
     .prepare(
       `SELECT source, basis, COUNT(*) AS reports, COUNT(DISTINCT reporter) AS reporters,
-              SUM(uses) AS uses, SUM(helped) AS helped, SUM(repeats) AS repeats
+              SUM(uses) AS uses, SUM(helped) AS helped, SUM(repeats) AS repeats,
+              SUM(CASE WHEN assessed = 0 THEN uses ELSE 0 END) AS unassessed
        FROM artifact_usage_reports WHERE artifact_id = ?
        GROUP BY source, basis ORDER BY SUM(uses) DESC, source ASC, basis ASC`,
     )
     .all(artifactId) as Array<
-    Record<"reports" | "reporters" | "uses" | "helped" | "repeats", number | bigint> & {
+    Record<
+      "reports" | "reporters" | "uses" | "helped" | "repeats" | "unassessed",
+      number | bigint
+    > & {
       source: string;
       basis: UsageBasis | null;
     }
   >;
   return rows.map((r) => {
-    const stats = usageStats(Number(r.uses), Number(r.helped));
+    const stats = usageStats(Number(r.uses), Number(r.helped), Number(r.unassessed));
     return {
       source: r.source,
       basis: r.basis,
@@ -332,41 +407,43 @@ function usageBySource(db: Database, artifactId: string): UsageBySource[] {
 }
 
 function assignedOf(bySource: readonly UsageBySource[]): AssignedUsage {
-  const a: AssignedUsage = { reports: 0, uses: 0, helped: 0, repeats: 0 };
+  const a: AssignedUsage = { reports: 0, uses: 0, helped: 0, repeats: 0, unassessed_uses: 0 };
   for (const r of bySource) {
     if (r.basis !== "assigned") continue;
     a.reports += r.reports;
     a.uses += r.uses;
     a.helped += r.helped;
     a.repeats += r.repeats;
+    a.unassessed_uses += r.unassessed_uses;
   }
   return a;
 }
 
 export function usageSummary(db: Database, artifactId: string): UsageSummary {
   const rows = db
-    .prepare("SELECT version, use_count, help_count FROM artifact_versions WHERE artifact_id = ?")
-    .all(artifactId) as Array<{
-    version: string;
-    use_count: number | bigint;
-    help_count: number | bigint;
-  }>;
+    .prepare(
+      "SELECT version, use_count, help_count, unassessed_count FROM artifact_versions WHERE artifact_id = ?",
+    )
+    .all(artifactId) as Array<{ version: string } & Record<keyof VersionCounters, number | bigint>>;
   let uses = 0;
   let helped = 0;
+  let unassessed = 0;
   const versions = rows
     .map((r) => {
       const u = Number(r.use_count);
       const h = Number(r.help_count);
+      const n = Number(r.unassessed_count);
       uses += u;
       helped += h;
-      return { version: r.version, ...usageStats(u, h) };
+      unassessed += n;
+      return { version: r.version, ...usageStats(u, h, n) };
     })
     .sort((a, b) => semver.rcompare(a.version, b.version));
   const bySource = usageBySource(db, artifactId);
   const assigned = assignedOf(bySource);
   return {
     versions,
-    total: usageStats(uses, helped),
+    total: usageStats(uses, helped, unassessed),
     assigned,
     all_uses: uses + assigned.uses,
     by_source: bySource,

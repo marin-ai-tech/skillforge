@@ -21,7 +21,7 @@ A skill call is a `tool_use` with `name: "Skill"` and `input.skill`. A skill pre
 
 ## What is uploaded
 
-Each fact is exactly `{ skill, session_key, used_at, verification, basis, model }`. `model` is the model that called the skill: `message.model` of the Claude Code line with the call (never `<synthetic>`) or `modelID` of the OpenCode message; for an sdlc stage skill, the model that ran the stage command; a skill preloaded to a subagent through `skills:` has none. The provider, tokens, cost and message text are not sent. Add `--no-model` to send no model at all. `session_key` is the first 32 hex characters of `sha256(sessionId)` — the raw session id never leaves your machine. Prompts, commands, paths and cwd are never sent. Without `--include-local`, private local skill names are never sent either; those skills are counted only as `skipped_unknown` (a number, no names). With the flag, see **Shadow skills and privacy**.
+Each fact is exactly `{ skill, session_key, used_at, verification, basis, model, version }`. `model` is the model that called the skill: `message.model` of the Claude Code line with the call (never `<synthetic>`) or `modelID` of the OpenCode message; for an sdlc stage skill, the model that ran the stage command; a skill preloaded to a subagent through `skills:` has none. The provider, tokens, cost and message text are not sent. Add `--no-model` to send no model at all. `session_key` is the first 32 hex characters of `sha256(sessionId)` — the raw session id never leaves your machine. Prompts, commands, paths and cwd are never sent. Without `--include-local`, private local skill names are never sent either; those skills are counted only as `skipped_unknown` (a number, no names). With the flag, see **Shadow skills and privacy**.
 
 ```bash
 skillforge sessions import --dry-run --json
@@ -41,7 +41,7 @@ Without `--include-local`, `skillforge sessions import` sends only facts for ski
 
 With `--include-local`, the CLI also sends `local_facts`: the skill name and a fingerprint of the `SKILL.md` body (`mainFileFingerprint`, the same value as a version's `body_sha256`; metadata at the start of the file (frontmatter) is excluded). A local copy whose body fingerprint matches a registry version you can see is counted for that registry skill, not as a shadow skill.
 
-An administrator sees a summary on the inventory page (`GET /api/v1/admin/shadow-skills`): name, fingerprint, and counts of people, agents, sessions and checks passed — never usernames. A skill is named only when at least two people sent it; skills of a single person are one number, without names. You see only your own shadow skills in My space (`GET /api/v1/me/shadow-skills`).
+An administrator sees a summary on the inventory page (`GET /api/v1/admin/shadow-skills`): name, fingerprint, and counts of people, agents, sessions and checks passed — never usernames. A skill is named only when at least two people sent it; skills of a single person are one number, without names. You see only your own shadow skills in My workspace (`GET /api/v1/me/shadow-skills`).
 
 The server deletes session facts, shadow skill data and session records older than `SKILLFORGE_SESSION_DATA_RETENTION_DAYS` (default 365, including data already stored). Set the variable to `0` to keep everything. A fact or record older than the limit is refused on intake.
 
@@ -55,7 +55,7 @@ Message text, command text, paths, `cwd` and the raw session id never leave your
 
 The metrics panel of a skill shows a comparison of sessions with that skill and without it, per agent and model. A model is named only when at least two people reported it, as in **By model**. Shares (the green-check rate and the average context cost) are shown only when each side has at least 20 sessions from 3 people; otherwise the panel says "Not enough data" and does not show shares. Under the table: this is a link, not a cause: sessions with the skill may differ in other ways. See [Ablation](getting-started/ablation-report).
 
-You can see your own records in My space. `DELETE /api/v1/me/session-facts` also deletes your session records (with `?source=`, only that source). The retention limit `SKILLFORGE_SESSION_DATA_RETENTION_DAYS` (default 365, `0` keeps everything) applies to records by `started_at`, including records already stored. A record older than the limit is refused on intake.
+You can see your own records in My workspace. `DELETE /api/v1/me/session-facts` also deletes your session records (with `?source=`, only that source). The retention limit `SKILLFORGE_SESSION_DATA_RETENTION_DAYS` (default 365, `0` keeps everything) applies to records by `started_at`, including records already stored. A record older than the limit is refused on intake.
 
 ## Definitions
 

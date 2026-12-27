@@ -7,8 +7,8 @@ CLI command and the API.
 
 ## Privacy
 
-Session transcripts stay on your machine. The CLI parses Claude Code and OpenCode session logs locally and uploads
-these fields per use of a skill that is visible in the registry:
+Session transcripts stay on your machine. The CLI parses Claude Code, OpenCode and Qwen Code session logs locally and
+uploads these fields per use of a skill that is visible in the registry:
 
 | Field | Content |
 |---|---|
@@ -57,6 +57,7 @@ appear in `--dry-run` or `--json`.
 | `sessions_count` | distinct `session_key` values across all reporters |
 | `invoked_sessions_count` | sessions with at least one `invoked` fact; with `preloaded_sessions_count` (only `preloaded` facts) they make `sessions_count` |
 | `assigned_uses`, `assigned_repeats` | uses and repeats of usage reports with basis `assigned`; they are not in `uses` or Transfer Rate, and reports are never added to sessions |
+| `unassessed_uses` | the part of `uses` reported without measuring the benefit (`helped: null`); not in Transfer Rate |
 | `users_count` | distinct reporters |
 | Verification Pass Rate | `round(pass / (pass + fail), 3)`; empty (shown as "—") when pass + fail = 0 |
 | Skill Age | whole days from the first version's `published_at` to now |
@@ -100,6 +101,10 @@ otherwise. When no such command ran, the fact is `none` and does not count towar
 | a fact already uploaded (same reporter, artifact, `session_key` and `used_at`) | counted as `duplicates`; uploads are idempotent |
 | `SKILLFORGE_SESSION_DATA_RETENTION_DAYS` | default 365: session facts, shadow facts and session records (by `started_at`) older than this many days are deleted on start and once a day; `0` keeps everything; applies to data already stored; older facts and records are also refused on intake |
 
+Session records (`--include-sessions`) have limits of their own: at most 200 records in one batch
+(`400 batch_too_large`), 20 000 skill entries in one request (`400 too_many_skills`), a body of 512 KiB (`413`) and
+2000 new records per user per UTC day (`429 rate_limited`).
+
 ## CLI
 
 ```bash
@@ -123,7 +128,8 @@ skillforge sessions import [--harness claude-code|opencode|qwen] [--root <dir>] 
   server answers `404`, the CLI prints `server does not accept session records` and still exits 0
   after the facts.
 
-Exit codes: 0 success, 2 bad arguments, 3 no registry configured, 4 not signed in, 6 sessions root not found.
+Exit codes: 0 success, 2 bad arguments, 3 no registry configured or the server is
+unreachable, 4 not signed in, 6 sessions root not found.
 
 ## API
 

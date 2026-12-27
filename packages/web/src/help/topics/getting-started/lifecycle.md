@@ -22,7 +22,7 @@ Every artifact carries a lifecycle status used for governance and ablation. The 
 
 ## Who changes status
 
-Contributors publish immutable versions that land as candidate. Reviewers and admins use the lifecycle panel on the artifact card or the `/lifecycle` board to promote, reject, age, mark zombie, retire, revalidate, or restore. Viewers see status chips but never transition buttons. Transitions require `POST /api/v1/artifacts/:type/:name/transitions` with reviewer+ auth; retired and zombie require a reason. The author of the latest version cannot promote it to active (`403 self_promotion_forbidden`): another reviewer does it. An admin may promote their own publication only with a reason, and the audit entry is marked `self_promotion` (in local single-user mode the reason is optional).
+Contributors publish immutable versions that land as candidate. Reviewers and admins use the lifecycle panel on the artifact card or the `/lifecycle` board to promote, reject, age, mark zombie, retire, revalidate, or restore. Viewers see status chips but never transition buttons. Transitions require `POST /api/v1/artifacts/:type/:name/transitions` with reviewer+ auth; retired and zombie require a reason. The author of the latest version cannot promote it to active (`403 self_promotion_forbidden`): another reviewer does it. An admin may promote their own publication only with a reason, and the audit entry is marked `self_promotion` (in local single-user mode the reason is optional). While the security scan of the latest version is `fail` and no reviewer has cleared the findings, the move to active answers `409 security_not_cleared` ([Quality](getting-started/quality)).
 
 ## Aging policy and validation
 

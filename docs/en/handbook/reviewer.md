@@ -51,7 +51,8 @@ Open the artifact page and read it in this order:
 1. **Overview**: description, provenance, the Agents section, and the rendered main file.
 2. **Quality**: the A–D grade and its checks, the security scan verdict (**pass**, **warn**, **fail**) with each
    finding's rule, file and line, the context cost, and possible duplicates. For a hook, read the risk table: event,
-   matcher, type, action, timeout and the risk labels.
+   matcher, type, action, timeout and the risk labels. On a **fail**, **Mark findings as false positives** records your
+   reason; use it only when every blocking finding is a false positive.
 3. **Versions**: **Compare versions** shows the files added, removed or changed and the diff of each file since the
    previous version.
 4. **Evidence**: gate, run, diff, review, eval and ablation links, and the Transfer Rate.
@@ -76,6 +77,10 @@ status, and no findings does not mean the artifact is safe. See [Quality and sec
 You cannot promote a version you published yourself: the button is disabled with a hint, and the API answers
 `403 self_promotion_forbidden`. Another reviewer promotes it. An admin may promote their own publication with a
 required reason, and the audit entry is marked `self_promotion`.
+
+If the security scan is **fail**, the move to `active` is refused with `409 security_not_cleared` until a reviewer who
+did not publish the version clears the findings. See
+[Security clearance](../09-quality-and-security.md#security-clearance).
 
 ## Validate a version
 
@@ -124,8 +129,7 @@ marketplace connect command to share with your team.
 - **Comments**: you can delete any comment. The body is cleared, replies stay, and the deletion is audited as
   `comment_delete`.
 - **Eval gate**: owners can turn the acceptance gate on, but only a reviewer or admin can turn it off.
-- **Holds and the board** are yours; the lifecycle policy, the sweep and the policies on `/admin/lifecycle` belong to
-  admins.
+- **Holds and the board** are yours; the sweep and the **Registry policies** page (`/admin/lifecycle`) belong to admins.
 
 ## See also
 

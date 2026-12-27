@@ -6,7 +6,7 @@ related: pages/publish, getting-started/artifact-types
 
 ## What it means
 
-Advisory: the main file body is estimated at more than 5000 tokens (about 20 000 characters). Long bodies are loaded into the agent context on every use and crowd out the actual task. Severity label: **Advisory**. Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in.
+Advisory: the main file body is estimated at more than 5000 tokens (about 20 000 characters). Long bodies are loaded into the agent context on every use and crowd out the actual task. Severity label: **Advisory**, level `warn` (costs 15 points of the score). Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in.
 
 ## Common causes
 

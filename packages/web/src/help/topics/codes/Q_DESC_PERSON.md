@@ -6,7 +6,7 @@ related: pages/publish, getting-started/artifact-types
 
 ## What it means
 
-Advisory: the `description` is written in the first person (`I can...`, `We will...`) or addresses the reader with `you can use this`. Descriptions are matched by an agent, not read by a person, so third-person task wording works better. Severity label: **Advisory**. Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in.
+Advisory: the `description` is written in the first person (`I can...`, `We will...`) or addresses the reader with `you can use this`. Descriptions are matched by an agent, not read by a person, so third-person task wording works better. Severity label: **Advisory**, level `info` (costs 5 points of the score). Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in.
 
 ## Common causes
 

@@ -25,7 +25,7 @@ Agents administration (`/admin/agents`) lets administrators register **server** 
 
 ## Common tasks
 
-1. Sign in as admin and open Agents admin from the user menu (`menu-admin-agents`).
+1. Sign in as admin and open Server agents from the user menu (`menu-admin-agents`).
 2. Confirm roots are listed; if disabled, configure the environment variable and restart.
 3. Enter a kebab-case name and an absolute path under a root, then submit. On success a notice appears and a row is added.
 4. Intentionally try a path outside roots to verify `admin-error` shows `path_outside_roots`.

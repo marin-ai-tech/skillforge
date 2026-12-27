@@ -4,13 +4,13 @@ The metrics dashboard shows, across the whole registry, how artifacts are used a
 verification pass rate, transfer rate, ablation uplift and a token estimate. The numbers come from three sources:
 session facts uploaded by the CLI ([Session metrics](16-session-metrics.md)), usage reports, and ablation evidence
 ([Skill evals](17-skill-evals.md)). This page defines each metric and describes the `/metrics` page, the artifact
-card panel, the API, the export, the report for management, and likes and the artifact rating.
+card panel, the API, the export, the report for management, how to report usage, and likes and the artifact rating.
 
 ## Definitions
 
 | Metric | Meaning | Source |
 |---|---|---|
-| Transfer Rate | helped / uses across all versions; empty when uses = 0 | usage reports |
+| Transfer Rate | helped / assessed uses across all versions; empty when no use was assessed | usage reports |
 | Ablation Score | `uplift` of the latest ablation evidence; empty when there is none | ablation evidence |
 | Skill Age | days since the artifact was created | registry timestamps |
 | Verification Pass Rate | pass / (pass + fail) over session facts; empty when there are none | session facts |
@@ -67,13 +67,48 @@ GET /api/v1/metrics/overview?type&status&team&q&sort&order&limit&offset
 `transfer_rate`, `ablation_score`, `token_cost`, `token_efficiency`, `token_cost_estimated`) plus the session
 metrics.
 
+`unassessed_uses`, in the totals, in every row and as the last column of the export, is the part of `uses` whose benefit
+was not measured (`helped: null` in the report). Transfer Rate and Token Efficiency leave it out.
+
+A bad `sort` answers `400 sort_invalid`; any other bad parameter answers `400 query_invalid`.
+
+## Reporting usage
+
+A usage report says how many times an artifact was applied and how many times it helped. It feeds the uses, the helped
+count and Transfer Rate. Send it from the **Evidence** tab of the artifact page, with the CLI, through the API or with
+the MCP tool `record_usage` ([MCP](13-mcp.md)):
+
+```bash
+skillforge report-usage skill/pdf-tools --uses 10 --helped 7 --report-id run-42
+skillforge report-usage skill/pdf-tools --uses 3 --not-assessed
+curl -X POST "$SKILLFORGE_URL/api/v1/artifacts/skill/pdf-tools/usage" \
+  -H "Authorization: Bearer $SKILLFORGE_TOKEN" -H "Content-Type: application/json" \
+  -d '{"uses": 3, "helped": null, "report_id": "run-43"}'
+```
+
+- `uses` is a whole number from 0 to 100000. `helped` is required: a whole number from 0 to `uses`, or `null`.
+- `helped: 0` says that the artifact did not help. `helped: null` (`--not-assessed` in the CLI, **Benefit not assessed**
+  in the form) says that it was applied but the benefit was not measured: the use counts, and Transfer Rate does not
+  change.
+- `version` is the latest one by default. `source` (up to 64 characters) names where the report comes from.
+- `report_id` (up to 128 characters) makes a repeat safe: a second report with the same id is not counted, and the
+  answer is `200` with the first report. A new report answers `201`.
+- `basis` is `loaded` when the artifact was really applied or `assigned` when it was only given to a role. Assigned
+  reports are shown apart and do not change the uses or Transfer Rate.
+- One person can send up to 200 reports per artifact a day (UTC); then the answer is `429 rate_limited`.
+
+The answer holds `version`, `use_count`, `help_count`, `transfer_rate`, `unassessed_count` and `report`, the report as
+stored. A bad field answers `400 usage_invalid` with a `message` that names the rules. A server older than 0.9.3 refuses
+`helped: null` and records nothing.
+
 ## Export
 
 ```
 GET /api/v1/metrics/export?format=csv|json
 ```
 
-Takes the same filters and sort as the board, without pagination, up to 5000 rows.
+Takes the same filters and sort as the board, without pagination, up to 5000 rows. Another `format` answers
+`400 format_invalid`.
 
 - Signed-in users only: anonymous requests get `401`, MCP tokens get `403 mcp_token_forbidden`.
 - JSON: `{ generated_at, truncated, columns, items }`.
@@ -105,7 +140,7 @@ Without a flag it prints a table; `--json` prints the overview, `--csv` download
 - a table by artifact;
 - `active`, `aging` and `zombie` artifacts nobody used in the period.
 
-The same data as JSON: `GET /api/v1/admin/report?days=30` (`days` 1–365). The context estimate is sessions ×
+The same data as JSON: `GET /api/v1/admin/report?days=30` (`days` 1–365, 30 by default). The context estimate is sessions ×
 (the every-turn cost + the when-used cost) from the Quality tab's context cost, so real use can be higher. In-app
 help: `pages/admin-report`.
 

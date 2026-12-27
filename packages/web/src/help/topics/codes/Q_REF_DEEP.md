@@ -6,7 +6,7 @@ related: pages/publish, getting-started/artifact-types
 
 ## What it means
 
-Advisory: a file referenced from `SKILL.md` itself references another Markdown file in the bundle, so an agent needs two hops to reach the content. The report lists the second-level referencing file. Applies to skills only. Severity label: **Advisory**. Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in.
+Advisory: a file referenced from `SKILL.md` itself references another Markdown file in the bundle, so an agent needs two hops to reach the content. The report lists the second-level referencing file. Applies to skills only. Severity label: **Advisory**, level `warn` (costs 15 points of the score). Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in.
 
 ## Common causes
 

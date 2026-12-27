@@ -6,7 +6,7 @@ related: getting-started/install, getting-started/cli, pages/artifact, getting-s
 
 ## What it does
 
-Shows and copies the install command for the selected runtime. Files and translated commands or agents use `skillforge install <type>/<name> --runtime <id>`: the CLI writes into that agent's directory and translates commands and agents to its format (trimmed keys are listed in a warning); see [Agent support](getting-started/agent-support) for what each runtime accepts. For hooks and plugins the Claude Code row shows `/plugin install <plugin>@<marketplace>`: Claude Code is the one agent with a plugin marketplace. Settings profiles target Claude Code settings and show `skillforge settings apply`. An `mcp-server` has no install command yet: every row explains that the server is configured in the agent by hand.
+Shows and copies the install command for the selected runtime. Files and translated commands or agents use `skillforge install <type>/<name> --runtime <id>`: the CLI writes into that agent's directory and translates commands and agents to its format (trimmed keys are listed in a warning); see [Agent support](getting-started/agent-support) for what each runtime accepts. For hooks and plugins the Claude Code row shows `/plugin install <plugin>@<marketplace>`: Claude Code is the one agent with a plugin marketplace. Settings profiles target Claude Code settings and show `skillforge settings apply`. An `mcp-server` has no install command yet: every row explains that the server is configured in the agent by hand. A `rule` becomes a file in the agent's rules folder, or a SkillForge block in the shared file of Codex, Gemini CLI and Qwen Code. An `a2a-agent` is not installed: a client calls it at the address on the artifact page.
 
 ## When to use
 

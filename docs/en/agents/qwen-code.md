@@ -96,6 +96,12 @@ translation".
 `--mcp` is not supported for Qwen Code: `skillforge agent scan --runtime qwen --mcp` exits with code 1 and lists the
 runtimes whose MCP configs are read (Claude Code, Codex, Cursor and OpenCode).
 
+## Session metrics
+
+`skillforge sessions import --harness qwen` reads Qwen Code's own session journals (default folder `~/.qwen/projects`;
+change it with `--root`). It uploads successful skill calls and, with `--include-sessions`, one record per session.
+Preview with `--dry-run` first. See [Session metrics](../16-session-metrics.md).
+
 ## Known limits
 
 - Positional command arguments are not translated.

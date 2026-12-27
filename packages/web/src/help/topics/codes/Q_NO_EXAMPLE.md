@@ -6,7 +6,7 @@ related: pages/publish, getting-started/artifact-types
 
 ## What it means
 
-Advisory: the main file has neither a fenced code block nor a heading containing `example`. Agents follow concrete input/output samples far more reliably than prose alone. Applies to skills and commands. Severity label: **Advisory**. Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in.
+Advisory: the main file has neither a fenced code block nor a heading containing `example`. Agents follow concrete input/output samples far more reliably than prose alone. Applies to skills and commands. Severity label: **Advisory**, level `info` (costs 5 points of the score). Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in.
 
 ## Common causes
 

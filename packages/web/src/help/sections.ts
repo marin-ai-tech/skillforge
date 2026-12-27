@@ -57,6 +57,7 @@ const GUIDE_ORDER = [
   "getting-started/starter-packs",
   "shortcuts/keyboard",
   "getting-started/upload-artifacts",
+  "getting-started/a2a-agents",
   "getting-started/versions-and-digests",
   "getting-started/channels-and-pinning",
   "getting-started/metadata",
@@ -73,6 +74,7 @@ const GUIDE_ORDER = [
   "getting-started/comments-and-threads",
   "getting-started/notifications-and-watch",
   "getting-started/evidence-and-usage",
+  "getting-started/rating-and-likes",
   "getting-started/skill-evals",
   "getting-started/eval-gate",
   "getting-started/eval-orchestrator",
@@ -80,6 +82,7 @@ const GUIDE_ORDER = [
   "getting-started/ablation-report",
   "getting-started/reading-metrics",
   "getting-started/session-metrics",
+  "getting-started/shadow-skills",
   "getting-started/overhang",
   "getting-started/run-outputs",
   "getting-started/teams",
@@ -94,6 +97,7 @@ const GUIDE_ORDER = [
   "getting-started/sdlc-registry",
   "getting-started/notifications-for-plugins",
   "getting-started/self-hosting",
+  "getting-started/server-update-and-stops",
   "getting-started/purge",
 ];
 

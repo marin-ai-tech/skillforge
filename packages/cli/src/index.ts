@@ -729,7 +729,11 @@ addGlobals(
     .description("Report how often an artifact was applied and how often it helped (Transfer Rate)")
     .argument("<type/name>", "Artifact id, e.g. skill/pdf-tools")
     .option("--uses <n>", "Times the artifact was applied (0..100000)")
-    .option("--helped <m>", "Times it helped (0..uses)")
+    .option("--helped <m>", "Times it helped (0..uses); 0 means it did not help")
+    .option(
+      "--not-assessed",
+      "Instead of --helped: the benefit was not measured; the uses count, Transfer Rate does not change",
+    )
     .option("--version <version>", "Version (default: latest)")
     .option("--source <source>", "Report source label (max 64 chars)")
     .option(
@@ -746,6 +750,7 @@ addGlobals(
     opts: {
       uses?: string;
       helped?: string;
+      notAssessed?: boolean;
       version?: string;
       source?: string;
       reportId?: string;

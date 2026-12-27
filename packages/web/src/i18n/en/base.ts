@@ -211,6 +211,10 @@ export const base = {
     usageTitle: "Usage of",
     uses: "Uses",
     helped: "Helped",
+    notAssessed: "Not assessed",
+    benefitNotAssessed: "Benefit not assessed",
+    unassessedLine: (uses: number) =>
+      `Benefit not assessed: ${uses} ${uses === 1 ? "use" : "uses"} — counted in Uses, not in Transfer Rate.`,
     transferRate: "Transfer Rate",
     allVersions: "All versions (uses / helped · rate)",
     bySource: "By source",
@@ -221,6 +225,7 @@ export const base = {
       reporters: "Reporters",
       uses: "Uses",
       helped: "Helped",
+      notAssessed: "Not assessed",
       rate: "Transfer Rate",
     },
     bySourceGap: "Part of the uses was recorded without reports (for example by an import).",
@@ -253,7 +258,7 @@ export const base = {
       unauthorized: "Sign in to continue.",
       not_found: "The artifact or version was not found.",
       usage_invalid:
-        "Uses must be a whole number from 0 to 100000 and helped must not exceed uses.",
+        "Uses must be a whole number from 0 to 100000 and helped must not exceed uses. If you did not measure the benefit, tick “Benefit not assessed”.",
       rate_limited:
         "Daily limit of 200 usage reports for this artifact reached. Try again tomorrow (UTC).",
       request_failed: "The request failed. Try again.",

@@ -14,7 +14,7 @@ export type ScoreInputs = {
   /** Session-fact pass/fail counts (all time). */
   pass: number;
   fail: number;
-  /** Transfer Rate from counted usage; null when there are no counted uses. */
+  /** Transfer Rate from counted usage; null when no counted use was assessed. */
   transfer: number | null;
   usedLikes: number;
   otherLikes: number;

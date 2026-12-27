@@ -185,10 +185,10 @@ test("usage: counters, Transfer Rate, report_id idempotency, boundaries", async 
   assert.equal((await anon("POST", `${A}/usage`, { uses: 1, helped: 0 })).status, 401);
 
   const v = await version("0.1.0");
-  assert.deepEqual(v.usage, { uses: 16, helped: 12, transfer_rate: 0.75 });
+  assert.deepEqual(v.usage, { uses: 16, helped: 12, transfer_rate: 0.75, unassessed_uses: 0 });
   assert.equal(v.use_count, 16);
   const zero = await version("0.2.0");
-  assert.deepEqual(zero.usage, { uses: 0, helped: 0, transfer_rate: null });
+  assert.deepEqual(zero.usage, { uses: 0, helped: 0, transfer_rate: null, unassessed_uses: 0 });
 });
 
 test("usage: latest by default; per-version summary and total; card", async () => {
@@ -200,9 +200,9 @@ test("usage: latest by default; per-version summary and total; card", async () =
   const by = Object.fromEntries(s.data.versions.map((x) => [x.version, x]));
   assert.equal(by["0.1.0"].uses, 16);
   assert.equal(by["0.3.0"].uses, 4);
-  assert.deepEqual(s.data.total, { uses: 20, helped: 13, transfer_rate: 0.65 });
+  assert.deepEqual(s.data.total, { uses: 20, helped: 13, transfer_rate: 0.65, unassessed_uses: 0 });
   const card = (await api("GET", A)).data;
-  assert.deepEqual(card.usage_total, { uses: 20, helped: 13, transfer_rate: 0.65 });
+  assert.deepEqual(card.usage_total, { uses: 20, helped: 13, transfer_rate: 0.65, unassessed_uses: 0 });
 });
 
 test("usage: no more than 200 reports per day per (author, artifact) pair", async () => {

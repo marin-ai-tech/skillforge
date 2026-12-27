@@ -21,7 +21,7 @@ automation cannot see.
 - Before a series: start a registry ([Self-hosting](03-self-hosting.md) or
   `npm run local:start`) and create the roles above
   ([Cookbook](21-cookbook.md), recipe 1). Automated pass: `npm run e2e:mvp`,
-  `npm run simulate:mvp`, full suite — `npx playwright test --project=Edge`.
+  `npm run simulate:mvp`, full suite — `npx playwright test`.
 
 ## A. Access and roles
 
@@ -144,7 +144,7 @@ automation cannot see.
 | K.1 | P0 | Version purge: reason + exact confirm | "Purged"; `version-purged` badge; version emptied | e2e/purge |
 | K.2 | P0 | Artifact purge: full dialog | `artifact-purged` tombstone; audit cascade | e2e/purge |
 | K.3 | P1 | viewer/contributor: purge buttons | No trigger rendered (admin only) | e2e/purge |
-| K.4 | P1 | Metadata: labels/description via MetadataPanel | Changes on the card and in audit; no new version | — |
+| K.4 | P1 | Metadata: display name, description, tags and agents in the metadata panel; **Reset** | Changes on the card and in audit; no new version; a reset field shows the latest version's value again | — |
 | K.5 | P2 | Purge + `delete_backups`: backup removed | `backups_deleted` in the result | node |
 
 ## L. Administration
@@ -181,6 +181,20 @@ automation cannot see.
 | O.2 | P1 | Double-submitting forms (publish, comment) | Single record; buttons disabled in flight | — |
 | O.3 | P2 | `E2E_PORT` occupied by a foreign server | global-setup fails with a clear error | node (global-setup) |
 | O.4 | P2 | Very long inputs (name, search, comment) | Validation/truncation, no layout breakage | — |
+
+## P. Rules, news, packs, A2A and security clearance
+
+| ID | Pri | Steps | Expected | Auto |
+|---|---|---|---|---|
+| P.1 | P1 | `install rule/<name>` for every runtime | Files for claude-code, cursor, opencode; one block in `AGENTS.md`/`GEMINI.md`/`QWEN.md` for codex, gemini, qwen, the text around it untouched; refused with a reason for devin and reckon | node |
+| P.2 | P1 | Copy a published skill into a project by hand, then `install` it | `Adopted …` and a lock entry; with one changed file — exit code 5 | node |
+| P.3 | P1 | Two profiles: `login --profile`, a `.skillforge/profile` file, `profile list` | The file chooses the profile; `default` is not moved; tokens are never printed | node |
+| P.4 | P1 | Evidence tab: report 10 uses, 7 helped; then 3 uses with **Benefit not assessed** | Uses 13; Transfer Rate stays 70%; the panel names 3 uses that were not assessed | node |
+| P.5 | P1 | `/news` after a new stable version; **Only my artifacts**; `skillforge news` | The item with its release notes; the filter keeps own artifacts; the CLI prints the same | node |
+| P.6 | P1 | Method pack: `/packs`, `pack install <name>@<version> --role <role>` | Pinned versions installed; `sync` does not move them | node |
+| P.7 | P2 | Without and with an A2A policy: `a2a register <name> --card-url <url>` | Refused, then registered as a `candidate`; nothing to install | node |
+| P.8 | P1 | Version with security verdict **fail**: promote; the author clears; another reviewer clears with a reason | `security_not_cleared`; `self_clearance_forbidden`; then the promotion works and the verdict stays **fail** | node |
+| P.9 | P2 | `sessions import --harness qwen --dry-run` | Facts printed, nothing uploaded | node |
 
 ## See also
 

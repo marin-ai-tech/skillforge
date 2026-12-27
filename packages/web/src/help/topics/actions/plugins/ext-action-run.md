@@ -6,7 +6,7 @@ related: getting-started/review-assistant, actions/plugins/ext-action-decision
 
 ## What it does
 
-Posts the current artifact version to the review-assistant plugin queue. Several external reviewers (different models) audit the prompt against a checklist, the judge merges their findings with an agreement measure, and the run is recorded as evidence on the version.
+Posts the current artifact version to the review-assistant plugin queue. Several external reviewers (different models) audit the prompt against a checklist, the judge merges their findings with an agreement measure, and the run is recorded as evidence on the version. For a skill, the built-in `llm` reviewer joins when the model check is on. A check by the model alone is not recorded as evidence.
 
 ## When to use
 

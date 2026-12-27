@@ -24,7 +24,7 @@ The My agents page (`/me/agents`) is your cabinet inventory of named agent snaps
 
 ## Common tasks
 
-1. Sign in and open Agents from the user menu (`menu-agents`) or go to `/me/agents`.
+1. Sign in and open My agents from the user menu (`menu-agents`) or go to `/me/agents`.
 2. Click Add agent, enter a kebab-case name, optionally pick a runtime, choose a local folder, and submit (`agent-add-submit`). On success the app navigates to `/me/agents/<name>`.
 3. Open a row to inspect item statuses, publish local-only skills, or copy install commands.
 4. Delete a snapshot you no longer need; catalog artifacts already published stay in the registry.

@@ -6,7 +6,7 @@ related: pages/publish, actions/publish/issue-help, getting-started/artifact-typ
 
 ## What it means
 
-Blocking error: after `{templates}` are filled in, the `url` must be `https`, carry no user name or password, no query parameter named `key`, `token`, `secret`, `password`, `auth`, `sig` or `api_key`, and not point to `localhost`, `127.0.0.1` or `*.localhost`. Severity label: **Blocking**.
+Blocking error: after `{templates}` are filled in, the `url` must be `https`, carry no user name or password, no query parameter named `key`, `token`, `secret`, `password`, `auth`, `sig` or `api_key`, and not point to `localhost`, `127.0.0.1`, `[::1]` or `*.localhost`. Severity label: **Blocking**.
 
 ## Common causes
 

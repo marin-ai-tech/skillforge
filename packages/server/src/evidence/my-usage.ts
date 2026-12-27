@@ -11,6 +11,8 @@ export type MyUsageItem = {
   uses: number;
   helped: number;
   not_helped: number;
+  /** usage-not-assessed: the part of `uses` whose benefit was not measured; not in `not_helped`. */
+  unassessed_uses: number;
   /** usage-breakdown: uses of the assigned reports; `uses` and `helped` count only the counted ones. */
   assigned_uses: number;
   basis: { loaded: number; assigned: number; unspecified: number };
@@ -35,6 +37,7 @@ type Row = {
   reports: number | bigint;
   uses: number | bigint;
   helped: number | bigint;
+  unassessed_uses: number | bigint;
   assigned_uses: number | bigint;
   loaded: number | bigint;
   assigned: number | bigint;
@@ -56,13 +59,15 @@ function lastVersion(db: Database, reporter: string, artifactId: string): string
 function toItem(db: Database, reporter: string, r: Row): MyUsageItem {
   const uses = Number(r.uses);
   const helped = Number(r.helped);
+  const unassessed = Number(r.unassessed_uses);
   return {
     type: r.type,
     name: r.name,
     reports: Number(r.reports),
     uses,
     helped,
-    not_helped: uses - helped,
+    not_helped: uses - unassessed - helped,
+    unassessed_uses: unassessed,
     assigned_uses: Number(r.assigned_uses),
     basis: {
       loaded: Number(r.loaded),
@@ -85,6 +90,7 @@ export function myUsageSummary(db: Database, viewer: NonNullable<Viewer>): MyUsa
               COUNT(*) AS reports,
               SUM(CASE WHEN r.basis = 'assigned' THEN 0 ELSE r.uses END) AS uses,
               SUM(CASE WHEN r.basis = 'assigned' THEN 0 ELSE r.helped END) AS helped,
+              SUM(CASE WHEN r.basis = 'assigned' OR r.assessed = 1 THEN 0 ELSE r.uses END) AS unassessed_uses,
               SUM(CASE WHEN r.basis = 'assigned' THEN r.uses ELSE 0 END) AS assigned_uses,
               SUM(CASE WHEN r.basis = 'loaded' THEN 1 ELSE 0 END) AS loaded,
               SUM(CASE WHEN r.basis = 'assigned' THEN 1 ELSE 0 END) AS assigned,

@@ -3,6 +3,21 @@
 All notable changes to SkillForge. Versions follow [Semantic Versioning](https://semver.org/); while the major version
 is 0, a minor version may change behavior.
 
+## 0.9.3 — 2026-12-27
+
+### Added
+- A usage report can say that the benefit was not measured: `helped: null` in `POST …/usage` and in the MCP tool `record_usage`, `skillforge report-usage --not-assessed`, **Benefit not assessed** in the form on the Evidence tab. Such a use counts as a use everywhere and stays out of Transfer Rate, Token Efficiency and the lifecycle rule `low_transfer`; with no assessed uses the rate is empty, not 0. `helped: 0` still means that the skill did not help, and stored reports keep their meaning. Responses, the metrics export (last column) and the web page show the number of such uses (`unassessed_uses`; `unassessed_count` next to `use_count`). An older server refuses `helped: null` and records nothing; to check support, look for `"null"` in the type of `helped` of `record_usage` in `tools/list`.
+- The answer to a usage report includes `report`, the report as stored: for a repeated `report_id` it is the first one, which stays. `usage_invalid` now has a `message` that names the rules of the fields.
+- New help topics in both languages: the artifact rating and likes, registering an A2A agent, shadow skills, and updating the server and finding why it stopped. The CLI topic starts with a map of all commands.
+- A [CLI reference](docs/en/23-cli-reference.md): every command with its options, exit codes and environment variables. A test compares it with `--help`.
+
+### Changed
+- The documentation, the in-app help and the screenshots are checked against the code of this release: nine artifact types, rules in every agent, the Registry policies page, security clearance, session records, the reasons of a refused promotion. New screenshots of News and My workspace.
+
+### Fixed
+- The help assistant reads long help topics to the end. It used to get only the first 6000 characters of a topic, so it did not know, for example, the CLI exit codes. Now it gets the introduction, the sections closest to the question and the names of the sections left out.
+- The help assistant finds the topic of a code by its name, such as `E_MCP_POLICY`, instead of a neighbouring one, and knows about MCP servers, rules and A2A agents.
+
 ## 0.9.2 — 2026-12-14
 
 ### Added

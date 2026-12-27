@@ -48,6 +48,27 @@ test("every SELECT from artifact_usage_reports names basis or is listed with a r
   assert.deepEqual(unlisted, [], "a reader that ignores the report basis");
 });
 
+// usage-not-assessed: a use may come without an assessment (`helped: null`, stored as helped 0 + assessed 0). A query that
+// takes `help_count` or `helped` without the matching `unassessed_count` or `assessed` reads such a use as «did not help».
+test("every query that reads help_count or helped also names the unassessed uses", () => {
+  const forgetful = [];
+  let readers = 0;
+  for (const file of files(SRC)) {
+    const rel = relative(SRC, file).split("\\").join("/");
+    for (const lit of literals(readFileSync(file, "utf8"))) {
+      if (!/\bSELECT\b/.test(lit)) continue;
+      for (const [counter, pair] of [["help_count", "unassessed_count"], ["helped", "assessed"]]) {
+        const reads = counter === "helped" ? lit.includes("artifact_usage_reports") && /\bhelped\b/.test(lit) : lit.includes(counter);
+        if (!reads) continue;
+        readers++;
+        if (!new RegExp(`\\b${pair}\\b`).test(lit)) forgetful.push(`${rel}: ${lit.replace(/\s+/g, " ").slice(0, 120)}`);
+      }
+    }
+  }
+  assert.ok(readers >= 8, `the scan found ${readers} readers; it must see the known ones`);
+  assert.deepEqual(forgetful, [], "a reader that takes an unassessed use for «did not help»");
+});
+
 test("every listed exception still exists (a stale entry hides nothing)", () => {
   for (const [f, fragment] of EVERY_BASIS) {
     const text = readFileSync(join(SRC, ...f.split("/")), "utf8");

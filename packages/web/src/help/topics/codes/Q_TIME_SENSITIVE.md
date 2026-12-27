@@ -6,7 +6,7 @@ related: pages/publish, getting-started/artifact-types
 
 ## What it means
 
-Advisory: the text contains wording that goes stale, such as `as of 2025`, `after March 2024`, `the latest version`, `this year` or `currently supported`. The report shows the file and line of each hit. Severity label: **Advisory**. Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in.
+Advisory: the text contains wording that goes stale, such as `as of 2025`, `after March 2024`, `the latest version`, `this year` or `currently supported`. The report shows the file and line of each hit. Severity label: **Advisory**, level `info` (costs 5 points of the score). Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in.
 
 ## Common causes
 

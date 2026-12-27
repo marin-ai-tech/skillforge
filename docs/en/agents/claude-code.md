@@ -156,8 +156,8 @@ config larger than 32 MiB is reported as unreadable instead of being read.
 ## Other Claude Code features
 
 - **Session metrics.** `skillforge sessions import --harness claude-code` counts registry skill calls in local
-  Claude Code session logs (`~/.claude/projects`) and uploads only a few fact fields. The supported harnesses
-  are `claude-code` and `opencode`. See [Session metrics](../16-session-metrics.md).
+  Claude Code session logs (`~/.claude/projects`) and uploads only a few fact fields. Qwen Code and OpenCode
+  have their own harnesses. See [Session metrics](../16-session-metrics.md).
 - **Drafts from sessions.** `skillforge harvest sessions --out <dir> --name <name>` reads what you typed in local
   Claude Code logs and writes a draft rule on disk without contacting the registry; with `--type skill` it writes a
   draft skill.

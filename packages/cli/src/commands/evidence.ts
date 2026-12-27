@@ -88,9 +88,19 @@ function formatRate(rate: number | null): string {
   return rate === null ? "—" : `${Math.round(rate * 1000) / 10}%`;
 }
 
+type UsageAnswer = {
+  version: string;
+  use_count: number;
+  help_count: number;
+  transfer_rate: number | null;
+  /** Absent on servers released before `--not-assessed`. */
+  unassessed_count?: number;
+};
+
 export type ReportUsageFlags = {
   uses?: string;
   helped?: string;
+  notAssessed?: boolean;
   version?: string;
   source?: string;
   reportId?: string;
@@ -101,6 +111,40 @@ function checkBasis(basis: string | undefined): void {
   if (basis !== undefined && basis !== "loaded" && basis !== "assigned") {
     throw invalid("--basis must be loaded or assigned");
   }
+}
+
+/** `--helped <m>` or `--not-assessed`, exactly one: `null` says that the benefit was not measured. */
+function helpedOf(flags: ReportUsageFlags, uses: number): number | null {
+  if (flags.notAssessed) {
+    if (flags.helped !== undefined)
+      throw invalid("give either --helped or --not-assessed, not both");
+    return null;
+  }
+  if (flags.helped === undefined) throw invalid("--helped or --not-assessed is required");
+  const helped = count("--helped", flags.helped);
+  if (helped > uses) throw invalid("--helped must not exceed --uses");
+  return helped;
+}
+
+/** A server released before `--not-assessed` refuses `helped: null` and writes nothing. */
+function failUsage(
+  res: RequestResult,
+  helped: number | null,
+  errorFromResult: (r: RequestResult) => ApiError,
+): ApiError {
+  const err = fail(res, errorFromResult);
+  if (helped !== null || err.message !== "usage_invalid") return err;
+  return new ApiError(
+    "usage_invalid: this server may not support --not-assessed yet; nothing was recorded",
+    EXIT.INVALID_INPUT,
+    res.status,
+    res.data,
+  );
+}
+
+function usageLine(d: UsageAnswer): string {
+  const unassessed = d.unassessed_count ? `, not assessed ${d.unassessed_count}` : "";
+  return `uses ${d.use_count}, helped ${d.help_count}, transfer rate ${formatRate(d.transfer_rate)}${unassessed}`;
 }
 
 function definedOnly(body: Record<string, unknown>): Record<string, unknown> {
@@ -119,8 +163,7 @@ export async function runReportUsage(
   const version = flags.version ?? ref.version;
   if (version !== undefined) checkVersion(version);
   const uses = count("--uses", flags.uses);
-  const helped = count("--helped", flags.helped);
-  if (helped > uses) throw invalid("--helped must not exceed --uses");
+  const helped = helpedOf(flags, uses);
   const source = optionalText("--source", flags.source, 64);
   const reportId = optionalText("--report-id", flags.reportId, 128);
   checkBasis(flags.basis);
@@ -136,20 +179,13 @@ export async function runReportUsage(
       basis: flags.basis,
     }),
   });
-  if (!res.ok) throw fail(res, (r) => client.errorFromResult(r));
-  const data = res.data as {
-    version: string;
-    use_count: number;
-    help_count: number;
-    transfer_rate: number | null;
-  };
+  if (!res.ok) throw failUsage(res, helped, (r) => client.errorFromResult(r));
+  const data = res.data as UsageAnswer;
   if (ctx.out.json) {
     ctx.out.printJson(data);
   } else {
     const note = res.status === 200 ? " (already recorded)" : "";
-    ctx.out.write(
-      `${ref.type}/${ref.name}@${data.version}: uses ${data.use_count}, helped ${data.help_count}, transfer rate ${formatRate(data.transfer_rate)}${note}`,
-    );
+    ctx.out.write(`${ref.type}/${ref.name}@${data.version}: ${usageLine(data)}${note}`);
   }
   setExit(EXIT.OK);
 }

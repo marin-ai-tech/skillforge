@@ -1,8 +1,8 @@
 # User guide
 
 SkillForge is a self-hosted internal registry of artifacts for AI agents:
-skills, commands, agents, hooks, plugins, settings profiles, rules, and
-descriptions of approved MCP servers. The registry stores versioned content,
+skills, commands, agents, hooks, plugins, settings profiles, rules,
+descriptions of approved MCP servers, and A2A agents that run elsewhere. The registry stores versioned content,
 manages lifecycle and channels, computes quality and metrics, and delivers
 artifacts to agent runtimes (Claude Code, Codex, Gemini CLI, Cursor, OpenCode,
 Qwen Code, Devin, Reckon) via the CLI and MCP. This guide is a tour of the whole product; each
@@ -59,6 +59,11 @@ The [Glossary](glossary.md) defines every term used in these pages.
 ## CLI profiles
 
 Several named sign-ins can live side by side in `~/.skillforge/config.json` as CLI profiles. Choose one with `--profile`, `SKILLFORGE_PROFILE`, or a Profile Binding file `.skillforge/profile` in the project (one profile name, searched upward; the file in the CLI config directory is not a binding). An explicit profile uses its own address and tokens; `SKILLFORGE_TOKEN` does not override it (`--token` still wins). `skillforge profile list` shows names and addresses, never tokens. A cloned repository can point the binding at one of your profiles; override it with `--profile` or `SKILLFORGE_PROFILE`.
+
+`SKILLFORGE_CONFIG` points the CLI at another config file (default `~/.skillforge/config.json`), and
+`SKILLFORGE_CACHE_DIR` moves the plugin cache of `skillforge plugin-dir` (default `~/.skillforge/plugins`). Every
+command with its options: [CLI reference](23-cli-reference.md).
+
 ## 3. Catalog and artifact page
 
 - `/artifacts` — search, filters by type/status/team/labels, sorting by updated time, downloads or
@@ -204,7 +209,9 @@ skillforge harvest sessions --out <dir> --name <name>
   all eight; agents also into Codex (`.codex`), Cursor, OpenCode, and Qwen Code;
   hooks, plugins, and settings profiles remain Claude Code only (hooks and
   plugins install through the Claude Code plugin marketplace, `/plugin install`);
-  rules install into Claude Code, Cursor, and OpenCode.
+  rules install into Claude Code, Cursor, and OpenCode as files, and into Codex, Gemini CLI,
+  and Qwen Code as one SkillForge block in `AGENTS.md`, `GEMINI.md`, or `QWEN.md` (project
+  scope only). Devin and Reckon do not take rules.
 - `skillforge settings apply` — settings profiles (Claude Code only).
 - `mcp-server` — an approved MCP server: not installed into agents yet; configure it
   by hand as its artifact page shows. Admins set the MCP policy on `/admin/lifecycle`.
@@ -296,8 +303,8 @@ collected: [Session metrics](16-session-metrics.md).
   ([Backups and operations](20-backups-and-operations.md)).
 - `/admin/plugins` — installed extension plugins ([Server plugins](14-plugins.md)).
 - `/admin/agents` — server agents (roots, rescan, removal).
-- `/admin/lifecycle` — lifecycle policies, the security policy for the
-  content scan, company quality rules.
+- `/admin/lifecycle` (**Registry policies**) — the security policy for the content scan, the MCP and
+  A2A policies, company quality rules, the lifecycle thresholds and the sweep.
 - `/admin/audit` — one audit log (artifact and system events), filters,
   NDJSON export and a cursor for a SIEM.
 - `/admin/report` — report for management (§9).

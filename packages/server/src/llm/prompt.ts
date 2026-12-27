@@ -1,12 +1,13 @@
 import type { ChatMessage } from "./client.ts";
 import type { CorpusTopic, HelpLang } from "./corpus.ts";
+import { topicExcerpt } from "./excerpt.ts";
 import { topTopics } from "./retrieval.ts";
 import { REGISTRY_DATA_RULE, blockBody, type RegistryRecord } from "./registry-context.ts";
 
 /**
  * Model context for the help assistant. The system message is in English
  * (models follow it most reliably) and demands the interface language. It holds the rules, the user's role, a map of
- * all help topics, the full text of the topics closest to the question, and — when present — an untrusted block of
+ * all help topics, the text of the topics closest to the question (of a long one, the parts closest to it), and — when present — an untrusted block of
  * registry records (release notes written by artifact authors).
  */
 export type AssistantMode = "onboarding" | "consult";
@@ -19,7 +20,6 @@ function languageName(lang: HelpLang): string {
     return lang;
   }
 }
-const BODY_LIMIT = 6000;
 /** Onboarding starts from the basics even before the user says anything. */
 const ONBOARDING_TOPICS = [
   "getting-started/overview",
@@ -64,9 +64,8 @@ function registrySection(records: RegistryRecord[]): string[] {
   return [REGISTRY_DATA_RULE, blockBody(records)];
 }
 
-function topicBlock(t: CorpusTopic): string {
-  const body = t.body.length > BODY_LIMIT ? `${t.body.slice(0, BODY_LIMIT)}\n…` : t.body;
-  return `### ${t.title} (/help/${t.id})\n${t.summary}\n\n${body}`;
+function topicBlock(t: CorpusTopic, query: string): string {
+  return `### ${t.title} (/help/${t.id})\n${t.summary}\n\n${topicExcerpt(t, query)}`;
 }
 
 type BuildOpts = {
@@ -81,14 +80,18 @@ type BuildOpts = {
   registryRecords?: RegistryRecord[];
 };
 
-/** Topics for the context: the current page first, onboarding basics, then the closest to the recent user turns. */
-function pickTopics(o: BuildOpts): CorpusTopic[] {
-  const byId = new Map(o.corpus.map((t) => [t.id, t]));
-  const query = o.messages
+/** What the user asks about: the two recent user turns. */
+function recentQuestion(messages: ChatMessage[]): string {
+  return messages
     .filter((m) => m.role === "user")
     .slice(-2)
     .map((m) => m.content)
     .join("\n");
+}
+
+/** Topics for the context: the current page first, onboarding basics, then the closest to the question. */
+function pickTopics(o: BuildOpts, query: string): CorpusTopic[] {
+  const byId = new Map(o.corpus.map((t) => [t.id, t]));
   const pinned = [o.pageTopic, ...(o.mode === "onboarding" ? ONBOARDING_TOPICS : [])]
     .map((id) => (id ? byId.get(id) : undefined))
     .filter((t): t is CorpusTopic => !!t);
@@ -101,9 +104,10 @@ function pickTopics(o: BuildOpts): CorpusTopic[] {
 
 export function buildMessages(o: BuildOpts): ChatMessage[] {
   const records = o.registryRecords ?? [];
-  const topics = pickTopics(o);
+  const query = recentQuestion(o.messages);
+  const topics = pickTopics(o, query);
   const system = [
-    "You are the SkillForge help assistant inside the SkillForge web app (an internal registry of skills, commands, agents, hooks, plugins and settings profiles for AI coding agents).",
+    "You are the SkillForge help assistant inside the SkillForge web app (an internal registry of skills, commands, agents, hooks, plugins, settings profiles, MCP servers, rules and A2A agents for AI coding agents).",
     modeRule(o.mode, records),
     `Always answer in ${languageName(o.lang)}, the language of the user's interface. Keep product terms that the help keeps in English (statuses, roles, codes, commands).`,
     ...RULES,
@@ -111,7 +115,7 @@ export function buildMessages(o: BuildOpts): ChatMessage[] {
     "## Map of help topics",
     o.corpus.map((t) => `- /help/${t.id} — ${t.title}`).join("\n"),
     "## Relevant help topics",
-    topics.map(topicBlock).join("\n\n"),
+    topics.map((t) => topicBlock(t, query)).join("\n\n"),
     ...registrySection(records),
   ].join("\n\n");
   const turns = o.messages.length

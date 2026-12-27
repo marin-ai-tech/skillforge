@@ -7,7 +7,6 @@ import {
   latestNonPurgedFilesJson,
   tokenCostFromFilesJson,
   tokenEfficiency,
-  transferRate,
 } from "../metrics/compute.ts";
 import { usageSummary } from "../evidence/usage.ts";
 import {
@@ -181,6 +180,8 @@ export type ArtifactMetrics = {
   uses: number;
   helped: number;
   transfer_rate: number | null;
+  /** usage-not-assessed: the part of `uses` whose benefit was not measured; Transfer Rate is over the rest. */
+  unassessed_uses: number;
   /** usage-breakdown: uses and repeats of the reports with basis `assigned`, outside `uses` and Transfer Rate. */
   assigned_uses: number;
   assigned_repeats: number;
@@ -232,7 +233,7 @@ export function artifactMetrics(
   const usage = summary.total;
   const filesJson = latestNonPurgedFilesJson(db, artifactId);
   const token_cost = filesJson ? tokenCostFromFilesJson(filesJson) : 0;
-  const transfer_rate = transferRate(usage.uses, usage.helped);
+  const { transfer_rate } = usage;
   const ablation_score = ablationScore(artifactAblationReports(db, artifactId));
   return {
     sessions_count: Number(sessions.n),
@@ -250,6 +251,7 @@ export function artifactMetrics(
     uses: usage.uses,
     helped: usage.helped,
     transfer_rate,
+    unassessed_uses: usage.unassessed_uses,
     assigned_uses: summary.assigned.uses,
     assigned_repeats: summary.assigned.repeats,
     ablation_score,

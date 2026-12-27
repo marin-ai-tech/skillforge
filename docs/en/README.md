@@ -15,7 +15,7 @@ recipes.
 
 ## 🧭 Guides by topic
 
-- [Artifact types](05-artifact-types.md) — the eight types, their files and validation codes.
+- [Artifact types](05-artifact-types.md) — the nine types, their files and validation codes.
 - [Publishing and import](06-publishing-and-import.md) — the Publish page, the CLI, imports, mirrors, starter packs.
 - [Lifecycle and review](07-lifecycle-and-review.md) — statuses, transitions, the review queue and the lifecycle board.
 - [Lifecycle by data](08-lifecycle-by-data.md) — how usage, quality and age move artifacts along.
@@ -42,6 +42,7 @@ recipes.
 ## 💡 Recipes and checks
 
 - [Cookbook](21-cookbook.md) — short recipes for common tasks.
+- [CLI reference](23-cli-reference.md) — every `skillforge` command with its options and exit codes.
 - [Manual test cases](22-manual-test-cases.md) — walk through the main flows by hand.
 
 ## 🏗️ Design

@@ -106,12 +106,12 @@ three people have used or liked the artifact. See
    ```
 
 The CLI checks every file against the registry's signature before writing, refuses a version whose security scan
-failed unless you pass `--allow-risky`, and never downgrades unless you pass `--allow-downgrade`. `sync` also installs
+failed unless a reviewer cleared the findings or you pass `--allow-risky`, and never downgrades unless you pass `--allow-downgrade`. `sync` also installs
 what your teams require or install by default. See [Agent runtimes](../agents/README.md).
 
 ## Install a method pack
 
-1. Open **Packs** (`/packs`) from the user menu.
+1. Open **Method packs** (`/packs`) from the user menu.
 2. Open a pack and copy the command for your role:
 
    ```bash
@@ -158,11 +158,18 @@ viewer cannot publish from a snapshot; ask a contributor. See [Agents and invent
 
 ## Report usage and session facts
 
-Usage reports feed the Transfer Rate (helped / uses) on the Evidence tab:
+Usage reports feed the Transfer Rate (helped / assessed uses) on the Evidence tab:
 
 ```bash
 skillforge report-usage skill/pdf-tools --uses 10 --helped 7 --report-id run-42
+skillforge report-usage skill/pdf-tools --uses 3 --not-assessed
 ```
+
+`--not-assessed` says that you applied it but did not measure whether it helped: the uses count, the rate does not
+change. `--helped 0` says that it did not help. The same is on the Evidence tab under **Usage**: fill in the counts, or
+tick **Benefit not assessed**. One person can send up to 200 reports a day for one artifact; repeat a report with the
+same `--report-id` to retry safely. `--basis assigned` marks a use that was only assigned to a role: it is shown apart
+and not counted.
 
 Session metrics count skill calls in your local Claude Code sessions and upload only a few fields per call:
 
@@ -180,6 +187,8 @@ Remove your facts in **My workspace** under **My sessions**. See [Session metric
   liked is not. A like from someone who used the artifact weighs more in its rating.
 - Use **Watch** on the artifact header to get new versions, status changes and comments. Commenting watches
   automatically; `skillforge watch skill/pdf-tools --off` stops it.
+- In the terminal: `skillforge comments skill/pdf-tools`, `skillforge comment skill/pdf-tools --body "…"`,
+  `skillforge notifications` and `skillforge notifications read --all`.
 - The bell in the header counts unread notifications; `/me/notifications` lists them and lets you turn off every
   kind except mentions.
 - **News** (`/news`) is the registry-wide feed: new artifacts, new stable versions, status changes and posts by

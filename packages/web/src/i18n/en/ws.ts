@@ -186,6 +186,7 @@ export const ws = {
     usageEmptyIntegration:
       "Reports sent by an integration token (for example sdlc) are recorded for that token's user.",
     usageAssignedUses: (n: number) => `assigned to roles: ${n} ${n === 1 ? "use" : "uses"}`,
+    usageUnassessed: (n: number) => `not assessed: ${n} ${n === 1 ? "use" : "uses"}`,
     usageReportCount: (n: number) => `${n} ${n === 1 ? "report" : "reports"}`,
     setupTitle: "First steps",
     setupA: "You have API tokens but no agent snapshot or session facts yet. Send a snapshot with",

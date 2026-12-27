@@ -119,7 +119,7 @@ literal token in the file is reported as `literal secret: <names>`.
 
 - Cursor support is checked against the documentation only, not against a running client.
 - Commands install in the project scope only.
-- Agents keep only `name` and `description`; other fields are dropped.
+- Agents keep `name` and `description`, and get `readonly: true` when they may not edit; other fields are dropped.
 - Hooks, plugins and settings profiles are Claude Code features and do not install into Cursor.
 
 ## See also

@@ -5,9 +5,9 @@ import {
   medianTokenCost,
   tokenCost,
   tokenEfficiency,
-  transferRate,
   upliftFromAblationItem,
 } from "../src/metrics/compute.ts";
+import { transferRate } from "../src/evidence/usage.ts";
 import { csvCell } from "../src/metrics/csv.ts";
 
 test("transferRate: zeros and rounding", () => {

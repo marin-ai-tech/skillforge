@@ -6,7 +6,7 @@ related: getting-started/install, getting-started/cli, pages/artifact, getting-s
 
 ## What it does
 
-Explains why the selected runtime cannot install this artifact type, instead of offering a command that would write files the agent never reads. Examples: a runtime without slash commands (publish the text as a skill instead), a runtime without a subagent format SkillForge installs, hooks and plugins (installed through the Claude Code marketplace), settings profiles (applied with `skillforge settings apply`) and MCP servers (`mcp-server`: SkillForge does not install them into agents yet, configure the server in the agent by hand). [Agent support](getting-started/agent-support) lists what each runtime supports.
+Explains why the selected runtime cannot install this artifact type, instead of offering a command that would write files the agent never reads. Examples: a runtime without slash commands (publish the text as a skill instead), a runtime without a subagent format SkillForge installs, hooks and plugins (installed through the Claude Code marketplace), settings profiles (applied with `skillforge settings apply`) and MCP servers (`mcp-server`: SkillForge does not install them into agents yet, configure the server in the agent by hand), rules for an agent without a rules folder or in the user scope of an agent that reads them only in a project, and A2A agents (`a2a-agent`: called over A2A, not installed). [Agent support](getting-started/agent-support) lists what each runtime supports.
 
 ## When to use
 

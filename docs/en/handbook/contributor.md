@@ -92,7 +92,9 @@ version. The **Publish** button on the agent page does the same. The version rec
 1. Check the new version on the artifact page: Overview, Files, Quality (grade, security scan, context cost).
 2. Ask a reviewer to promote it. You cannot promote your own latest version, whatever your role; only an admin may,
    with a reason that the audit log marks.
-3. Until it is `active`, agents do not see it through MCP or the marketplace, and the Install tab shows no command.
+3. If the security scan is **fail**, the artifact cannot become active until a reviewer (not you) clears the findings;
+   `skillforge publish` prints the rules. Or fix the text and publish a new version.
+4. Until it is `active`, agents do not see it through MCP or the marketplace, and the Install tab shows no command.
 
 ## Ship a beta version
 
@@ -147,6 +149,7 @@ cases with `skillforge evals push skill/pdf-tools --file suite.json`, and run it
 | `agents_invalid` | an unknown agent, a malformed version, a repeated agent, or an agent the type does not install into |
 | `mcp_token_forbidden` | your token has the MCP option; create a token without it |
 | `publish_blocked` | a subscribed hook stopped the publish; read the reason in the response |
+| `security_not_cleared` | the security scan failed and no reviewer has cleared the findings; ask one, or fix the finding in a new version |
 | `E_SECURITY_BLOCKED` | the admin made a failed security scan block publishing; fix the finding |
 
 ## See also

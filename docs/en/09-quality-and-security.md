@@ -13,6 +13,7 @@ findings from independent models. This page explains each layer and who controls
 | Quality score (`Q_*`) | never | built in |
 | Security scan | only if the security policy says so (`E_SECURITY_BLOCKED`) | admin |
 | Company and team quality rules | only in block mode (`E_RUBRIC_BLOCKED`) | admin, a team's lead |
+| Security clearance | no: it blocks activation, `default` or `required` assignment and packs of a version whose scan failed, until cleared | reviewer, admin |
 | MCP policy | always for `mcp-server` (`E_MCP_POLICY`) | admin ([MCP](13-mcp.md)) |
 | Signature | checked on install, not on publish | the registry |
 | Review assistant and model checks | never | admin installs and configures |
@@ -56,7 +57,8 @@ one. It never blocks publication.
 Which codes apply depends on the type. Skills get the ten general codes; commands skip `Q_REF_DEEP`; agents skip
 `Q_REF_DEEP` and `Q_NO_EXAMPLE`; hooks get `Q_TIME_SENSITIVE`, `Q_WINDOWS_PATH` and the four hook codes; settings
 profiles get the four settings codes; MCP server descriptions get `Q_DESC_SHORT`, `Q_DESC_PERSON`,
-`Q_TIME_SENSITIVE` and `Q_WINDOWS_PATH`. A plugin is scored from its components, and the report lists each
+`Q_TIME_SENSITIVE` and `Q_WINDOWS_PATH`; rules get `Q_DESC_SHORT`, `Q_BODY_LONG`, `Q_TIME_SENSITIVE` and
+`Q_WINDOWS_PATH`; A2A agents get `Q_DESC_SHORT`, `Q_DESC_PERSON` and `Q_TIME_SENSITIVE`. A plugin is scored from its components, and the report lists each
 component's grade.
 
 Read the report on the artifact page (`?tab=quality`), as grade chips on catalog cards, and in the Publish preview
@@ -126,7 +128,7 @@ characters and literal secrets count wherever they appear. The scan does not cha
 A pass means none of these patterns were found, not that the artifact is safe. Review still decides.
 
 On install, the CLI warns about **warn** and refuses a **fail** until you have reviewed it and pass
-`--allow-risky`:
+`--allow-risky`, unless a reviewer has cleared the findings ([Security clearance](#security-clearance)):
 
 ```bash
 skillforge install skill/release-notes --runtime codex --allow-risky
@@ -134,11 +136,34 @@ skillforge install skill/release-notes --runtime codex --allow-risky
 
 ### Security policy
 
-An admin sets the security policy on the lifecycle policy page (`/admin/lifecycle`) or with
+An admin sets the security policy on the **Registry policies** page (`/admin/lifecycle`) or with
 `PUT /api/v1/admin/security-policy`. `block_publish_on` is `none` (the default), `high` or `medium`. With `high`,
 a version with a high-severity finding that is not a mention is refused with `E_SECURITY_BLOCKED`; with `medium`,
 medium findings are refused too. The policy applies to Publish, Import, mirrors and agent-snapshot publishing,
 and to everyone, admins included.
+
+### Security clearance
+
+A failed security scan is not a ban. A reviewer who has checked the blocking findings can mark them as false
+positives, with a reason. The verdict stays `fail`; the version shows the mark as `security_clearance`, and the audit
+log records `security_clearance_set` and `security_clearance_removed`.
+
+Until a failed version is cleared, the registry refuses to:
+
+- move the artifact to `active`;
+- assign it to a team as `default` or `required` (`409 security_not_cleared`, with the version and the rules);
+- take it into a method pack (`item_security_not_cleared`).
+
+Artifacts that are already active, assignments and packs are not touched. `skillforge install` installs a cleared
+version without `--allow-risky` and prints who cleared it.
+
+- **Who.** A reviewer or an admin. The person who published the version cannot clear it
+  (`403 self_clearance_forbidden`), unless they are an admin; the audit log then says `self_clearance`.
+- **Where.** The **Quality** tab, or `POST` and `DELETE`
+  `/api/v1/artifacts/:type/:name/versions/:version/security-clearance` (`POST` with `{ "reason": "…" }`). The answer is
+  `409 nothing_to_clear` when the scan did not fail and `409 already_cleared` when a current mark exists.
+- **How long.** The mark covers the findings it was given for. If a later scan of the version finds others, the mark is
+  no longer current and the refusals apply again.
 
 ## Company and team quality rules
 
@@ -147,7 +172,7 @@ An admin can add company rules on `/admin/lifecycle`; the lead of a team can add
 | Part | Meaning |
 |---|---|
 | threshold | a score from 0 to 100 |
-| mode | `off`, `warn` or `block` |
+| mode (`enforce` in the API) | `off`, `warn` or `block` |
 | weights | the points each `Q_*` check costs when it fails |
 | criteria | up to 50 company checks: `require_heading`, `require_file` (such as `README.md`) or `forbid_phrase` |
 

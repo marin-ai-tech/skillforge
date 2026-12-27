@@ -90,8 +90,8 @@ test("/usage: counted and assigned apart, their sum, repeats per source; total k
   assert.equal((await report("split-notes", { uses: 1, helped: 1, basis: "assigned", report_id: "a1", occurrence_id: "e4" })).status, 200);
   assert.equal((await report("split-notes", { uses: 1, helped: 1, basis: "assigned", report_id: "a1", occurrence_id: "e5" })).status, 200);
   const u = await usage("split-notes");
-  assert.deepEqual(u.total, { uses: 2, helped: 1, transfer_rate: 0.5 });
-  assert.deepEqual(u.assigned, { reports: 3, uses: 3, helped: 3, repeats: 2 });
+  assert.deepEqual(u.total, { uses: 2, helped: 1, transfer_rate: 0.5, unassessed_uses: 0 });
+  assert.deepEqual(u.assigned, { reports: 3, uses: 3, helped: 3, repeats: 2, unassessed_uses: 0 });
   assert.equal(u.all_uses, 5);
   const row = assignedRow(u);
   assert.equal(row.reports, 3, JSON.stringify(u.by_source));
@@ -108,16 +108,16 @@ test("REST: a repeat from another event adds a repeat, not a report; a retry, a 
   assert.equal((await report("repeat-notes", body)).status, 200, "a repeat without occurrence_id");
   assert.equal((await report("repeat-notes", { ...body, occurrence_id: "e3" }, "bob")).status, 201, "bob's own report");
   const u = await usage("repeat-notes");
-  assert.deepEqual(u.assigned, { reports: 2, uses: 2, helped: 2, repeats: 1 });
+  assert.deepEqual(u.assigned, { reports: 2, uses: 2, helped: 2, repeats: 1, unassessed_uses: 0 });
   assert.equal(assignedRow(u).reporters, 2);
-  assert.deepEqual(u.total, { uses: 0, helped: 0, transfer_rate: null });
+  assert.deepEqual(u.total, { uses: 0, helped: 0, transfer_rate: null, unassessed_uses: 0 });
 
   for (const occurrence_id of ["", "x".repeat(129), 7]) {
     const r = await report("repeat-notes", { uses: 1, helped: 1, occurrence_id });
     assert.equal(r.status, 400, `occurrence_id ${JSON.stringify(occurrence_id)}: ${JSON.stringify(r.data)}`);
     assert.equal(r.data.error, "usage_invalid");
   }
-  assert.deepEqual((await usage("repeat-notes")).total, { uses: 0, helped: 0, transfer_rate: null }, "a bad occurrence_id wrote nothing");
+  assert.deepEqual((await usage("repeat-notes")).total, { uses: 0, helped: 0, transfer_rate: null, unassessed_uses: 0 }, "a bad occurrence_id wrote nothing");
 });
 
 test("MCP record_usage: occurrence_id in the schema; a repeat from another event adds a repeat; a bad one is an error without a record", async () => {
@@ -133,7 +133,7 @@ test("MCP record_usage: occurrence_id in the schema; a repeat from another event
   const bad = await tool("record_usage", { ...args, report_id: "m2", occurrence_id: "" }, tokens.agent);
   assert.equal(bad.isError, true, JSON.stringify(bad));
   const u = await usage("mcp-notes");
-  assert.deepEqual(u.total, { uses: 1, helped: 1, transfer_rate: 1 }, "counted once");
+  assert.deepEqual(u.total, { uses: 1, helped: 1, transfer_rate: 1, unassessed_uses: 0 }, "counted once");
   const row = u.by_source.find((x) => x.source === "mcp");
   assert.equal(row.reports, 1, JSON.stringify(u.by_source));
   assert.equal(row.repeats, 1);
@@ -201,8 +201,8 @@ test("report_outcome: a repeated check of the same change adds a repeat; a retry
   await outcome(verify("v2", "passed", "add-memory"));
   await outcome(verify("v3", "failed", "add-memory"));
   const u = await usage("bug-fix-protocol");
-  assert.deepEqual(u.assigned, { reports: 2, uses: 2, helped: 1, repeats: 1 }, JSON.stringify(u));
-  assert.deepEqual(u.total, { uses: 0, helped: 0, transfer_rate: null });
+  assert.deepEqual(u.assigned, { reports: 2, uses: 2, helped: 1, repeats: 1, unassessed_uses: 0 }, JSON.stringify(u));
+  assert.deepEqual(u.total, { uses: 0, helped: 0, transfer_rate: null, unassessed_uses: 0 });
   // the key is the stage key, not the event id: a later sdlc event with the same key is a repeat of this report
   const again = await report("bug-fix-protocol", { uses: 1, helped: 1, basis: "assigned", report_id: stageKey("calc", "add-memory", "test", 1, "bug-fix-protocol"), occurrence_id: "v9" });
   assert.equal(again.status, 200, JSON.stringify(again.data));
@@ -226,5 +226,5 @@ test("report_outcome: a gate event of a change is keyed by its stage too", async
   await outcome(gate("g1"));
   await outcome(gate("g2"));
   const u = await usage("plan-notes");
-  assert.deepEqual(u.assigned, { reports: 1, uses: 1, helped: 1, repeats: 1 });
+  assert.deepEqual(u.assigned, { reports: 1, uses: 1, helped: 1, repeats: 1, unassessed_uses: 0 });
 });

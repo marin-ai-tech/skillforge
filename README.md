@@ -44,8 +44,8 @@ More in [Why SkillForge](docs/en/01-why-skillforge.md).
 
 ## Features
 
-- **Eight artifact types** — skills, commands, agents, hooks, plugins, settings profiles, MCP servers and rules, each with
-  its own validation ([Artifact types](docs/en/05-artifact-types.md)).
+- **Nine artifact types** — skills, commands, agents, hooks, plugins, settings profiles, MCP servers, rules and A2A
+  agents, each with its own validation ([Artifact types](docs/en/05-artifact-types.md)).
 - **Publishing and import** — the web interface, the CLI, imports from zip archives, folders and git, upstream mirrors
   and starter packs ([Publishing and import](docs/en/06-publishing-and-import.md)).
 - **Review and lifecycle** — candidate review, the lifecycle board, holds and replacements
@@ -71,9 +71,10 @@ More in [Why SkillForge](docs/en/01-why-skillforge.md).
 | | |
 |---|---|
 | **Catalog** — every type in one place, with status, quality grade, risk and the agents an artifact is for.<br>![Catalog](docs/en/images/catalog.png) | **Publish** — drop a folder: the type is detected and the files are validated before anything is stored.<br>![Publish page](docs/en/images/publish.png) |
-| **An artifact** — description, lifecycle status, usage signals and transfer rate, tabs for files, versions, audit and evidence.<br>![Artifact page](docs/en/images/artifact.png) | **Quality** — the security scan, context cost in tokens and the quality grade of every version.<br>![Quality tab](docs/en/images/quality.png) |
+| **An artifact** — the rating with its five parts, lifecycle status and usage signals; tabs for files, versions, install, quality and evidence.<br>![Artifact page](docs/en/images/artifact.png) | **Quality** — the security scan, context cost in tokens and the quality grade of every version.<br>![Quality tab](docs/en/images/quality.png) |
 | **Install** — one command per agent: the Claude Code marketplace or the CLI for any supported runtime.<br>![Install tab](docs/en/images/install.png) | **Lifecycle** — what to clean up today and the review queue: promote or reject candidates.<br>![Lifecycle board](docs/en/images/lifecycle.png) |
 | **Metrics** — transfer rate, sessions and token efficiency across the registry, with CSV and JSON export.<br>![Metrics](docs/en/images/metrics.png) | **In-app help** — a topic for every page, action and validation code, and an optional assistant.<br>![Help center](docs/en/images/help.png) |
+| **News** — new artifacts, stable versions, status changes and posts since your last visit; also as an Atom feed.<br>![News](docs/en/images/news.png) | **My workspace** — your artifacts, agents, tokens and the session data you sent, with a button that deletes it.<br>![My workspace](docs/en/images/workspace.png) |
 
 ## Quick start
 
@@ -127,16 +128,16 @@ The full prompt, a short MCP-only one and why there are two tokens: [Connect wit
 | Agent | `--runtime` | Skills | Commands | Agents | Rules | MCP |
 |---|---|---|---|---|---|---|
 | [Claude Code](docs/en/agents/claude-code.md) | `claude-code` | yes | yes | yes | yes | yes |
-| [Codex](docs/en/agents/codex.md) | `codex` | yes | — | TOML | — | yes |
-| [Gemini CLI](docs/en/agents/gemini-cli.md) | `gemini` | yes | TOML | — | — | over HTTP |
+| [Codex](docs/en/agents/codex.md) | `codex` | yes | — | TOML | project, block in `AGENTS.md` | yes |
+| [Gemini CLI](docs/en/agents/gemini-cli.md) | `gemini` | yes | TOML | — | project, block in `GEMINI.md` | over HTTP |
 | [Cursor](docs/en/agents/cursor.md) | `cursor` | yes | project scope | trimmed | project | yes |
 | [OpenCode](docs/en/agents/opencode.md) | `opencode` | yes | trimmed | subagents | project | yes |
-| [Qwen Code](docs/en/agents/qwen-code.md) | `qwen` | yes | yes | yes | — | yes |
+| [Qwen Code](docs/en/agents/qwen-code.md) | `qwen` | yes | yes | yes | project, block in `QWEN.md` | yes |
 | [Devin](docs/en/agents/devin.md) | `devin` | project skills | — | — | — | over HTTP |
 | [Reckon](docs/en/agents/reckon.md) | `reckon` | project skills | — | — | — | through Claude Code |
 
 Hooks, plugins and settings profiles install only into Claude Code; approved MCP servers (the `mcp-server` type) are
-configured in the agent by hand. The MCP column is the agent's connection to SkillForge itself.
+configured in the agent by hand, and A2A agents are called over A2A, not installed. The MCP column is the agent's connection to SkillForge itself.
 What each agent gets, where its files go and how it connects: [Agents](docs/en/agents/README.md) and the in-app help
 topic `getting-started/agent-support`.
 

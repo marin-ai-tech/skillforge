@@ -41,6 +41,10 @@ When people scan with `skillforge agent scan --mcp`, the snapshot also carries t
 > [!NOTE]
 > No values reach the registry: not variables, headers, arguments, URL paths nor project paths. A literal secret is a flag and the names of the variables; the person fixes it on their machine by switching to a reference such as `${VAR}`.
 
+## Shadow skills
+
+The table `inventory-shadow-skill` lists skills that people use in agent sessions and that are not in the registry: name, fingerprint of the `SKILL.md` body, people, agents, sessions and checks passed. It fills only from people who ran `skillforge sessions import --include-local`. A skill is named only when at least two people sent it; the skills of one person are one number without names (`inventory-shadow-single`). Use the table to find skills worth publishing. See [Shadow skills](getting-started/shadow-skills).
+
 ## Permissions
 
 Requires role admin, because the inventory shows what each person has installed. Other roles get 403 from the API and see the forbidden state here; anonymous visitors are sent to sign in.

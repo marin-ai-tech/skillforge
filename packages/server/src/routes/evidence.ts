@@ -11,7 +11,13 @@ import {
   type EvidenceInput as EvidenceValue,
 } from "../evidence/evidence.ts";
 import { hasBlob, putBlob, readBlob } from "../blobs.ts";
-import { parseUsageInput, recordUsage, usageResponse, usageSummary } from "../evidence/usage.ts";
+import {
+  parseUsageInput,
+  recordUsage,
+  usageResponse,
+  usageSummary,
+  USAGE_INVALID_MESSAGE,
+} from "../evidence/usage.ts";
 import { canPublishVersion } from "../ownership.ts";
 import { appendAudit, getArtifactByTypeName, type Database } from "../repo.ts";
 
@@ -175,7 +181,9 @@ export const evidenceRoutes: FastifyPluginAsync<EvidencePluginOpts> = async (app
     async (request, reply) => {
       if (!requireUser(request, reply)) return;
       const report = parseUsageInput(request.body);
-      if (!report) return reply.code(400).send({ error: "usage_invalid" });
+      if (!report) {
+        return reply.code(400).send({ error: "usage_invalid", message: USAGE_INVALID_MESSAGE });
+      }
       const { type, name } = request.params;
       if (!isArtifactType(type)) return reply.code(404).send({ error: "not_found" });
       const result = recordUsage(db, {

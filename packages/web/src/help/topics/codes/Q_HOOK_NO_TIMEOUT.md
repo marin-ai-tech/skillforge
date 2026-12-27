@@ -6,7 +6,7 @@ related: getting-started/hook-risks, pages/publish, getting-started/artifact-typ
 
 ## What it means
 
-Advisory: a `command` or `http` handler in `hooks.json` has no `timeout`. A hook runs synchronously inside the agent loop, so a script that hangs (waiting on stdin, a network call that never returns) blocks the agent until the runtime gives up. The report lists each handler as `hooks.<Event>[i].hooks[j]`. Severity label: **Advisory**. Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in. `prompt` and `agent` handlers are not counted: the runtime bounds them itself.
+Advisory: a `command` or `http` handler in `hooks.json` has no `timeout`. A hook runs synchronously inside the agent loop, so a script that hangs (waiting on stdin, a network call that never returns) blocks the agent until the runtime gives up. The report lists each handler as `hooks.<Event>[i].hooks[j]`. Severity label: **Advisory**, level `warn` (costs 15 points of the score). Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in. `prompt` and `agent` handlers are not counted: the runtime bounds them itself.
 
 ## Common causes
 

@@ -6,7 +6,7 @@ related: getting-started/hook-risks, pages/publish, getting-started/artifact-typ
 
 ## What it means
 
-Advisory: a `command` handler on a blocking event (`PreToolUse`, `PermissionRequest`, `UserPromptSubmit`, `PostToolUse`, `Stop`, `SubagentStop`) decides outright instead of asking. SkillForge reads the script referenced by the command (or the inline command itself) and treats `exit 2`, `"decision": "block"` and `"permissionDecision": "deny"` as mode `block`. The hook table on the artifact page shows the mode per handler and the `blocks_tools` / `blocks_prompts` risk labels. Severity label: **Advisory**. Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in.
+Advisory: a `command` handler on a blocking event (`PreToolUse`, `PermissionRequest`, `UserPromptSubmit`, `PostToolUse`, `Stop`, `SubagentStop`) decides outright instead of asking. SkillForge reads the script referenced by the command (or the inline command itself) and treats `exit 2`, `"decision": "block"` and `"permissionDecision": "deny"` as mode `block`. The hook table on the artifact page shows the mode per handler and the `blocks_tools` / `blocks_prompts` risk labels. Severity label: **Advisory**, level `info` (costs 5 points of the score). Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in.
 
 ## Common causes
 

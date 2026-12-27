@@ -1,12 +1,12 @@
 ---
-title: Open Agents admin menu
+title: Server agents menu item
 summary: Opens Agents administration, where admins manage roots, server agents, rescans, and deletions across owners. Use it when operating a self-hosted instance with server agents.
 related: pages/admin-agents, getting-started/agents
 ---
 
 ## What it does
 
-Opens Agents administration so admins can view roots, register server paths, rescan, and delete agents across owners.
+The menu item Server agents opens Agents administration, where admins can view roots, register server paths, rescan, and delete agents across owners.
 
 ## When to use
 

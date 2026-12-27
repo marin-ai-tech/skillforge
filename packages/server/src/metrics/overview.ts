@@ -9,8 +9,8 @@ import {
   medianTokenCost,
   tokenCostFromFilesJson,
   tokenEfficiency,
-  transferRate,
 } from "./compute.ts";
+import { usageStats, type UsageStats } from "../evidence/usage.ts";
 
 export const SORT_FIELDS = [
   "name",
@@ -43,6 +43,7 @@ export const EXPORT_COLUMNS = [
   "ablation_score",
   "token_cost",
   "token_efficiency",
+  "unassessed_uses",
 ] as const;
 
 export type MetricsRow = {
@@ -62,6 +63,8 @@ export type MetricsRow = {
   ablation_score: number | null;
   token_cost: number;
   token_efficiency: number | null;
+  /** usage-not-assessed: the part of `uses` whose benefit was not measured; `transfer_rate` is over the rest. */
+  unassessed_uses: number;
 };
 
 export type MetricsTotals = {
@@ -70,6 +73,7 @@ export type MetricsTotals = {
   uses: number;
   helped: number;
   transfer_rate: number | null;
+  unassessed_uses: number;
   sessions: number;
   with_ablation: number;
   ablation_mean: number | null;
@@ -207,8 +211,6 @@ type SessionAgg = {
   fail: number;
 };
 
-type UsageAgg = { uses: number; helped: number };
-
 function cmpNullable(
   a: number | string | null,
   b: number | string | null,
@@ -288,6 +290,7 @@ function emptyOverview(): MetricsOverview {
       uses: 0,
       helped: 0,
       transfer_rate: null,
+      unassessed_uses: 0,
       sessions: 0,
       with_ablation: 0,
       ablation_mean: null,
@@ -300,7 +303,7 @@ function emptyOverview(): MetricsOverview {
 
 type Aggregates = {
   sessions: Map<string, SessionAgg>;
-  usage: Map<string, UsageAgg>;
+  usage: Map<string, UsageStats>;
   ablation: Map<string, ReturnType<typeof ablationReportsFromEvidenceJson>>;
   files: Map<string, string>;
   firstAt: Map<string, string | null>;
@@ -350,12 +353,13 @@ function loadUsageAggs(
   db: Database,
   idsSql: string,
   params: Array<string | number>,
-): Map<string, UsageAgg> {
+): Map<string, UsageStats> {
   const usageRows = db
     .prepare(
       `SELECT artifact_id,
               COALESCE(SUM(use_count), 0) AS uses,
-              COALESCE(SUM(help_count), 0) AS helped
+              COALESCE(SUM(help_count), 0) AS helped,
+              COALESCE(SUM(unassessed_count), 0) AS unassessed
        FROM artifact_versions
        WHERE artifact_id IN (${idsSql})
        GROUP BY artifact_id`,
@@ -364,10 +368,11 @@ function loadUsageAggs(
     artifact_id: string;
     uses: number | bigint;
     helped: number | bigint;
+    unassessed: number | bigint;
   }>;
-  const usage = new Map<string, UsageAgg>();
+  const usage = new Map<string, UsageStats>();
   for (const r of usageRows) {
-    usage.set(r.artifact_id, { uses: Number(r.uses), helped: Number(r.helped) });
+    usage.set(r.artifact_id, usageStats(Number(r.uses), Number(r.helped), Number(r.unassessed)));
   }
   return usage;
 }
@@ -501,13 +506,12 @@ function metricsRowFor(
   aggs: Aggregates,
   nowMs: number,
 ): { row: MetricsRow; helped: number } {
-  const use = aggs.usage.get(b.id) ?? { uses: 0, helped: 0 };
+  const use = aggs.usage.get(b.id) ?? usageStats(0, 0, 0);
   const reports = aggs.ablation.get(b.id) ?? [];
   const score = ablationScore(reports);
   const filesJson = aggs.files.get(b.id) ?? "[]";
   const cost = tokenCostFromFilesJson(filesJson);
-  const rate = transferRate(use.uses, use.helped);
-  const eff = tokenEfficiency(rate, cost);
+  const eff = tokenEfficiency(use.transfer_rate, cost);
   const sess = sessionView(aggs.sessions.get(b.id));
   const row: MetricsRow = {
     type: b.type,
@@ -522,10 +526,11 @@ function metricsRowFor(
     last_used_at: sess.last_used_at,
     verification_pass_rate: sess.verification_pass_rate,
     uses: use.uses,
-    transfer_rate: rate,
+    transfer_rate: use.transfer_rate,
     ablation_score: score,
     token_cost: cost,
     token_efficiency: eff,
+    unassessed_uses: use.unassessed_uses,
   };
   return { row, helped: use.helped };
 }
@@ -590,6 +595,7 @@ export function metricsOverview(
   const rows: MetricsRow[] = [];
   let totalUses = 0;
   let totalHelped = 0;
+  let totalUnassessed = 0;
   let totalSessions = 0;
   const byStatus: Record<string, number> = {};
   const ablationUplifts: number[] = [];
@@ -600,6 +606,7 @@ export function metricsOverview(
     rows.push(row);
     totalUses += row.uses;
     totalHelped += helped;
+    totalUnassessed += row.unassessed_uses;
     totalSessions += row.sessions_count;
     byStatus[b.status] = (byStatus[b.status] ?? 0) + 1;
     if (row.ablation_score !== null) ablationUplifts.push(row.ablation_score);
@@ -615,9 +622,7 @@ export function metricsOverview(
   const totals: MetricsTotals = {
     artifacts: rows.length,
     by_status: byStatus,
-    uses: totalUses,
-    helped: totalHelped,
-    transfer_rate: transferRate(totalUses, totalHelped),
+    ...usageStats(totalUses, totalHelped, totalUnassessed),
     sessions: totalSessions,
     with_ablation: ablationUplifts.length,
     ablation_mean: ablationMean(ablationUplifts),

@@ -4,6 +4,7 @@ import { ApiError, addEvidence, getUsage, reportUsage } from "../../api/client.t
 import type {
   ArtifactSummary,
   EvidenceKind,
+  UsageStats,
   UsageSummary,
   VersionDetail,
 } from "../../api/types.ts";
@@ -62,7 +63,7 @@ function canPublishEvidence(user: MeUserData | null, artifact: ArtifactSummary):
 }
 
 /** Usage counters of the version (server-computed when present, else derived from the counts). */
-function usageStats(version: VersionDetail) {
+function usageStats(version: VersionDetail): UsageStats {
   return (
     version.usage ?? {
       uses: version.use_count,
@@ -80,6 +81,45 @@ function AssignedLine({ summary }: { summary: UsageSummary }) {
     <p data-testid="usage-assigned" className="mt-1 text-xs text-muted">
       {STR.evidence.assignedLine(a.reports, a.uses, a.repeats)}
     </p>
+  );
+}
+
+/** usage-not-assessed: the uses of all versions whose benefit was not measured. */
+function UnassessedLine({ summary }: { summary: UsageSummary }) {
+  const n = summary.total.unassessed_uses ?? 0;
+  if (n === 0) return null;
+  return (
+    <p data-testid="usage-unassessed-total" className="mt-1 text-xs text-muted">
+      {STR.evidence.unassessedLine(n)}
+    </p>
+  );
+}
+
+function VersionStats({ version }: { version: VersionDetail }) {
+  const stats = usageStats(version);
+  const tiles = [
+    { id: "usage-uses", label: STR.evidence.uses, value: stats.uses },
+    { id: "usage-helped", label: STR.evidence.helped, value: stats.helped },
+    ...(stats.unassessed_uses
+      ? [{ id: "usage-unassessed", label: STR.evidence.notAssessed, value: stats.unassessed_uses }]
+      : []),
+    {
+      id: "transfer-rate",
+      label: STR.evidence.transferRate,
+      value: formatTransferRate(stats.transfer_rate),
+    },
+  ];
+  return (
+    <dl className="flex flex-wrap gap-6">
+      {tiles.map((t) => (
+        <div key={t.id}>
+          <dt className="text-muted">{t.label}</dt>
+          <dd data-testid={t.id} className="font-mono text-lg">
+            {t.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -104,6 +144,7 @@ function UsageBySource({ summary }: { summary: UsageSummary }) {
             <th className="py-1 pr-3 font-medium">{t.reporters}</th>
             <th className="py-1 pr-3 font-medium">{t.uses}</th>
             <th className="py-1 pr-3 font-medium">{t.helped}</th>
+            <th className="py-1 pr-3 font-medium">{t.notAssessed}</th>
             <th className="py-1 font-medium">{t.rate}</th>
           </tr>
         </thead>
@@ -125,6 +166,7 @@ function UsageBySource({ summary }: { summary: UsageSummary }) {
               <td className="py-1 pr-3">{r.reporters}</td>
               <td className="py-1 pr-3">{r.uses}</td>
               <td className="py-1 pr-3">{r.helped}</td>
+              <td className="py-1 pr-3">{r.unassessed_uses ?? 0}</td>
               <td className="py-1">{formatTransferRate(r.transfer_rate)}</td>
             </tr>
           ))}
@@ -136,6 +178,112 @@ function UsageBySource({ summary }: { summary: UsageSummary }) {
         </p>
       ) : null}
     </div>
+  );
+}
+
+/** Reports uses of this version: how many times it helped, or that the benefit was not assessed. */
+function UsageForm({
+  type,
+  name,
+  version,
+  onReported,
+}: {
+  type: string;
+  name: string;
+  version: string;
+  onReported(): Promise<void>;
+}) {
+  const [uses, setUses] = useState("");
+  const [helped, setHelped] = useState("");
+  const [notAssessed, setNotAssessed] = useState(false);
+  const [usageError, setUsageError] = useState<string | null>(null);
+  const usageMut = useMutation({
+    mutationFn: () =>
+      reportUsage(type, name, {
+        version,
+        uses: Number(uses),
+        helped: notAssessed ? null : Number(helped),
+        source: "web",
+      }),
+    onSuccess: async () => {
+      setUses("");
+      setHelped("");
+      setNotAssessed(false);
+      setUsageError(null);
+      await onReported();
+    },
+    onError: (err: unknown) => setUsageError(evidenceErrorText(err)),
+  });
+
+  function submitUsage(e: FormEvent) {
+    e.preventDefault();
+    const usesOk = /^\d+$/.test(uses) && Number(uses) <= 100000;
+    const helpedOk = notAssessed || (/^\d+$/.test(helped) && Number(helped) <= Number(uses));
+    if (!usesOk || !helpedOk) {
+      setUsageError(STR.evidence.errors.usage_invalid);
+      return;
+    }
+    usageMut.mutate();
+  }
+
+  return (
+    <form
+      data-testid="usage-form"
+      className="mt-3 flex flex-wrap items-end gap-2"
+      onSubmit={submitUsage}
+    >
+      <label className="flex flex-col gap-1 text-xs text-muted">
+        {STR.evidence.uses}
+        <input
+          data-testid="usage-form-uses"
+          type="number"
+          min={0}
+          max={100000}
+          className="w-28 rounded-sf border border-line bg-bg px-2 py-1 text-sm text-ink"
+          value={uses}
+          onChange={(e) => setUses(e.target.value)}
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-xs text-muted">
+        {STR.evidence.helped}
+        <input
+          data-testid="usage-form-helped"
+          type="number"
+          min={0}
+          max={100000}
+          className="w-28 rounded-sf border border-line bg-bg px-2 py-1 text-sm text-ink disabled:opacity-50"
+          disabled={notAssessed}
+          value={helped}
+          onChange={(e) => setHelped(e.target.value)}
+        />
+      </label>
+      <label className="flex items-center gap-2 py-1 text-xs text-muted">
+        <input
+          data-testid="usage-form-not-assessed"
+          type="checkbox"
+          checked={notAssessed}
+          onChange={(e) => {
+            setUsageError(null);
+            setNotAssessed(e.target.checked);
+            if (e.target.checked) setHelped("");
+          }}
+        />
+        {STR.evidence.benefitNotAssessed}
+      </label>
+      <Button
+        type="submit"
+        data-testid="usage-report"
+        pending={usageMut.isPending}
+        className="rounded-sf border border-line px-3 py-1 text-sm hover:bg-surface-2 disabled:opacity-50"
+      >
+        {STR.evidence.report}
+      </Button>
+      {usageError ? (
+        <p data-testid="usage-error" role="alert" className="w-full text-xs text-danger">
+          {usageError}
+        </p>
+      ) : null}
+    </form>
   );
 }
 
@@ -214,26 +362,6 @@ export function Evidence({ type, name, artifact, version }: Props) {
     onError: (err: unknown) => setEvidenceError(evidenceErrorText(err)),
   });
 
-  const [uses, setUses] = useState("");
-  const [helped, setHelped] = useState("");
-  const [usageError, setUsageError] = useState<string | null>(null);
-  const usageMut = useMutation({
-    mutationFn: () =>
-      reportUsage(type, name, {
-        version: version.version,
-        uses: Number(uses),
-        helped: Number(helped),
-        source: "web",
-      }),
-    onSuccess: async () => {
-      setUses("");
-      setHelped("");
-      setUsageError(null);
-      await refresh();
-    },
-    onError: (err: unknown) => setUsageError(evidenceErrorText(err)),
-  });
-
   function submitEvidence(e: FormEvent) {
     e.preventDefault();
     const badSource = sourceError(file, url);
@@ -263,18 +391,6 @@ export function Evidence({ type, name, artifact, version }: Props) {
     evidenceMut.mutate();
   }
 
-  function submitUsage(e: FormEvent) {
-    e.preventDefault();
-    const u = Number(uses);
-    const h = Number(helped);
-    if (!/^\d+$/.test(uses) || !/^\d+$/.test(helped) || u > 100000 || h > u) {
-      setUsageError(STR.evidence.errors.usage_invalid);
-      return;
-    }
-    usageMut.mutate();
-  }
-
-  const stats = usageStats(version);
   const total = usageQ.data?.total;
 
   return (
@@ -286,26 +402,7 @@ export function Evidence({ type, name, artifact, version }: Props) {
         <h2 className="mb-2 font-medium">
           {STR.evidence.usageTitle} <span className="font-mono">{version.version}</span>
         </h2>
-        <dl className="flex flex-wrap gap-6">
-          <div>
-            <dt className="text-muted">{STR.evidence.uses}</dt>
-            <dd data-testid="usage-uses" className="font-mono text-lg">
-              {stats.uses}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted">{STR.evidence.helped}</dt>
-            <dd data-testid="usage-helped" className="font-mono text-lg">
-              {stats.helped}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted">{STR.evidence.transferRate}</dt>
-            <dd data-testid="transfer-rate" className="font-mono text-lg">
-              {formatTransferRate(stats.transfer_rate)}
-            </dd>
-          </div>
-        </dl>
+        <VersionStats version={version} />
         {usageQ.isError ? (
           <p className="mt-2 text-xs text-muted">{STR.evidence.errors.request_failed}</p>
         ) : total ? (
@@ -314,52 +411,11 @@ export function Evidence({ type, name, artifact, version }: Props) {
             {formatTransferRate(total.transfer_rate)}
           </p>
         ) : null}
+        {usageQ.data ? <UnassessedLine summary={usageQ.data} /> : null}
         {usageQ.data ? <AssignedLine summary={usageQ.data} /> : null}
         {usageQ.data ? <UsageBySource summary={usageQ.data} /> : null}
         {user ? (
-          <form
-            data-testid="usage-form"
-            className="mt-3 flex flex-wrap items-end gap-2"
-            onSubmit={submitUsage}
-          >
-            <label className="flex flex-col gap-1 text-xs text-muted">
-              {STR.evidence.uses}
-              <input
-                data-testid="usage-form-uses"
-                type="number"
-                min={0}
-                max={100000}
-                className="w-28 rounded-sf border border-line bg-bg px-2 py-1 text-sm text-ink"
-                value={uses}
-                onChange={(e) => setUses(e.target.value)}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-xs text-muted">
-              {STR.evidence.helped}
-              <input
-                data-testid="usage-form-helped"
-                type="number"
-                min={0}
-                max={100000}
-                className="w-28 rounded-sf border border-line bg-bg px-2 py-1 text-sm text-ink"
-                value={helped}
-                onChange={(e) => setHelped(e.target.value)}
-              />
-            </label>
-            <Button
-              type="submit"
-              data-testid="usage-report"
-              pending={usageMut.isPending}
-              className="rounded-sf border border-line px-3 py-1 text-sm hover:bg-surface-2 disabled:opacity-50"
-            >
-              {STR.evidence.report}
-            </Button>
-            {usageError ? (
-              <p data-testid="usage-error" role="alert" className="w-full text-xs text-danger">
-                {usageError}
-              </p>
-            ) : null}
-          </form>
+          <UsageForm type={type} name={name} version={version.version} onReported={refresh} />
         ) : null}
       </section>
 

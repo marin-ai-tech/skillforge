@@ -22,7 +22,7 @@ subfolder that contains `skillforge-plugin.json` is a candidate plugin.
    accepts traffic.
 3. Open **Plugins** in the user menu (`/admin/plugins`) and check the status of the new row.
 
-Release builds also carry the `review-assistant` plugin in `SKILLFORGE_BUNDLED_PLUGINS_DIR`. A plugin of the
+Release builds also carry the `review-assistant` and `sdlc-registry` plugins in `SKILLFORGE_BUNDLED_PLUGINS_DIR`. A plugin of the
 same name in your plugins directory replaces the bundled one.
 
 To stop loading every plugin without deleting folders, start the server with
@@ -56,6 +56,7 @@ To stop loading every plugin without deleting folders, start the server with
 | `description` | optional, at most 200 characters |
 | `main` | the ES module to load, default `index.js`; must stay inside the plugin folder |
 | `capabilities` | mostly informational; `process`, `llm` and `mcp` are required to use those APIs |
+| `enabled_by_default` | optional, default `true`; with `false` the plugin stays off until an admin turns it on |
 | `config_schema` | properties of type `string`, `number`, `boolean` or `array`, with defaults; drives the admin JSON editor |
 
 ## Load status and failures
@@ -140,8 +141,14 @@ sees and calls it.
 
 `handler(args, call)` returns the result object or throws (the message goes back as `isError`). `call.caller` is
 `{ username, role, integration }`; `call.registry(name, args)` calls a built-in tool — `search_artifacts`,
-`get_artifact`, `read_artifact_file`, `read_artifact_files`, `record_usage` — as the same token, so the plugin
+`get_artifact`, `read_artifact_file`, `read_artifact_files`, `record_usage`, `list_news` — as the same token, so the plugin
 sees and reports exactly what the token may. A handler has 30 seconds. A disabled plugin's tools disappear at once.
+
+### Visibility
+
+`ctx.registry` reads as the server, not as a person. `registry.listArtifacts` returns only `org` artifacts unless it is
+called with `includeTeam: true`; `getArtifact`, `getVersion`, `readFile` and `a2aSection` do not check who is asking. A
+plugin that answers a person must check access itself or read through `call.registry` in an MCP tool.
 
 ### Badges
 
@@ -169,7 +176,7 @@ over external links.
 ### Extension pages
 
 Pages added with `ui.page` render as markdown at `/ext/<plugin>/<page>`; raw HTML is skipped, never executed.
-Their header links appear after Help for everyone who can read the registry, including anonymous visitors
+Their header links appear after News for everyone who can read the registry, including anonymous visitors
 when public read is on. If a link disappears, check the plugin's status on `/admin/plugins`.
 
 ## The review-assistant plugin
@@ -203,7 +210,12 @@ Each entry has an `id`, a `command` as an argument array, an optional `env` and 
 (default 300). Reviewers must run without tools, so that they cannot read the operator's files or tokens or
 reach the network: for Claude Code, `claude -p` with an empty tool list and `--output-format json`; for
 Codex, `codex exec --sandbox read-only`. The plugin starts them directly, without a shell, passes an allowlisted
-environment plus the entry's `env`, and kills the whole process tree on timeout.
+environment plus the entry's `env`, and kills the whole process tree on timeout. A task carries at most 512 KiB of the
+version's text files.
+
+The file may also name a `judge`, `{ "command": [...], "timeout_s": 300 }`: a command that gets the findings of all
+reviewers and returns the merged list. Without it, or when it fails, the plugin merges the findings itself. Two plugin
+options limit a run: `reviewers` (the ids to use) and `max_findings` (50 by default, per reviewer).
 
 ### Skill checks with the connected model
 
@@ -221,7 +233,8 @@ skill in one call, with sdlc's checksum), `list_rules` and `get_rule`, and `list
 (active A2A agents with the verdict of the current A2A policy; `get_a2a_agent` adds `card_digest`, the sha256 of the
 stored `agent-card.json`, checked against the bytes read, which sdlc compares with the card it fetches). It reads only through the built-in tools as the
 calling token. `report_outcome`, for integration tokens only, turns an approved or rejected sdlc gate into `assigned`
-usage reports for the skills of the roles of its stage; they do not change Transfer Rate. The stage is the event's
+usage reports for the skills of the roles of its stage; they do not change Transfer Rate. The outcomes `approved` and `passed` count as helped; `rejected`, `rework` and
+`failed` as not helped; other outcomes are skipped. The stage is the event's
 `stage` field (sdlc 0.32.1 and later), or for an older event the stage of its gate (intent → plan, spec → design,
 plan → build, verify and qa → test, review and release → deploy); roles list stages, not gate names. An event of a
 change is keyed by project, change, stage and outcome (`report_id` is a hash of them, `occurrence_id` the event id), so a

@@ -20,19 +20,19 @@ everything a [reviewer](reviewer.md) can.
 
 ## What an admin can do
 
-The admin pages are in the user menu:
+The admin pages are in the user menu under **Administration**; **Teams** is in the header:
 
 | Page | Route | For |
 |---|---|---|
 | Users | `/admin/users` | accounts, roles, passwords, disabling, artifacts without an owner |
 | Teams | `/teams` | creating and deleting teams |
-| Lifecycle policy | `/admin/lifecycle` | the lifecycle sweep, security policy, MCP policy, company quality rules |
-| Agents admin | `/admin/agents` | server agents under `SKILLFORGE_AGENT_ROOTS` |
+| Registry policies | `/admin/lifecycle` | security policy, MCP policy, A2A policy, company quality rules, the lifecycle sweep |
+| Server agents | `/admin/agents` | server agents under `SKILLFORGE_AGENT_ROOTS` |
 | Inventory | `/admin/inventory` | what stands on people's machines, including MCP servers |
 | Report | `/admin/report` | use by team and artifact, unused artifacts |
 | Audit log | `/admin/audit` | who did what and when, with NDJSON export |
 | Rollout | `/admin/rollout` | pull requests that add artifacts to repositories |
-| Harvest | `/admin/harvest` | rules collected from pull request review comments |
+| Rules from reviews | `/admin/harvest` | rules collected from pull request review comments |
 | Plugins | `/admin/plugins` | server plugins: status, enablement, configuration |
 | Assistant | `/admin/assistant` | the language model for the help assistant and skill checks |
 | Backups | `/admin/backups` | data archives |
@@ -56,7 +56,7 @@ the server. See [Self-hosting](../03-self-hosting.md).
 
 ## Manage users
 
-On **Users administration**:
+On **Users** (`/admin/users`):
 
 1. **Create** a password user with a user name, a password of at least eight characters, a role and an optional
    display name. Grant `contributor` to authors and `reviewer` to people who endorse candidates.
@@ -89,7 +89,7 @@ See [Teams, visibility and ownership](../11-teams-visibility-ownership.md).
 
 ## Set the policies
 
-On **Lifecycle policy** (`/admin/lifecycle`):
+On **Registry policies** (`/admin/lifecycle`):
 
 - **Sweep.** Read the thresholds, choose **Dry run**, check the plan rows, then **Run sweep** and confirm. A real
   sweep changes the status of every artifact in its plan. The thresholds are `SKILLFORGE_*` environment variables.
@@ -97,6 +97,8 @@ On **Lifecycle policy** (`/admin/lifecycle`):
   (`E_SECURITY_BLOCKED`).
 - **MCP policy** (`mcp-policy`): which package types (`npm`, `pypi`, `oci`) an MCP server may run from and which
   remote origins are allowed. Without any origin, remote MCP servers are not published (`E_MCP_POLICY`).
+- **A2A policy** (`a2a-policy`): which addresses the registry may fetch agent cards from. While the list is empty, A2A agents
+  are not registered (`E_A2A_POLICY`).
 - **Company quality rules**: a threshold from 0 to 100, a mode (off, warn, block), check weights and your own
   criteria such as a required section, a required file or a forbidden phrase. The lead of a team can add rules for
   the team's artifacts, but only stricter ones.
@@ -130,9 +132,9 @@ See [Agents and inventory](../12-agents-and-inventory.md) and [Metrics dashboard
 - **Rollout** opens one pull request per repository with exactly what `skillforge install --into .claude` would
   write, including the lock file. It needs `SKILLFORGE_GITHUB_TOKEN` in the server environment. After merging, the
   repository stays current with `skillforge sync --into .claude`.
-- **Harvest** collects rules that recur in review comments of a GitHub repository and publishes them as a candidate
-  skill with provenance `harvest`.
-- **Agents admin** registers server agents whose folders live on the SkillForge host inside
+- **Rules from reviews** collects rules that recur in review comments of a GitHub repository and publishes them as a
+  candidate rule (or a skill, if you choose that type) with provenance `harvest`.
+- **Server agents** registers server agents whose folders live on the SkillForge host inside
   `SKILLFORGE_AGENT_ROOTS`; paths that escape the roots fail with `path_outside_roots`.
 - **Company layer of edits**: `PUT /api/v1/artifacts/<type>/<name>/overlays/company` stores operations that
   `install` and `sync` apply over the published files for everyone.

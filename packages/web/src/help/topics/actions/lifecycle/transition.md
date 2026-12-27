@@ -14,4 +14,4 @@ Use from the artifact lifecycle panel or the lifecycle board whenever a reviewer
 
 ## Requires
 
-Reviewer or admin role. Reason required for retired and zombie targets.
+Reviewer or admin role. Reason required for retired and zombie targets. A reviewer cannot promote a version they published themselves (`self_promotion_forbidden`); an admin can, with a reason. While the security scan is `fail` and no reviewer has cleared the findings, the promotion is refused (`security_not_cleared`). Only the moves that the lifecycle allows are offered: a candidate, for example, cannot go to aging.

@@ -6,7 +6,7 @@ related: pages/admin-backups, getting-started/self-hosting
 
 ## What it does
 
-Opens `/admin/backups` from the signed-in user menu (`menu-backups`). The item is shown only for the admin role, next to Users administration.
+Opens `/admin/backups` from the signed-in user menu (`menu-backups`). The item is shown only for the admin role, in the Administration branch under Maintenance.
 
 ## When to use
 

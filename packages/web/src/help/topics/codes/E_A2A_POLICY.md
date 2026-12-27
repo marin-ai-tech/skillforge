@@ -14,7 +14,7 @@ A new agent nobody has approved yet; a card whose interfaces point to another ho
 
 ## How to fix
 
-Ask an admin to review the address and add it on the lifecycle page (`a2a-policy`). The message names the field and the origin, never the path.
+Ask an admin to review the address and add it on Registry policies (`a2a-policy`). The message names the field and the origin, never the path.
 
 ```json
 { "card_origins": ["https://agents.example.com", "https://*.corp.example", "http://172.17.0.1:7710"] }

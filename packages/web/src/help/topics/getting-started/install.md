@@ -32,11 +32,11 @@ skillforge sync --runtime <id> [--type <type>] [--tag <tag>] [--prune]
 | Agent | `--runtime` | Project directory | User directory | Skills | Commands | Agents | Rules |
 |---|---|---|---|---|---|---|---|
 | Claude Code | `claude-code` | `.claude` | `~/.claude` | yes | yes | yes | yes |
-| Codex | `codex` | `.codex` | `~/.codex` | yes | no | yes (TOML) | no |
-| Gemini CLI | `gemini` | `.gemini` | `~/.gemini` | yes | yes (TOML) | no | no |
+| Codex | `codex` | `.codex` | `~/.codex` | yes | no | yes (TOML) | block in `AGENTS.md`, project scope only |
+| Gemini CLI | `gemini` | `.gemini` | `~/.gemini` | yes | yes (TOML) | no | block in `GEMINI.md`, project scope only |
 | Cursor | `cursor` | `.cursor` | `~/.cursor` | yes | project scope only | yes | project scope only |
 | OpenCode | `opencode` | `.opencode` | `~/.config/opencode` | yes | yes | yes | project scope only |
-| Qwen Code | `qwen` | `.qwen` | `~/.qwen` | yes | yes | yes | no |
+| Qwen Code | `qwen` | `.qwen` | `~/.qwen` | yes | yes | yes | block in `QWEN.md`, project scope only |
 | Devin | `devin` | `.agents` | — | yes | no | no | no |
 | Reckon | `reckon` | `.reckon` | — | yes | no | no | no |
 

@@ -59,12 +59,18 @@ stdio bridge. It offers six tools:
 
 | Tool | What it does |
 |---|---|
-| `search_artifacts` | Search approved artifacts |
-| `get_artifact` | Return an artifact with its files, each with `sha256` and a `binary` flag, and the version `digest` |
+| `search_artifacts` | Search approved artifacts by `query`, `type` and `tag`; `limit` is 1–50, 20 by default |
+| `get_artifact` | Return an artifact: the text of its main file, the list of files, each with `sha256` and a `binary` flag, and the version `digest` |
 | `read_artifact_file` | Return one file: UTF-8 text up to 256 KiB, other files up to 4 MiB as base64 |
 | `read_artifact_files` | Return all files of a version in one call, each as `read_artifact_file` does; files over 4 MiB or past 8 MiB in one answer are listed in `omitted` with a reason |
-| `record_usage` | Report that an artifact was applied and whether it helped, optionally with `basis` `loaded` or `assigned` |
+| `record_usage` | Report that an artifact was applied and whether it helped — `helped` is a number, or `null` when the benefit was not measured — optionally with `basis` `loaded` or `assigned` |
 | `list_news` | Registry news since `since` (7 days by default), at most `limit` (20, up to 100), optionally of `kinds`: new artifacts, stable versions, status changes with the replacement, and posts for the token owner's audience |
+
+`helped` must be sent: a number from 0 to `uses`, or `null`. `helped: null` counts the use and leaves Transfer Rate
+alone; `helped: 0` says that the skill did not help. One person can send up to 200 reports per artifact a day. A server
+that does not know `null` answers with an error and records nothing. To check first, look at `record_usage` in
+`tools/list`: its `helped` has the type `["integer", "null"]`. The answer carries `unassessed_count` and `report`, the
+report as stored (for a repeated `report_id`, the first one).
 
 All but `record_usage` only read. `list_news` follows the same consent as search (the owner's rights and the token's
 tags), except that a retired, zombie or aging artifact still gives its news, so an agent learns that a skill it uses
@@ -261,7 +267,7 @@ in-app help (for example `codes/E_MCP_UNPINNED`) for causes and fixes.
 
 ### The MCP policy
 
-An admin sets the policy in the **MCP servers policy** panel on the lifecycle policy page
+An admin sets the policy in the **MCP servers policy** panel on the **Registry policies** page
 (`/admin/lifecycle`), or with `GET` and `PUT /api/v1/admin/mcp-policy`:
 
 - `registry_types` — which package types an MCP server may run from (`npm`, `pypi`, `oci`; all three by

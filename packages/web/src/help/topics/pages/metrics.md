@@ -33,7 +33,7 @@ Route `/metrics` is the registry-wide metrics board for SkillForge. It summarize
 2. Filter by type or status, then type a name fragment in `metrics-filter-q` and wait for debounce.
 3. Click Transfer Rate (`metrics-sort-transfer_rate`) to order by impact, then open a row to the card.
 4. Set `limit=2` in the URL to page with Next when `next_offset` is present.
-5. Sign in and press Export CSV to download rows with the same filters and formula-safe cells.
+5. Sign in and press Export CSV to download rows with the same filters and formula-safe cells. The last column, `unassessed_uses`, is the part of `uses` whose benefit was not measured; Transfer Rate leaves it out.
 6. Compare Token Efficiency on the board with the card panel (both show "estimate").
 
 ## Permissions

@@ -21,6 +21,8 @@ The home page at `/` is the SkillForge dashboard. It answers ablation-first ques
 - An Awaiting review region `home-review` with up to eight cards whose status is `candidate`.
 - For reviewer+, `home-delete-board` when aging or zombie counts are non-zero, linking to `/lifecycle?tab=delete`.
 - A Claude Code plugin marketplace block `home-install` with the marketplace add command from `/api/v1/install-info` and a hint on how other agents install artifacts.
+- The CLI install command (`home-install-cli`) with this registry's address, ready to copy.
+- A What's new tile (`home-news`): pinned and latest news, with a link to all news on `/news`.
 - Cards show type and status chips, truncated description, up to four tags, `latest_version`, and relative time.
 - Empty registries render `empty-state` with a publish hint; the browser tab title begins with SkillForge.
 - A footer `home-version` at the bottom with the running SkillForge version from `/api/v1/health`; if that request fails, the page has no footer.

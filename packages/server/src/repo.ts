@@ -101,6 +101,8 @@ export type VersionDetail = {
   validated_at: string | null;
   use_count: number;
   help_count: number;
+  /** Uses reported without an assessment of the benefit; part of `use_count`. */
+  unassessed_count: number;
   usage: UsageStats;
   published_by: string;
   published_at: string;
@@ -186,6 +188,7 @@ type VersionRow = {
   validated_at: string | null;
   use_count: number | bigint;
   help_count: number | bigint;
+  unassessed_count: number | bigint;
   published_by: string;
   published_at: string;
   purged_at: string | null;
@@ -311,7 +314,8 @@ export function rowToVersionDetail(row: VersionRow): VersionDetail {
     validated_at: row.validated_at,
     use_count: Number(row.use_count),
     help_count: Number(row.help_count),
-    usage: usageStats(Number(row.use_count), Number(row.help_count)),
+    unassessed_count: Number(row.unassessed_count),
+    usage: usageStats(Number(row.use_count), Number(row.help_count), Number(row.unassessed_count)),
     published_by: row.published_by,
     published_at: row.published_at,
     purged: row.purged_at !== null,

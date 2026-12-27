@@ -33,7 +33,7 @@ The repository is an npm workspaces monorepo in TypeScript.
 
 | Package | Role |
 |---|---|
-| `packages/core` | Domain logic without IO: types, parsers and validators of the eight artifact types, bundle digest, normalisation to the canonical bundle, quality checks, agent runtime table and translation, version specs. Used by the server and the CLI |
+| `packages/core` | Domain logic without IO: types, parsers and validators of the nine artifact types, bundle digest, normalisation to the canonical bundle, quality checks, agent runtime table and translation, version specs. Used by the server and the CLI |
 | `packages/server` | Fastify with zod schemas, `node:sqlite`, the blob store on the file system, the MCP endpoint, the marketplace and the static web app |
 | `packages/web` | React, Vite and Tailwind; built into `packages/web/dist` and served by the server at `/`. Includes the in-app help |
 | `packages/cli` | The `skillforge` CLI: `login`, `publish`, `install`, `sync`, `outdated`, `agent scan`, `mcp` and more |
@@ -54,7 +54,7 @@ npm start              # node packages/server/dist/index.js
 - **Version**: `version` (semver), `digest` (sha256 of the bundle), `channel` (`stable` or `beta`), `files`
   (`path`, `sha256`, `size`), the author's frontmatter as JSON, `changelog`, `model_compat`, declared agents,
   `provenance` (`source`: `human`, `reckon`, `agentspace`, `dreamteam`, `import`, `agent` or `harvest`, plus `ref`),
-  `evidence`, ablation results, `validated_at`, `use_count`, `help_count`, `published_by`, `published_at`, the
+  `evidence`, ablation results, `validated_at`, `use_count`, `help_count`, `unassessed_count`, `published_by`, `published_at`, the
   quality report and the Ed25519 `signature`. Versions are immutable; the same digest is never published twice for one
   artifact (`digest_exists`).
 - **Audit event**: actor, artifact, version, action, from and to, reason and details. Append-only; read at
@@ -79,7 +79,7 @@ The canonical formats follow Claude Code plugins and the agentskills.io skill fo
 | `plugin` | Claude Code plugin bundle with `.claude-plugin/plugin.json` and components | the bundle files as they are | Claude Code marketplace |
 | `settings` | `SETTINGS.md` + `settings.json` | `settings/<name>/…` | `skillforge settings apply`, not the marketplace |
 | `mcp-server` | `MCP.md` + `server.json` | `mcp/<name>/…` | described in the catalog; configured in the agent by hand |
-| `rule` | one `<name>.md` with frontmatter (optional `paths`) | `rules/<name>.md` | Claude Code, Cursor and OpenCode; not the marketplace |
+| `rule` | one `<name>.md` with frontmatter (optional `paths`) | `rules/<name>.md` | Claude Code, Cursor and OpenCode as files; Codex, Gemini CLI and Qwen Code through one block in `AGENTS.md`, `GEMINI.md` or `QWEN.md` (project scope); not the marketplace |
 | `a2a-agent` | `A2A.md` + `agent-card.json`, fetched by the registry (`POST /api/v1/a2a-agents`) | `a2a/<name>/…` | called over A2A; not installed |
 
 The author's frontmatter is never rewritten: the digest covers exactly what was published. Registry metadata (status,
@@ -109,7 +109,7 @@ provenance, evidence, counters) lives in the database. Bundle limits: 64 MiB in 
   (default `.claude`). The CLI records what it installed in `.skillforge-lock.json`. Supported runtimes are listed by
   `GET /api/v1/runtimes`; see [Agents](agents/README.md).
 - **MCP.** `POST /mcp` (or the `skillforge mcp` stdio bridge) offers agents `search_artifacts`, `get_artifact`,
-  `read_artifact_file`, `read_artifact_files` and `record_usage` over JSON-RPC 2.0, for `active` artifacts only. See [MCP](13-mcp.md).
+  `read_artifact_file`, `read_artifact_files`, `list_news` and `record_usage` over JSON-RPC 2.0, for `active` artifacts only. See [MCP](13-mcp.md).
 - **CLI download.** `/downloads/skillforge-cli.tgz` serves the CLI package from `SKILLFORGE_DOWNLOADS_DIR`.
 
 ## Channels and pins

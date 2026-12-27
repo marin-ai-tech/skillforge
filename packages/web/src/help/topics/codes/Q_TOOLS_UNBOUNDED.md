@@ -6,7 +6,7 @@ related: pages/publish, getting-started/artifact-types
 
 ## What it means
 
-Advisory: `allowed-tools` (skill, command) or `tools` (agent) grants unrestricted shell access: `*`, `Bash`, `Bash(*)` or `Bash(:*)`. The artifact will work, but reviewers cannot tell what it actually needs. Severity label: **Advisory**. Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in.
+Advisory: `allowed-tools` (skill, command) or `tools` (agent) grants unrestricted shell access: `*`, `Bash`, `Bash(*)` or `Bash(:*)`. A wildcard on a risky command, such as `Bash(rm *)` or `Bash(curl:*)`, counts too; `Bash(git status:*)` does not. The artifact will work, but reviewers cannot tell what it actually needs. Severity label: **Advisory**, level `warn` (costs 15 points of the score). Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in.
 
 ## Common causes
 

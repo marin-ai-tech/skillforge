@@ -7,16 +7,17 @@ cannot erase, and orphan blob cleanup.
 
 ## Edit metadata without a new version
 
-An artifact's owner, a maintainer, a reviewer or an admin can change the card's **display name**, **description**
-and **tags** without publishing a new version:
+An artifact's owner, a maintainer, a reviewer or an admin can change the card's **display name**, **description**,
+**tags** and **agents** without publishing a new version:
 
 ```bash
 skillforge metadata set skill/pdf-tools --display-name "PDF tools" --description "Extract text and tables from PDFs" --tags pdf,docs
 skillforge metadata set skill/pdf-tools --reset description
 ```
 
-or `PATCH /api/v1/artifacts/:type/:name/metadata` with any of `display_name`, `description` and `tags`. The metadata
-panel on the artifact page does the same, and every change is audited.
+or `PATCH /api/v1/artifacts/:type/:name/metadata` with any of `display_name`, `description`, `tags` and
+`agents` (the agents the artifact is for, as in `publish --agents`). The metadata panel on the artifact page does the
+same, and every change is audited. `skillforge metadata set` has no option for `agents`.
 
 - These values are **registry overrides**. Published versions stay unchanged, and a later publish keeps the
   overrides.
@@ -51,7 +52,8 @@ registry, such as a leaked secret.
 - Reasons and details of earlier audit events for the purged content are redacted; the purge event itself is kept.
 - What remains is a dated tombstone with the version number, the digest and who purged it when.
 - A whole-artifact purge also removes the artifact's eval suite, workflows, routines, hook subscriptions, watchers,
-  overlays, team availability and lifecycle holds, clears the card and reserves the name. Other users see the artifact as absent; a
+  likes, rating, badges, overlays, tracked source, security clearances, team availability and lifecycle holds, clears the
+  card and reserves the name. Other users see the artifact as absent; a
   purged version answers `410`.
 
 ### Blobs and backups

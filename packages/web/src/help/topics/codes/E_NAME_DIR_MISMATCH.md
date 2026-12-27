@@ -6,7 +6,7 @@ related: pages/publish, actions/publish/issue-help
 
 ## What it means
 
-Blocking error: for skills with a root directory, frontmatter.name must equal that directory name (rootDir). Severity label: **Blocking**. Issue codes are stable across API, UI, and import. On Publish, Blocking errors prevent a successful parse; Warnings annotate the result and should still be reviewed.
+Blocking error: for skills, settings profiles, MCP servers and A2A agents with a root directory, frontmatter.name must equal that directory name (rootDir). Severity label: **Blocking**. Issue codes are stable across API, UI, and import. On Publish, Blocking errors prevent a successful parse; Warnings annotate the result and should still be reviewed.
 
 ## Common causes
 

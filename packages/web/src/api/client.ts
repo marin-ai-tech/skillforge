@@ -1210,7 +1210,14 @@ export async function getUsage(type: string, name: string): Promise<UsageSummary
 export async function reportUsage(
   type: string,
   name: string,
-  body: { version?: string; uses: number; helped: number; source?: string; report_id?: string },
+  body: {
+    version?: string;
+    uses: number;
+    /** `null`: the benefit was not assessed. */
+    helped: number | null;
+    source?: string;
+    report_id?: string;
+  },
 ): Promise<UsageReportResponse> {
   const res = await fetch(
     `/api/v1/artifacts/${encodeURIComponent(type)}/${encodeURIComponent(name)}/usage`,

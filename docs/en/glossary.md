@@ -187,6 +187,8 @@ short definition and links to the page that explains the term in full.
 
 - **Registry.** The self-hosted SkillForge server that stores, reviews and distributes artifacts for an organisation.
   See [Why SkillForge](01-why-skillforge.md).
+- **Registry policies.** The admin page `/admin/lifecycle` with the security, MCP, A2A, quality and lifecycle
+  policies. See [Admin handbook](handbook/admin.md).
 - **Release notes.** The `changelog` of a version: 10–2000 characters on what changed, required for the next version
   of an artifact, written by a person, by an automatic path or by the model. See
   [Versions and channels](10-versions-and-channels.md#release-notes).
@@ -212,16 +214,23 @@ short definition and links to the page that explains the term in full.
 
 - **Scope (install).** `project` (relative to the current directory) or `user` (relative to your home) for
   `install`, `sync` and `uninstall`. See [Agent runtimes](agents/README.md#install-and-sync-with-the-cli).
+- **Security clearance.** A reviewer's record, with a reason, that the findings of a failed security scan are false
+  positives. The verdict stays `fail`, and the version can be activated. See
+  [Quality and security](09-quality-and-security.md).
 - **Security scan.** A built-in check of every version for risky patterns, with the verdict pass, warn or fail. See
   [Quality and security](09-quality-and-security.md).
 - **Self-promotion.** Promoting a version you published yourself. It is refused for reviewers; an admin needs a
   reason. See [Lifecycle and review](07-lifecycle-and-review.md).
 - **Session facts.** The few fields per skill call that `skillforge sessions import` uploads from local agent
   sessions; no prompts or paths. See [Session metrics](16-session-metrics.md).
+- **Session record.** One record per agent session (start, duration, turns, model, skills, check outcome) sent with
+  `--include-sessions`. See [Session metrics](16-session-metrics.md).
 - **Settings profile.** A fragment of Claude Code settings applied with `skillforge settings apply`. See
   [Artifact types](05-artifact-types.md).
 - **Shadow MCP server.** An MCP server found in people's agent configs that no registry `mcp-server` declares. See
   [MCP](13-mcp.md).
+- **Shadow skill.** A skill people use in agent sessions that is not in the registry; the CLI sends its name and
+  fingerprint only with `--include-local`. See [Agents and inventory](12-agents-and-inventory.md).
 - **Signature.** The registry's signature over the exact files of every version; `install` and `sync` check it
   before writing. See [Quality and security](09-quality-and-security.md).
 - **Skill.** A folder centred on `SKILL.md` with optional scripts, references and assets. See
@@ -241,7 +250,7 @@ short definition and links to the page that explains the term in full.
   [Teams, visibility and ownership](11-teams-visibility-ownership.md).
 - **Tracked source.** The upstream git folder an artifact came from; the registry checks it and publishes a changed
   folder as a beta version. See [Publishing and import](06-publishing-and-import.md#tracked-sources).
-- **Transfer Rate.** helped / uses over usage reports, shown as a percentage. See
+- **Transfer Rate.** helped / assessed uses over usage reports, shown as a percentage. See
   [Metrics dashboard](15-metrics-dashboard.md).
 - **Translated install.** An install the CLI converted to an agent's format; a scan compares it through the lock file.
   See [Agent runtimes](agents/README.md#scan-an-agent-folder).

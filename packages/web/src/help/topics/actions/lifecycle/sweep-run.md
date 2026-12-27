@@ -1,6 +1,6 @@
 ---
 title: Run lifecycle sweep
-summary: Applies the data lifecycle policy for real: aging, zombie, and revive transitions up to the per-sweep limit. Use it after a dry run on the admin lifecycle page shows the intended changes.
+summary: Applies the data lifecycle policy for real: aging, zombie, and revive transitions up to the per-sweep limit. Use it after a dry run on Registry policies shows the intended changes.
 related: pages/admin-lifecycle, getting-started/lifecycle-hold-sweep
 ---
 

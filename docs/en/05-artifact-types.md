@@ -1,6 +1,6 @@
 # Artifact types
 
-SkillForge stores eight types of artifact. The type you choose when you publish decides which files the package
+SkillForge stores nine types of artifact. The type you choose when you publish decides which files the package
 must contain, which checks run on it, where its files land (the canonical layout) and how it can be installed.
 Use this page to pick the right type and to understand the Blocking (`E_*`) and Warning (`W_*`) codes that
 validation reports. In-app help: `getting-started/artifact-types`.
@@ -204,7 +204,8 @@ to install: `skillforge install a2a-agent/<name>` refuses with the reason.
 ## Which agents each type reaches
 
 Skills, commands and agents install into every supported agent that has a format for them; the CLI translates
-commands and agents where needed. Hooks, plugins and settings profiles are Claude Code features. The full table is
+commands and agents where needed. Rules install into Claude Code, Cursor and OpenCode as files, and into Codex,
+Gemini CLI and Qwen Code as one block in the project's instructions file. Hooks, plugins and settings profiles are Claude Code features. The full table is
 in [Agents](agents/README.md) and in-app help: `getting-started/agent-support`.
 
 ## Choosing a type
@@ -215,6 +216,7 @@ in [Agents](agents/README.md) and in-app help: `getting-started/agent-support`.
 - A check that must run whether or not the agent asks for it: `hook`.
 - Several of the above shipped together for Claude Code: `plugin`.
 - A company baseline of Claude Code settings: `settings`.
+- A convention the agent follows always, or for some files: `rule`.
 - An MCP server people may configure: `mcp-server`.
 - A running agent other agents call over A2A: `a2a-agent`.
 

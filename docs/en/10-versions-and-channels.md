@@ -33,7 +33,8 @@ skillforge publish .claude/skills/release-notes --type skill --version 1.0.0
 ## Release notes
 
 Release notes (`changelog`) say in a few lines what changed in a version and why, so that the people who use the
-artifact can decide whether to update. They are plain text of 10–2000 characters after trimming.
+artifact can decide whether to update. They are plain text of 10–2000 characters after trimming;
+the notes of a first version may be shorter.
 
 ### When notes are required
 
@@ -100,8 +101,8 @@ same model connection as the assistant and the skill checks. When it is on:
 
 ### Editing notes
 
-The owner, a maintainer or an admin can edit the notes of any version on the Versions tab (**Edit notes**) or
-through the API. An edit sets the source to `author` and is written to the audit log as `version_notes_change`:
+The owner, a maintainer, a reviewer or an admin can edit the notes of any version on the Versions tab
+(**Edit notes**) or through the API. An edit sets the source to `author` and is written to the audit log as `version_notes_change`:
 
 ```bash
 curl -X PATCH "$SKILLFORGE_URL/api/v1/artifacts/skill/release-notes/versions/1.3.0/notes" \
@@ -109,7 +110,8 @@ curl -X PATCH "$SKILLFORGE_URL/api/v1/artifacts/skill/release-notes/versions/1.3
   -d '{"changelog": "Covers hotfix releases and tags."}'
 ```
 
-Anyone else gets `403 not_owner`; an artifact or version you cannot see answers `404`.
+Anyone else gets `403 not_owner`; an artifact or version you cannot see answers `404`; a text
+outside 10–2000 characters answers `422 release_notes_invalid`.
 
 ### Where notes are shown
 

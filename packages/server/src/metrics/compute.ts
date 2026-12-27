@@ -2,12 +2,6 @@ import type { Database } from "../repo.ts";
 
 const TEXT_EXT = /\.(md|txt|json|ya?ml|toml)$/i;
 
-/** Same formula as evidence/usage.transferRate: null when uses <= 0. */
-export function transferRate(uses: number, helped: number): number | null {
-  if (uses <= 0) return null;
-  return Math.round((helped / uses) * 1000) / 1000;
-}
-
 export type FileSize = { path: string; size: number };
 
 /** ceil(sum size/4) over text extensions; 0 when no matching files. */

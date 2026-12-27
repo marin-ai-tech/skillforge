@@ -14,7 +14,7 @@ These names are refused, at any level of the folder and in any case:
 
 - `.env` and `.env.*`; templates `.env.example`, `.env.sample`, `.env.template` and `.env.dist` are allowed;
 - private keys and key stores: `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `id_rsa`, `id_dsa`, `id_ecdsa`, `id_ed25519` (a public `id_rsa.pub` is allowed);
-- credentials: `credentials*.json`, `.credentials.json`, `auth.json`, `*.local.json`, `.netrc`, `.npmrc`, `.git-credentials`.
+- credentials: `credentials*.json` (also after a prefix, such as `gcp-credentials.json`), `.credentials.json`, `auth.json`, `*.local.json`, `.netrc`, `.npmrc`, `.git-credentials`.
 
 A secret inside an ordinary file (a key pasted into `SKILL.md`) is the security scan's job, not this check.
 

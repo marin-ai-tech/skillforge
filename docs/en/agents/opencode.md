@@ -100,9 +100,14 @@ With `--mcp`, the CLI also reads every OpenCode config it finds:
 Comments in `.jsonc` files are allowed. Only names, transport, package and pinned version, the remote origin and
 variable names are sent, never values.
 
+## Session metrics
+
+`skillforge sessions import --harness opencode --root <dir>` reads session exports. Make them first with
+`opencode export <session-id> > <dir>/<session-id>.json`. See [Session metrics](../16-session-metrics.md).
+
 ## Known limits
 
-- Agents always install as subagents with only `description` kept.
+- Agents always install as subagents; `description` is kept, and the agent's tool restrictions become `permission`.
 - The user folder is `~/.config/opencode`, not `~/.opencode`.
 - Hooks, plugins and settings profiles are Claude Code features and do not install into OpenCode.
 

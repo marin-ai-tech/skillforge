@@ -17,6 +17,7 @@ The Teams area lists registry teams and lets admins create new ones. Opening a t
 
 - `/teams` — list with membership hints; **Create** (`team-create`) only for admin
 - `/teams/:name` — member list when allowed; add/remove controls for lead/admin
+- For a lead or admin, the team's quality rules: a threshold, a mode and weights for the team's artifacts, never looser than the company rules ([Quality](getting-started/quality))
 - Nav link `nav-teams` only when signed in; anonymous visitors are sent to login
 
 ## Common tasks

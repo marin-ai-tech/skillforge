@@ -66,9 +66,8 @@ skillforge agent scan --runtime reckon --name reckon-project
 skillforge agent scan . --runtime reckon --name reckon-project
 ```
 
-- Without a folder argument the scan reads `.reckon`. That finds the installed skill folders. The learned-skill rule
-  matches paths that contain `.reckon/skills/`, so to include learned skills, scan the folder that contains
-  `.reckon`, as in the second command. Only files that make up artifacts are sent from it.
+- Without a folder argument the scan reads `.reckon`: the installed skill folders and the learned skills. The second
+  command scans the folder that contains `.reckon` and finds the same. Only files that make up artifacts are sent.
 - Items that exist only on your machine show `local_only`. Publish one into the catalog with
   `skillforge agent publish skill/<name> --name reckon-project`; its provenance is then `agent:reckon-project`.
 
@@ -86,7 +85,6 @@ reviewers use it to decide what to evaluate first. See [Publishing and import](.
 - Skills only, in the project scope only.
 - No MCP connect command of its own; it goes through Claude Code.
 - No MCP config of Reckon is read by `agent scan --mcp`.
-- A scan of `.reckon` itself does not pick up learned single-file skills; scan the parent folder or use Import.
 
 ## See also
 

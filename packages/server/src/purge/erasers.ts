@@ -392,7 +392,7 @@ const registry: PurgeEraser[] = [
       version: "DELETE FROM session_facts WHERE artifact_id = ? AND version = ?",
     },
     cascade:
-      "usage metrics (metrics dashboard, cabinet) and lifecycle-by-data activity signals drop the purged facts; cached use_count/help_count are not recomputed",
+      "usage metrics (metrics dashboard, cabinet) and lifecycle-by-data activity signals drop the purged facts; cached use_count/help_count/unassessed_count are not recomputed",
   },
   {
     table: "session_record_skills",
@@ -411,7 +411,7 @@ const registry: PurgeEraser[] = [
       version: "DELETE FROM artifact_usage_reports WHERE artifact_id = ? AND version = ?",
     },
     cascade:
-      "usage metrics and lifecycle-by-data activity signals drop the purged reports; cached use_count/help_count are not recomputed",
+      "usage metrics and lifecycle-by-data activity signals drop the purged reports; cached use_count/help_count/unassessed_count are not recomputed",
   },
   {
     // security-gates: a clearance is per-version metadata; a version or artifact purge deletes it

@@ -56,7 +56,7 @@ export const art = {
     partHelp: {
       usage: "People who used it in the last 90 days",
       checks: "Sessions whose checks passed",
-      transfer: "How often it helped when applied",
+      transfer: "How often it helped, over uses with an assessed benefit",
       likes: "Likes; those of people who used it count more",
       quality: "Quality score of the latest version",
     },
@@ -101,7 +101,7 @@ export const art = {
     policyOk: "Allowed by the current A2A policy.",
     policyViolated:
       "Outside the current A2A policy: a new registration from these addresses would be refused.",
-    policyHint: "An admin allows an address in the A2A agents policy on the lifecycle page.",
+    policyHint: "An admin allows an address in the A2A agents policy on Registry policies.",
   },
   mcp: {
     title: "MCP server",
@@ -377,6 +377,7 @@ export const art = {
       transferRate: "Transfer rate",
       reporters: "Reporters",
       ablation: "Ablation uplift",
+      ofThemAssessed: (all: number, assessed: number) => `${all} · assessed ${assessed}`,
     },
     /** "Policy would move this to <status> by rule <rule>." */
     wouldMove: "Policy would move this to",

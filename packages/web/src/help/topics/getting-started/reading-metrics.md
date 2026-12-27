@@ -42,7 +42,7 @@ Reviewers and admins see this section at the bottom of `/metrics` (`GET /api/v1/
 
 ## Transfer Rate
 
-Transfer Rate is helped ÷ uses across usage reports for all versions (`null` when uses = 0). Source: usage evidence (`POST …/usage`). It answers “of reported uses, how often did it help?”—still self-reported by clients.
+Transfer Rate is helped ÷ assessed uses across usage reports for all versions (`null` when there are none). Uses reported without measuring the benefit (`helped: null`, shown as `unassessed_uses`) count as uses and stay out of the rate. Source: usage evidence (`POST …/usage`). It answers “of reported uses, how often did it help?”—still self-reported by clients.
 
 ## Token Efficiency (estimate)
 

@@ -260,7 +260,13 @@ export type EvidenceRecord = {
   uplift?: number;
 };
 
-export type UsageStats = { uses: number; helped: number; transfer_rate: number | null };
+export type UsageStats = {
+  uses: number;
+  helped: number;
+  transfer_rate: number | null;
+  /** usage-not-assessed: the part of `uses` whose benefit was not measured; `transfer_rate` is over the rest. */
+  unassessed_uses?: number;
+};
 
 export type ArtifactRuntimeMetrics = {
   runtime: string | null;
@@ -297,6 +303,7 @@ export type ArtifactMetrics = {
   uses: number;
   helped: number;
   transfer_rate: number | null;
+  unassessed_uses?: number;
   ablation_score: number | null;
   token_cost: number;
   token_efficiency: number | null;
@@ -362,6 +369,7 @@ export type MetricsOverviewItem = {
   ablation_score: number | null;
   token_cost: number;
   token_efficiency: number | null;
+  unassessed_uses?: number;
 };
 
 export type MetricsTotals = {
@@ -370,6 +378,7 @@ export type MetricsTotals = {
   uses: number;
   helped: number;
   transfer_rate: number | null;
+  unassessed_uses?: number;
   sessions: number;
   with_ablation: number;
   ablation_mean: number | null;
@@ -417,7 +426,13 @@ export type UsageBySource = {
 } & UsageStats;
 
 /** usage-breakdown: reports with basis `assigned`, outside `total` and Transfer Rate. */
-export type AssignedUsage = { reports: number; uses: number; helped: number; repeats: number };
+export type AssignedUsage = {
+  reports: number;
+  uses: number;
+  helped: number;
+  repeats: number;
+  unassessed_uses?: number;
+};
 
 export type UsageSummary = {
   versions: Array<{ version: string } & UsageStats>;
@@ -432,6 +447,9 @@ export type UsageReportResponse = {
   use_count: number;
   help_count: number;
   transfer_rate: number | null;
+  unassessed_count?: number;
+  /** The report as stored; `helped: null` — the benefit was not assessed. */
+  report?: { uses: number; helped: number | null; basis: "loaded" | "assigned" | null };
 };
 
 export type SecurityClearance = {
@@ -597,6 +615,8 @@ export type LifecycleSignals = {
   uses_window: number;
   reporters_window: number;
   transfer_rate_window: number | null;
+  assessed_uses_window?: number;
+  assessed_reporters_window?: number;
   sessions_window: number;
   verification_pass_rate: number | null;
   ablation: AblationSignal | null;
@@ -1090,6 +1110,7 @@ export type MeUsageItem = {
   uses: number;
   helped: number;
   not_helped: number;
+  unassessed_uses?: number;
   assigned_uses?: number;
   basis: { loaded: number; assigned: number; unspecified: number };
   last_version: string | null;

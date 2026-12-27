@@ -15,6 +15,7 @@ import {
   MAX_REPORT_ID,
   MAX_USES_PER_REPORT,
   USAGE_BASES,
+  USAGE_INVALID_MESSAGE,
   parseUsageInput,
   recordUsage,
   usageResponse,
@@ -123,7 +124,7 @@ export const TOOL_DEFS: ToolDef[] = [
   {
     name: "record_usage",
     description:
-      "Report how often an active artifact version was applied and how often it helped. Counts toward its Transfer Rate (helped/uses); repeat a report_id to retry safely. Other fields (for example an event payload) are accepted and ignored.",
+      "Report how often an active artifact version was applied and how often it helped. Counts toward its Transfer Rate (helped / assessed uses); when you did not measure whether it helped, send helped: null — 0 means it did not help. Repeat a report_id to retry safely. Other fields (for example an event payload) are accepted and ignored.",
     inputSchema: {
       type: "object",
       properties: {
@@ -137,10 +138,11 @@ export const TOOL_DEFS: ToolDef[] = [
           description: "Times the artifact was applied",
         },
         helped: {
-          type: "integer",
+          type: ["integer", "null"],
           minimum: 0,
           maximum: MAX_USES_PER_REPORT,
-          description: "Times it helped (at most uses)",
+          description:
+            "Times it helped (at most uses); null when the benefit was not measured: the uses count, Transfer Rate does not change",
         },
         report_id: {
           type: "string",
@@ -409,12 +411,7 @@ function recordUsageTool(
     occurrence_id: a.occurrence_id,
   });
   if (!report) {
-    return {
-      kind: "result",
-      result: errResult(
-        `uses and helped must be integers with 0 <= helped <= uses <= ${MAX_USES_PER_REPORT}; report_id and occurrence_id at most ${MAX_REPORT_ID} characters; basis is loaded or assigned`,
-      ),
-    };
+    return { kind: "result", result: errResult(USAGE_INVALID_MESSAGE) };
   }
   const outcome = recordUsage(db, {
     type: a.type,

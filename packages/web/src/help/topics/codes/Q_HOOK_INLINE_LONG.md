@@ -6,7 +6,7 @@ related: getting-started/hook-risks, pages/publish, getting-started/artifact-typ
 
 ## What it means
 
-Advisory: a `command` handler has an inline command longer than 200 characters and does not reference a script in the bundle (`${CLAUDE_PLUGIN_ROOT}/…`). Long one-liners hide the logic inside a JSON string: reviewers cannot read them comfortably, diff tools show a single changed line, and the hook table has to truncate the `action` column. The report lists each handler as `hooks.<Event>[i].hooks[j]`. Severity label: **Advisory**. Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in.
+Advisory: a `command` handler has an inline command longer than 200 characters and does not reference a script in the bundle (`${CLAUDE_PLUGIN_ROOT}/…`). Long one-liners hide the logic inside a JSON string: reviewers cannot read them comfortably, diff tools show a single changed line, and the hook table has to truncate the `action` column. The report lists each handler as `hooks.<Event>[i].hooks[j]`. Severity label: **Advisory**, level `info` (costs 5 points of the score). Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in.
 
 ## Common causes
 

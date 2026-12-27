@@ -17,7 +17,7 @@ Data-driven lifecycle moves artifacts between active, aging, and zombie using us
 ## Rules
 
 - **idle** — an aging artifact whose last activity is older than SKILLFORGE_ZOMBIE_IDLE_DAYS becomes zombie.
-- **low_transfer** — transfer rate in the zombie window stays below SKILLFORGE_ZOMBIE_TRANSFER_RATE after requiring enough distinct reporters and capping each reporter contribution.
+- **low_transfer** — transfer rate in the zombie window stays below SKILLFORGE_ZOMBIE_TRANSFER_RATE after requiring enough distinct reporters and capping each reporter contribution. Only uses with an assessed benefit count here: a report with `helped: null` is activity, but neither its uses nor its author bring the rule closer.
 - **no_ablation_uplift** — the latest ablation report has enough tasks and uplift at or below zero.
 - **revive by usage** — aging returns to active when enough usage events occur in the revive window. Zombie never auto-revives.
 

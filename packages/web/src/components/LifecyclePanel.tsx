@@ -113,6 +113,13 @@ function canSetHold(user: ReturnType<typeof useMe>["data"], owner: string | unde
   );
 }
 
+/** The window's number, and how much of it was assessed when that differs: low_transfer rests on assessed uses only. */
+function windowCount(all: number, assessed: number | undefined): string {
+  return assessed === undefined || assessed === all
+    ? String(all)
+    : STR.art.lifecycle.signals.ofThemAssessed(all, assessed);
+}
+
 function SignalsList({ signals }: { signals: LifecycleSignals }) {
   const t = STR.art.lifecycle.signals;
   return (
@@ -126,7 +133,7 @@ function SignalsList({ signals }: { signals: LifecycleSignals }) {
       <div>
         <dt className="text-xs uppercase text-muted">{t.uses}</dt>
         <dd data-testid="signal-uses" className="mt-1 font-mono text-ink">
-          {signals.uses_window}
+          {windowCount(signals.uses_window, signals.assessed_uses_window)}
         </dd>
       </div>
       <div>
@@ -138,7 +145,7 @@ function SignalsList({ signals }: { signals: LifecycleSignals }) {
       <div>
         <dt className="text-xs uppercase text-muted">{t.reporters}</dt>
         <dd data-testid="signal-reporters" className="mt-1 font-mono text-ink">
-          {signals.reporters_window}
+          {windowCount(signals.reporters_window, signals.assessed_reporters_window)}
         </dd>
       </div>
       <div>

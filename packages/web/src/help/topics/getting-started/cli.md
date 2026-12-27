@@ -17,6 +17,19 @@ The SkillForge CLI (`skillforge`) is a thin client for the registry HTTP API. Us
 
 Install the CLI from your registry: `npm i -g <registry>/downloads/skillforge-cli.tgz` — the home page shows the exact command with the registry address. The package is one file without dependencies and needs Node.js 24 or newer. From source, after building the monorepo, run the binary from `packages/cli` or via `npx skillforge` once the workspace package is linked. The CLI prints a semver on `skillforge --version` and lists commands on `skillforge --help` (login, publish, install, sync, validate, info, and more). Prefer `NO_COLOR=1` or `--no-color` in CI logs.
 
+## Command map
+
+- Sign in and check: `login`, `logout`, `whoami`, `profile list`, `health`, `doctor`, `project status`.
+- Find: `search`, `list`, `info`, `suggest`, `news`.
+- Publish: `validate`, `publish`, `a2a register`, `pack publish`, `metadata set`, `evidence add`.
+- Install: `install`, `sync`, `outdated`, `uninstall`, `pack install`, `settings apply`, `plugin-dir`.
+- Report: `report-usage`, `sessions import`, `metrics`.
+- Agents: `agent scan`, `agent status`, `agent list`, `agent publish`, `agent rm`, `mcp`.
+- Review and teams: `lifecycle`, `lifecycle hold`, `lifecycle sweep`, `teams`, `scope`, `labels`, `comments`, `comment`, `watch`, `notifications`, `purge`.
+- Evals and automation: `evals`, `runs`, `workflows`, `routines`, `hooks`, `harvest sessions`.
+
+`skillforge <command> --help` prints the options of a command. `report-usage` takes `--helped <n>`, or `--not-assessed` when nobody measured the benefit.
+
 ## Login and config
 
 Authenticate with a Bearer token or an interactive password flow:

@@ -15,7 +15,7 @@ An **agent** in SkillForge is a named snapshot of a local agent directory — ty
 
 ## Web cabinet
 
-Signed-in users open **Agents** from the user menu (`menu-agents`) or `/me/agents` to list snapshots, add a folder with `webkitdirectory`, and delete agents. The detail page `/me/agents/:name` shows summary chips, filters, publish and install actions, and a refresh hint. Administrators also get **Agents admin** (`/admin/agents`, `menu-admin-agents`) to register server paths under `SKILLFORGE_AGENT_ROOTS`, rescan, and delete across owners. Help topics under Pages and Actions describe every control.
+Signed-in users open **My agents** from the user menu (`menu-agents`) or `/me/agents` to list snapshots, add a folder with `webkitdirectory`, and delete agents. The detail page `/me/agents/:name` shows summary chips, filters, publish and install actions, and a refresh hint. Administrators also get **Server agents** (`/admin/agents`, `menu-admin-agents`) to register server paths under `SKILLFORGE_AGENT_ROOTS`, rescan, and delete across owners. Help topics under Pages and Actions describe every control.
 
 ## What a snapshot contains
 

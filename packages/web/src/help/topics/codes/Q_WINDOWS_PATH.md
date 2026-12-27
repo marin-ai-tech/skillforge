@@ -6,7 +6,7 @@ related: pages/publish, getting-started/artifact-types
 
 ## What it means
 
-Advisory: the text contains a Windows-style path such as `C:\Users\me\file.txt` outside a shell block meant for Windows. Agents usually run on POSIX hosts, and copied Windows paths break there. Paths inside fenced `powershell`, `pwsh`, `ps1`, `cmd`, `bat` and `batch` blocks are ignored. Severity label: **Advisory**. Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in.
+Advisory: the text contains a Windows-style path such as `C:\Users\me\file.txt` outside a shell block meant for Windows. Agents usually run on POSIX hosts, and copied Windows paths break there. Paths inside fenced `powershell`, `pwsh`, `ps1`, `cmd`, `bat` and `batch` blocks are ignored. Severity label: **Advisory**, level `warn` (costs 15 points of the score). Quality codes (`Q_*`) come from the prompt-quality report, not from the validator: they never block publication, never appear in `errors` or `warnings`, and only lower the advisory `score`/`grade` shown next to the artifact. The penalty is charged once per code, however many places it fires in.
 
 ## Common causes
 

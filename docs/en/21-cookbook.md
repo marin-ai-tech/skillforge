@@ -7,10 +7,11 @@ pages and the built-in `/help`.
 ## 1. First run: a working registry in 5 minutes
 
 1. `npm run local:start` → open `http://127.0.0.1:8787`, sign in as `admin`
-   (password printed to console or set via `SKILLFORGE_ADMIN_PASSWORD`).
+   (the first password is in `initial-admin-password.txt` in the data folder, or set it with
+   `SKILLFORGE_ADMIN_PASSWORD` before the first start).
    For Docker and the Windows installer see [Self-hosting](03-self-hosting.md).
-2. `/start` — checklist: change password, install the starter pack, promote
-   candidates to `active` with batch promote.
+2. Change the password in the user menu, then open `/start` (**First-run guide**): install the
+   starter pack, promote all candidates to `active`, copy the connect commands.
 3. Create roles: `/admin/users` → `rev1` (reviewer), `dev1` (contributor),
    `viewer1` (viewer).
 
@@ -62,7 +63,11 @@ only; flat "learned" skills that Reckon writes itself are never touched.
 Hooks, plugins, and settings profiles are Claude Code features: hooks and plugins install
 through the Claude Code plugin marketplace (`/plugin install <plugin>@skillforge`, Claude
 Code only), settings profiles with `skillforge settings apply` (Claude Code only).
-See [Artifact types](05-artifact-types.md).
+
+`rule` — Claude Code, Cursor and OpenCode as files; Codex, Gemini CLI and Qwen Code get one
+SkillForge block in `AGENTS.md`, `GEMINI.md` or `QWEN.md`. All but Claude Code take rules in
+the project scope only; Devin and Reckon do not take them. `mcp-server` and `a2a-agent` are not
+installed. See [Artifact types](05-artifact-types.md).
 
 ## 5. Connect the registry to an agent via MCP
 
@@ -83,9 +88,9 @@ claude mcp list   # skillforge: … Connected
 An entry made by the former `claude mcp add --transport http` command keeps the token in `~/.claude.json` in plain
 text: remove it with `claude mcp remove skillforge` and connect again.
 
-Or over stdio through the CLI bridge: `claude mcp add skillforge -e SKILLFORGE_URL=<url> -e SKILLFORGE_TOKEN=<MCP token> -- skillforge mcp`;
-the same bridge in Codex: `codex mcp add skillforge --env SKILLFORGE_URL=<url> -- skillforge mcp` after saving the
-MCP token once with `skillforge login --url <url> --mcp-token-stdin`. Any other MCP client connects over HTTP `<url>/mcp` with `Authorization: Bearer <MCP token>`;
+Or over stdio through the CLI bridge: save the MCP token once with `skillforge login --url <url> --mcp-token-stdin`,
+then `claude mcp add skillforge -- skillforge mcp`; the same bridge in Codex:
+`codex mcp add skillforge --env SKILLFORGE_URL=<url> -- skillforge mcp`. Any other MCP client connects over HTTP `<url>/mcp` with `Authorization: Bearer <MCP token>`;
 commands for every client — help topics `getting-started/mcp` and `getting-started/agent-support`, and [MCP](13-mcp.md).
 `skillforge mcp` is the stdio bridge itself, not a config printer. A regular API token is refused with
 `mcp_not_allowed`. The agent can search and read `active` artifacts only.
@@ -213,8 +218,29 @@ skillforge whoami
 
 3. Point the agent at the stdio bridge in that project (`skillforge mcp` then sends the profile's MCP token). Save the MCP token once with `skillforge login --url <base> --mcp-token-stdin --profile station`.
 
+## 19. Report whether a skill helped
+
+```bash
+skillforge report-usage skill/pdf-tools --uses 5 --helped 4 --report-id run-42
+skillforge report-usage skill/pdf-tools --uses 3 --not-assessed
+```
+
+`--helped 0` means that the skill did not help. `--not-assessed` means that nobody measured the benefit: the uses count,
+but stay out of Transfer Rate. In the web form on the **Evidence** tab it is **Benefit not assessed**. A repeated
+`--report-id` is counted once. See [Metrics dashboard](15-metrics-dashboard.md).
+
+## 20. Clear a false alarm of the security scan
+
+1. The version has the verdict **fail**, and its artifact cannot become `active` (`security_not_cleared`).
+2. A reviewer who did not publish the version opens its **Quality** tab and reads every blocking finding.
+3. If all of them are false positives: write the reason → **Mark findings as false positives**. The verdict stays
+   **fail**; the version can now become active, be required for a team and enter a method pack.
+
+If a finding is real, fix the text and publish a new version. See [Quality and security](09-quality-and-security.md).
+
 ## See also
 
+- [CLI reference](23-cli-reference.md)
 - [User guide](02-user-guide.md)
 - [Role handbooks](handbook/README.md)
 - [Manual test cases](22-manual-test-cases.md)

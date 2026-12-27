@@ -1,15 +1,15 @@
 ---
 title: Artifact types
-summary: The eight package types SkillForge stores and the rules each one follows. Picking the right type on Publish avoids the most common Blocking errors.
+summary: The nine package types SkillForge stores and the rules each one follows. Picking the right type on Publish avoids the most common Blocking errors.
 section: start
 learn:
   - Which files and frontmatter each type requires
-  - Which type to choose for a procedure, prompt, persona, hook, plugin, settings baseline or MCP server
+  - Which type to choose for a procedure, prompt, persona, hook, plugin, settings baseline, rule, MCP server or A2A agent
   - How the advisory quality score and grade are calculated
-related: getting-started/overview, getting-started/lifecycle
+related: getting-started/overview, getting-started/lifecycle, getting-started/a2a-agents
 ---
 
-SkillForge stores eight package types. Choosing the correct type on Publish selects the parser rules, canonical paths, and Overview primary file.
+SkillForge stores nine package types. Choosing the correct type on Publish selects the parser rules, canonical paths, and Overview primary file.
 
 > [!WARNING]
 > Wrong type selection is a common source of Blocking errors such as `E_SKILL_MD_MISSING` or `E_HOOKS_JSON_MISSING`.
@@ -43,7 +43,7 @@ An approved Claude Code settings profile: `SETTINGS.md` (name, description, `run
 
 ## mcp-server
 
-A described MCP server: `MCP.md` (name, description, tags, documentation) plus `server.json` (how to run or reach it, with the field names of the official MCP registry: `packages` with `registryType` `npm`, `pypi` or `oci`, `identifier`, `version`, `transport`, `environmentVariables`; `remotes` with `type`, `url`, `headers`; optional `tools`). Canonical paths live under `mcp/<name>/`. Publishing refuses an unpinned package (`E_MCP_UNPINNED`), a literal secret (`E_MCP_SECRET_LITERAL`), an unknown type or transport (`E_MCP_TRANSPORT_UNKNOWN`), a shell (`E_MCP_SHELL`), a remote address that is not plain `https` (`E_MCP_URL_INVALID`) and a missing or empty `server.json` (`E_MCP_JSON_INVALID`). An admin sets the MCP policy on the lifecycle page (`mcp-policy`): which package types may be published and which remote origins (`https://host` or `https://*.domain`) are allowed; without any origin, remote servers are not published, and a version outside the policy is refused with `E_MCP_POLICY`. On the Overview, the section `mcp-card` shows what the server runs, its variables marked secret or required, remote addresses, tools, whether the version matches the current policy and how many people already use it according to the inventory (counts only). An MCP server is not a marketplace plugin, and SkillForge does not install it into agents yet: configure it in the agent by hand.
+A described MCP server: `MCP.md` (name, description, tags, documentation) plus `server.json` (how to run or reach it, with the field names of the official MCP registry: `packages` with `registryType` `npm`, `pypi` or `oci`, `identifier`, `version`, `transport`, `environmentVariables`; `remotes` with `type`, `url`, `headers`; optional `tools`). Canonical paths live under `mcp/<name>/`. Publishing refuses an unpinned package (`E_MCP_UNPINNED`), a literal secret (`E_MCP_SECRET_LITERAL`), an unknown type or transport (`E_MCP_TRANSPORT_UNKNOWN`), a shell (`E_MCP_SHELL`), a remote address that is not plain `https` (`E_MCP_URL_INVALID`) and a missing or empty `server.json` (`E_MCP_JSON_INVALID`). An admin sets the MCP policy on Registry policies (`mcp-policy`): which package types may be published and which remote origins (`https://host` or `https://*.domain`) are allowed; without any origin, remote servers are not published, and a version outside the policy is refused with `E_MCP_POLICY`. On the Overview, the section `mcp-card` shows what the server runs, its variables marked secret or required, remote addresses, tools, whether the version matches the current policy and how many people already use it according to the inventory (counts only). An MCP server is not a marketplace plugin, and SkillForge does not install it into agents yet: configure it in the agent by hand.
 
 ## rule
 
@@ -51,11 +51,11 @@ A project rule: one markdown file `rules/<name>.md` with frontmatter `name`, `de
 
 ## a2a-agent
 
-A running A2A agent described in the registry (A2A 1.0): `A2A.md` (name, description, tags, `card_url`) plus `agent-card.json`, the agent card exactly as the registry fetched it. Canonical paths live under `a2a/<name>/`. Nobody publishes a card of their own: `skillforge a2a register <name> --card-url <url>` (or `POST /api/v1/a2a-agents`) makes the registry fetch `/.well-known/agent-card.json` itself, once, without credentials and without following redirects, and publishes a candidate for review; a package with `A2A.md` sent to publish, validate or import is refused with `a2a_register_required`. The version is the card's `version` when it is semver, or `--version`; the same card again is `digest_exists`, a changed card needs a new version. Registration refuses a card that is not A2A 1.0 (`E_A2A_CARD_INVALID`), an address with credentials, a key or `http` outside an internal network (`E_A2A_URL_INVALID`) and an address outside the A2A policy (`E_A2A_POLICY`). An admin sets the A2A policy on the lifecycle page (`a2a-policy`): `https://host[:port]`, `https://*.domain` or `http://<internal IP>:<port>`; with an empty list nothing is registered. On the Overview, the section `a2a-card` shows the addresses, the kind of authorization (never a value), the skills, the capabilities, when the card was fetched and whether it matches the current policy. The agent's owner issues its token; the registry stores none. An A2A agent is called over A2A: it is not a marketplace plugin and nothing is installed.
+A running A2A agent described in the registry (A2A 1.0): `A2A.md` (name, description, tags, `card_url`) plus `agent-card.json`, the agent card exactly as the registry fetched it. Canonical paths live under `a2a/<name>/`. Nobody publishes a card of their own: the agent is registered by the address of its card, an admin's A2A policy says which addresses are allowed, and nothing is installed. Steps, refusals and what the page shows: [Registering an A2A agent](getting-started/a2a-agents).
 
 ## Choosing
 
-Use skill for reusable procedures, command for slash-style prompts, agent for system-prompt personas, hook for pre/mid/post verification, plugin for a full Claude Code plugin bundle, settings for company baselines applied with the CLI, and mcp-server for an approved MCP server people configure in their agents. Skills, commands and agents install into every supported agent ([Agent support](getting-started/agent-support) shows which types each one accepts); hooks, plugins and settings profiles are Claude Code features. Types are filtered on Home counts and Catalog tabs. In Claude Code, marketplace distribution maps every type except settings and mcp-server to plugin folders. Bundle limits still apply to every type: 64 MiB total, 16 MiB per file, at most 4000 files.
+Use skill for reusable procedures, command for slash-style prompts, agent for system-prompt personas, hook for pre/mid/post verification, plugin for a full Claude Code plugin bundle, settings for company baselines applied with the CLI, mcp-server for an approved MCP server people configure in their agents, rule for a project convention the agent follows always or for some files, and a2a-agent for a running agent others call over A2A. Skills, commands and agents install into every supported agent ([Agent support](getting-started/agent-support) shows which types each one accepts); hooks, plugins and settings profiles are Claude Code features. Types are filtered on Home counts and Catalog tabs. In Claude Code, the marketplace carries skills, commands, agents, hooks and plugins; settings profiles, MCP servers, rules and A2A agents are not in it. Bundle limits still apply to every type: 64 MiB total, 16 MiB per file, at most 4000 files.
 
 ## Quality score
 

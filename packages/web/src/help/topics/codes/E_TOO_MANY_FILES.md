@@ -18,5 +18,5 @@ Reduce to at most 4000 files; prefer external evidence URLs when needed. Re-run 
 
 ```
 find . -type f | wc -l
-# must be <= 1000
+# must be <= 4000
 ```

@@ -30,6 +30,9 @@ export type LifecycleSignals = {
   uses_window: number;
   reporters_window: number;
   transfer_rate_window: number | null;
+  /** The same window over uses whose benefit was assessed: what `transfer_rate_window` and low_transfer rest on. */
+  assessed_uses_window: number;
+  assessed_reporters_window: number;
   sessions_window: number;
   verification_pass_rate: number | null;
   ablation: AblationSignal | null;
@@ -43,10 +46,17 @@ export type TransitionDecision = {
   meta: Record<string, unknown>;
 };
 
+/** `helped: null` — the benefit was not assessed (usage-not-assessed). */
+export type WindowReport = { reporter: string; uses: number; helped: number | null };
+
 export type WindowTransfer = {
+  /** Every counted use of the window and its reporters, assessed or not. */
   uses: number;
-  helped: number;
   reporters: number;
+  /** Only assessed uses: the rate and the thresholds of low_transfer rest on these. */
+  assessed_uses: number;
+  assessed_reporters: number;
+  helped: number;
   rate: number | null;
   applies: boolean;
 };
@@ -72,20 +82,18 @@ export function isStaleCandidate(
   return createdAt < threshold;
 }
 
-/** Cap per-author contribution then sum. Order: cap -> sum -> compare MIN_USES -> rate. */
-export function computeCappedTransfer(
-  reports: Array<{ reporter: string; uses: number; helped: number }>,
+/** Sums over authors with each author's uses capped at `minUses` and their helped scaled down with them. */
+function cappedSums(
+  reports: WindowReport[],
   minUses: number,
-  minReporters: number,
-): WindowTransfer {
+): { uses: number; helped: number; reporters: number } {
   const byAuthor = new Map<string, { uses: number; helped: number }>();
   for (const r of reports) {
     const cur = byAuthor.get(r.reporter) ?? { uses: 0, helped: 0 };
     cur.uses += r.uses;
-    cur.helped += r.helped;
+    cur.helped += r.helped ?? 0;
     byAuthor.set(r.reporter, cur);
   }
-  const reporters = byAuthor.size;
   let uses = 0;
   let helped = 0;
   for (const agg of byAuthor.values()) {
@@ -95,9 +103,32 @@ export function computeCappedTransfer(
     uses += cappedUses;
     helped += cappedHelped;
   }
-  const applies = reporters >= minReporters && uses >= minUses;
-  const rate = uses > 0 ? Math.round((helped / uses) * 1000) / 1000 : null;
-  return { uses, helped, reporters, rate, applies };
+  return { uses, helped, reporters: byAuthor.size };
+}
+
+/**
+ * Cap per-author contribution then sum. Order: cap -> sum -> compare MIN_USES -> rate. A report without an assessment
+ * is a use and its author a reporter, but neither enters the rate or the thresholds of the rule.
+ */
+export function computeCappedTransfer(
+  reports: WindowReport[],
+  minUses: number,
+  minReporters: number,
+): WindowTransfer {
+  const all = cappedSums(reports, minUses);
+  const assessed = cappedSums(
+    reports.filter((r) => r.helped !== null),
+    minUses,
+  );
+  return {
+    uses: all.uses,
+    reporters: all.reporters,
+    assessed_uses: assessed.uses,
+    assessed_reporters: assessed.reporters,
+    helped: assessed.helped,
+    rate: assessed.uses > 0 ? Math.round((assessed.helped / assessed.uses) * 1000) / 1000 : null,
+    applies: assessed.reporters >= minReporters && assessed.uses >= minUses,
+  };
 }
 
 export function lastActivityAt(
@@ -153,13 +184,14 @@ export function loadWindowReports(
   db: Database,
   artifactId: string,
   windowStartIso: string,
-): Array<{ reporter: string; uses: number; helped: number }> {
+): WindowReport[] {
   return db
     .prepare(
-      `SELECT reporter, uses, helped FROM artifact_usage_reports
+      `SELECT reporter, uses, CASE WHEN assessed = 0 THEN NULL ELSE helped END AS helped
+       FROM artifact_usage_reports
        WHERE artifact_id = ? AND reported_at >= ? AND basis IS NOT 'assigned'`,
     )
-    .all(artifactId, windowStartIso) as Array<{ reporter: string; uses: number; helped: number }>;
+    .all(artifactId, windowStartIso) as WindowReport[];
 }
 
 export function countSessionsInWindow(
@@ -302,9 +334,34 @@ export function collectSignals(
     uses_window: transfer.uses,
     reporters_window: transfer.reporters,
     transfer_rate_window: transfer.rate,
+    assessed_uses_window: transfer.assessed_uses,
+    assessed_reporters_window: transfer.assessed_reporters,
     sessions_window: sess.sessions,
     verification_pass_rate,
     ablation: latestAblation(db, artifactId),
+  };
+}
+
+type LowTransferMetrics = { uses: number; reporters: number; transfer_rate: number };
+
+/** The numbers low_transfer decides on — assessed uses and their reporters — or null when the rule does not apply. */
+function lowTransfer(
+  signals: LifecycleSignals,
+  policy: LifecyclePolicy,
+): LowTransferMetrics | null {
+  const rate = signals.transfer_rate_window;
+  if (
+    signals.assessed_reporters_window < policy.zombieMinReporters ||
+    signals.assessed_uses_window < policy.zombieMinUses ||
+    rate === null ||
+    rate >= policy.zombieTransferRate
+  ) {
+    return null;
+  }
+  return {
+    uses: signals.assessed_uses_window,
+    reporters: signals.assessed_reporters_window,
+    transfer_rate: rate,
   };
 }
 
@@ -336,28 +393,16 @@ export function evaluateZombieRule(
     }
   }
 
-  if (
-    signals.reporters_window >= policy.zombieMinReporters &&
-    signals.uses_window >= policy.zombieMinUses &&
-    signals.transfer_rate_window !== null &&
-    signals.transfer_rate_window < policy.zombieTransferRate
-  ) {
+  const low = lowTransfer(signals, policy);
+  if (low) {
     return {
       to: "zombie",
       rule: "low_transfer",
-      metrics: {
-        uses: signals.uses_window,
-        reporters: signals.reporters_window,
-        transfer_rate: signals.transfer_rate_window,
-      },
+      metrics: low,
       reason: "zombie policy: low_transfer",
       meta: {
         rule: "low_transfer",
-        metrics: {
-          uses: signals.uses_window,
-          reporters: signals.reporters_window,
-          transfer_rate: signals.transfer_rate_window,
-        },
+        metrics: low,
         window_days: policy.zombieWindowDays,
       },
     };
@@ -519,20 +564,12 @@ export function allCleanupReasons(
     }
   }
 
-  if (
-    signals.reporters_window >= policy.zombieMinReporters &&
-    signals.uses_window >= policy.zombieMinUses &&
-    signals.transfer_rate_window !== null &&
-    signals.transfer_rate_window < policy.zombieTransferRate
-  ) {
+  const low = lowTransfer(signals, policy);
+  if (low) {
     reasons.push({
       code: "low_transfer",
       text: "Robust transfer rate below threshold",
-      metrics: {
-        uses: signals.uses_window,
-        reporters: signals.reporters_window,
-        transfer_rate: signals.transfer_rate_window,
-      },
+      metrics: low,
     });
   }
 

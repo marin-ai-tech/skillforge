@@ -8,7 +8,7 @@ learn:
   - How reviewers promote, retire and restore from the lifecycle panel
   - Which roles may publish, transition, validate and add evidence
   - What a like is, how the artifact rating is computed, and that nobody sees who liked
-related: pages/catalog, getting-started/versions-and-digests, getting-started/lifecycle, getting-started/quality, actions/artifact/tabs, actions/quality/tab-quality, getting-started/evidence-and-usage, getting-started/tracked-sources
+related: getting-started/rating-and-likes, pages/catalog, getting-started/versions-and-digests, getting-started/lifecycle, getting-started/quality, actions/artifact/tabs, actions/quality/tab-quality, getting-started/evidence-and-usage, getting-started/tracked-sources
 ---
 
 ## What this page is for
@@ -25,15 +25,18 @@ Route `/artifacts/:type/:name` presents one artifact identity and a selected imm
 - Tabs `tab-overview`, `tab-files`, `tab-versions`, `tab-audit`, `tab-install`, `tab-quality`, `tab-evidence` and `tab-comments` mirrored in the `tab` query parameter; those who may manage evals also see `tab-evals`, and with orchestration on `tab-workflows` and `tab-routines`. Enabled server plugins may add their own tabs.
 - Overview may also show `replaced-by` (the successor of a replaced artifact), `availability` (which teams get the artifact by default or as required) and `overlays` (your layers of edits that install and sync apply over the published files).
 - Versions has `version-compare`: pick two versions to see added, removed and changed files (`compare-summary`) and the diff of each file. When the help assistant is available (or needs sign-in), the tab also has **Ask the assistant what is new in this artifact** (`artifact-ask-whats-new`), which opens a consultation about this artifact.
+- Each version on Versions shows its release notes and where they came from: a person, the registry or the model. Those who may publish edit them with **Edit notes**, and the comparison lists the notes between the two versions.
 - For an `mcp-server`, Overview adds the section `mcp-card`: package and version or remote address, variables marked secret or required, tools, whether the version matches the current MCP policy, and how many installs the inventory has seen (counts only).
+- For an `a2a-agent`, Overview adds the section `a2a-card`: the addresses, the kinds of authorization (never a value), the skills, when the card was fetched and whether it matches the current A2A policy.
 - Overview stacks its blocks at full width: the rendered main file, usage and quality metrics (with a **By agent** table `metrics-by-runtime` when sessions were imported, and a **By model** table `metrics-by-model` when they name models), then the metadata (description, tags, version, digest, author, provenance, changelog).
 - Overview also has the Agents section `artifact-agents`: one row per runtime with Installs (yes, or the reason the type does not install there) and Listed by the author (yes, from a version, or a dash); the hint above the table says whether the author listed agents ([details](getting-started/agent-support)).
 - The metadata panel, for those who may edit metadata, has an Agents field with the author's list in the form `claude-code>=2.1, codex` and a Reset agents button ([details](getting-started/metadata)).
 - The Source panel `source-panel`, for an artifact that came from git: the repository and folder, the branch or tag, the last commit and check, the state and the edit rules. The owner, a maintainer or an admin also get Check now (`source-check`), the tracking switch (`source-enabled`) and the branch or tag field (`source-ref`) ([details](getting-started/tracked-sources)).
 - Files shows the file tree and the selected file; markdown files open rendered with the frontmatter as a table, and the Rendered / Source switch shows the exact file ([details](actions/artifact/file-view-mode)).
-- Evidence tab shows the selected version's evidence records with author and time, the usage panel with uses, helped and Transfer Rate (plus usage by source), a usage report form for signed-in users, and `evidence-form` for those who may publish the version.
+- Evidence tab shows the selected version's evidence records with author and time, the usage panel with uses, helped, uses not assessed and Transfer Rate (plus usage by source), a usage report form for signed-in users, and `evidence-form` for those who may publish the version.
 - Quality tab shows selected-version grade, score, advisory checks with help links, the security scan verdict and findings (`quality-security`), the context cost (`quality-context`: tokens every turn, when used, and other files on demand), metrics, optional hook table with risk highlights, and latest-version registry duplicates. The Evals tab adds the cost per solved task by runner (`eval-cost`).
-- Install tab shows, for active artifacts, the install command for the agent picked in `install-runtime-select` and the Claude Code plugin marketplace commands (the only agent with a plugin marketplace), direct `.tar.gz`/`.zip` downloads, and download counts; non-active artifacts show `install-not-active`.
+- While the security verdict is `fail`, Quality lets a reviewer who did not publish the version mark the findings as false positives with a reason; the verdict stays `fail` ([details](actions/quality/security-clearance-form)).
+- Install tab shows, for active artifacts, the install command for the agent picked in `install-runtime-select` and download counts; types that the Claude Code plugin marketplace carries (not settings profiles, MCP servers, rules or A2A agents) also get its commands and direct `.tar.gz`/`.zip` downloads; non-active artifacts show `install-not-active`.
 - Versions entries may show `version-validate`, `version-validated-at`, and model compatibility chips.
 - Audit entries include transition from/to statuses and reasons. The browser tab title is the artifact name followed by · SkillForge.
 

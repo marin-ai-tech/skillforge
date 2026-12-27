@@ -19,6 +19,7 @@ Route `/lifecycle` is the governance workspace for SkillForge statuses. Reviewer
 
 - Browser tab title Lifecycle · SkillForge and page help topic `pages/lifecycle`.
 - Tabs `tab-review`, `tab-delete`, and `tab-retired` with `aria-selected` reflecting the active query tab.
+- **Clean up today** (`lifecycle-cleanup`) above the tabs: artifacts that the data rules suggest to remove, with the reasons, the suggested action and a button that retires them.
 - Review queue cards with `queue-promote` and `queue-reject` actions on candidate artifacts.
 - Delete-today sections `board-aging` and `board-zombie` with `board-revalidate` and `board-retire`.
 - Retired list with `board-restore`; empty sections show `empty-state`.

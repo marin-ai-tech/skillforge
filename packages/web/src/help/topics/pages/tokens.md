@@ -21,6 +21,7 @@ The API tokens page lets a signed-in user create and revoke personal Bearer toke
 
 - List from `GET /api/v1/me/tokens`: id, name, prefix, created_at, last_used_at (never the full secret).
 - Create form with a display name, optional MCP checkbox, and MCP tags field (enabled only when MCP is checked); response includes the one-time `token` string.
+- The checkbox **For an integration, not an agent** (`token-integration`, only with MCP): such a token also sees MCP tools that plugins keep for integrations, such as sdlc events. Give it to the tool, never to an agent.
 - For MCP tokens, a chip on each row (`MCP` or `MCP: tag1, tag2`) and connection snippets under the secret block, with a client switch per MCP client (see [Agent support](getting-started/agent-support)).
 - Revoke action with a confirmation dialog before `DELETE /api/v1/me/tokens/:id`.
 - Copy guidance for shell usage and a reminder that the secret cannot be retrieved later.

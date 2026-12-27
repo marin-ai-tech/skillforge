@@ -58,6 +58,7 @@ Useful options of `skillforge publish`:
 | `--changelog <text>` | what changed (required for the next version of an existing artifact if the model task is off; without it the server answers `422 release_notes_required` and the CLI exits 1) |
 | `--provenance <source[:ref]>` | where the package came from, for example `agentspace:job-42` |
 | `--visibility org\|team`, `--team <name>` | scope of a first publish |
+| `--suggest-notes` | ask the model for a release notes draft and print it, without publishing; needs the model task, not combined with `--changelog` |
 | `--agents <list>` | agents the artifact is for, for example `claude-code>=2.1,codex` |
 | `--json` | machine-readable output |
 

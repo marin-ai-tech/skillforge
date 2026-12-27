@@ -14,4 +14,4 @@ Use when the candidate is ready for normal use.
 
 ## Requires
 
-Reviewer or admin on the lifecycle review tab.
+Reviewer or admin on the lifecycle review tab. A reviewer cannot promote a version they published themselves (`self_promotion_forbidden`); an admin can, with a reason. While the security scan is `fail` and no reviewer has cleared the findings, the promotion is refused (`security_not_cleared`).

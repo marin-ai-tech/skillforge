@@ -23,11 +23,11 @@ the runtime selectors in the web interface.
 | Agent | `--runtime` | Project folder | User folder | Skills | Commands | Agents | Rules | MCP connect | `agent scan --mcp` |
 |---|---|---|---|---|---|---|---|---|---|
 | [Claude Code](claude-code.md) | `claude-code` | `.claude` | `~/.claude` | as is | as is | as is | as is | `claude mcp add` | yes |
-| [Codex](codex.md) | `codex` | `.codex` | `~/.codex` | as is | not supported | TOML | not yet (`AGENTS.md`) | `codex mcp add` | yes |
-| [Gemini CLI](gemini-cli.md) | `gemini` | `.gemini` | `~/.gemini` | as is | TOML | not supported | not yet (`GEMINI.md`) | any MCP client over HTTP | no |
+| [Codex](codex.md) | `codex` | `.codex` | `~/.codex` | as is | not supported | TOML | block in `AGENTS.md`, project scope | `codex mcp add` | yes |
+| [Gemini CLI](gemini-cli.md) | `gemini` | `.gemini` | `~/.gemini` | as is | TOML | not supported | block in `GEMINI.md`, project scope | any MCP client over HTTP | no |
 | [Cursor](cursor.md) | `cursor` | `.cursor` | `~/.cursor` | as is | body only, project scope | `name` + `description` | `.mdc`, project scope | JSON for `~/.cursor/mcp.json` | yes |
 | [OpenCode](opencode.md) | `opencode` | `.opencode` | `~/.config/opencode` | as is | `description` frontmatter | `description` + `mode: subagent` | project scope, added to `instructions` | `opencode mcp add` | yes |
-| [Qwen Code](qwen-code.md) | `qwen` | `.qwen` | `~/.qwen` | as is | `$ARGUMENTS` becomes `{{args}}` | `name` + `description` (+ `disallowedTools`) | not yet (`QWEN.md`) | `qwen mcp add -s user` | no |
+| [Qwen Code](qwen-code.md) | `qwen` | `.qwen` | `~/.qwen` | as is | `$ARGUMENTS` becomes `{{args}}` | `name` + `description` (+ `disallowedTools`) | block in `QWEN.md`, project scope | `qwen mcp add -s user` | no |
 | [Devin](devin.md) | `devin` | `.agents` | none | as is | not supported | not supported | not supported | any MCP client over HTTP | no |
 | [Reckon](reckon.md) | `reckon` | `.reckon` | none | as is | not supported | not supported | not supported | through Claude Code | no |
 
@@ -43,6 +43,7 @@ the runtime selectors in the web interface.
   when it is installed for Codex too; the CLI warns about it.
 - **MCP servers** (type `mcp-server`) are not installed into any agent yet. The artifact page shows what the server
   runs and which variables each person sets, and you configure it in the agent by hand.
+- **A2A agents** are not installed either: a client calls them over A2A at the address on the artifact page.
 
 Claude Code, OpenCode, Qwen Code and Reckon are verified against the real client, and Codex for skills and its MCP
 config. Gemini CLI, Cursor and Devin are checked against the client documentation only.
@@ -53,7 +54,7 @@ config. Gemini CLI, Cursor and Devin are checked against the client documentatio
 |---|---|---|
 | SkillForge CLI | every agent | writes skills, commands, agents and rules into the folder the agent reads, with a lock file |
 | MCP | any agent that speaks MCP | lets the agent search and read active artifacts in the registry without installed files |
-| Claude Code plugin marketplace | Claude Code only | installs active artifacts as plugins, except settings profiles, MCP servers and rules; the only way to install hooks and plugins |
+| Claude Code plugin marketplace | Claude Code only | installs active artifacts as plugins; the only way to install hooks and plugins. It does not carry settings profiles, MCP servers, rules and A2A agents |
 
 Install commands appear only for `active` artifacts, on the Install tab of the artifact page and in the marketplace.
 
@@ -129,6 +130,9 @@ skillforge agent scan --runtime cursor --name laptop-cursor
 skillforge agent scan --runtime codex --name laptop-codex --mcp
 ```
 
+Session usage is imported for Claude Code, OpenCode and Qwen Code only (`skillforge sessions import --harness`); see
+[Session metrics](../16-session-metrics.md).
+
 Only files that make up artifacts leave your machine. Codex TOML agents and TOML commands are converted to markdown
 before they are parsed, and an untouched install that the CLI translated compares as `in_sync` or `outdated` through
 the lock file instead of `modified`.
@@ -168,7 +172,7 @@ version of the agent you have.
 
 ## See also
 
-- [Artifact types](../05-artifact-types.md) for the eight types and their files.
+- [Artifact types](../05-artifact-types.md) for the nine types and their files.
 - [Versions and channels](../10-versions-and-channels.md) for version specs, pins and downgrades.
 - [MCP](../13-mcp.md) for the MCP tools, token consent and MCP server artifacts.
 - In-app help: `getting-started/agent-support`, `getting-started/install`, `getting-started/mcp`.

@@ -1,6 +1,6 @@
 ---
 title: Allow MCP on a token
-summary: Allows a new API token to be used by MCP clients, optionally limited to tags. Use it to connect an agent to SkillForge for read-only search of active skills.
+summary: Allows a new API token to be used by MCP clients, optionally limited to tags. Use it to connect an agent to SkillForge so that it can search and read active artifacts.
 related: pages/tokens, getting-started/mcp, actions/tokens/mcp-snippet
 ---
 
@@ -12,7 +12,7 @@ Enables the `mcp` flag (and optional `mcp_tags`) when creating an API token so a
 
 ## When to use
 
-Use when connecting any MCP client to SkillForge for read-only search of active skills. Prefer a dedicated agent token instead of reusing a CI publish token.
+Use when connecting any MCP client to SkillForge so that the agent can search and read active artifacts, read news and report usage. Prefer a dedicated agent token instead of reusing a CI publish token.
 
 ## Requires
 

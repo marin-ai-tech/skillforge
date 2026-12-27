@@ -12,6 +12,7 @@ const AGGREGATE_SQL = [
   "       ifnull(chk.fail, 0) AS fail,",
   "       ifnull(ver.uses, 0) AS uses,",
   "       ifnull(ver.helped, 0) AS helped,",
+  "       ifnull(ver.unassessed, 0) AS unassessed,",
   "       ifnull(lk.used_likes, 0) AS used_likes,",
   "       ifnull(lk.other_likes, 0) AS other_likes,",
   "       json_extract(q.quality, '$.score') AS quality_score",
@@ -55,7 +56,7 @@ const AGGREGATE_SQL = [
   "     GROUP BY artifact_id",
   "  ) chk ON chk.artifact_id = a.id",
   "  LEFT JOIN (",
-  "    SELECT artifact_id, SUM(use_count) AS uses, SUM(help_count) AS helped",
+  "    SELECT artifact_id, SUM(use_count) AS uses, SUM(help_count) AS helped, SUM(unassessed_count) AS unassessed",
   "      FROM artifact_versions",
   "     GROUP BY artifact_id",
   "  ) ver ON ver.artifact_id = a.id",
@@ -86,6 +87,7 @@ type AggregateRow = {
   fail: number | bigint;
   uses: number | bigint;
   helped: number | bigint;
+  unassessed: number | bigint;
   used_likes: number | bigint;
   other_likes: number | bigint;
   quality_score: unknown;
@@ -108,7 +110,7 @@ function inputsOf(row: AggregateRow): ScoreInputs {
     people90: Number(row.people90),
     pass: Number(row.pass),
     fail: Number(row.fail),
-    transfer: transferRate(Number(row.uses), Number(row.helped)),
+    transfer: transferRate(Number(row.uses) - Number(row.unassessed), Number(row.helped)),
     usedLikes: Number(row.used_likes),
     otherLikes: Number(row.other_likes),
     quality: qualityScore(row.quality_score),
@@ -125,6 +127,7 @@ const SINGLE_ARTIFACT_SQL = [
   "       ifnull(chk.fail, 0) AS fail,",
   "       ifnull(ver.uses, 0) AS uses,",
   "       ifnull(ver.helped, 0) AS helped,",
+  "       ifnull(ver.unassessed, 0) AS unassessed,",
   "       ifnull(lk.used_likes, 0) AS used_likes,",
   "       ifnull(lk.other_likes, 0) AS other_likes,",
   "       json_extract(q.quality, '$.score') AS quality_score",
@@ -172,7 +175,7 @@ const SINGLE_ARTIFACT_SQL = [
   "     GROUP BY artifact_id",
   "  ) chk ON chk.artifact_id = a.id",
   "  LEFT JOIN (",
-  "    SELECT artifact_id, SUM(use_count) AS uses, SUM(help_count) AS helped",
+  "    SELECT artifact_id, SUM(use_count) AS uses, SUM(help_count) AS helped, SUM(unassessed_count) AS unassessed",
   "      FROM artifact_versions",
   "     WHERE artifact_id = ?",
   "     GROUP BY artifact_id",

@@ -38,6 +38,8 @@ type MetricsOverview = {
     ablation_mean: number | null;
     uses: number;
     helped: number;
+    /** Absent on servers released before unassessed usage reports. */
+    unassessed_uses?: number;
     median_token_cost: number | null;
     by_status: Record<string, number>;
   };
@@ -106,8 +108,9 @@ async function exportMetricsCsv(
 
 function printMetricsOverview(ctx: AppContext, data: MetricsOverview): void {
   const t = data.totals;
+  const notAssessed = t.unassessed_uses === undefined ? "" : ` not_assessed=${t.unassessed_uses}`;
   ctx.out.write(
-    `Totals: artifacts=${t.artifacts} transfer_rate=${fmtNum(t.transfer_rate)} sessions=${t.sessions} ablation_mean=${fmtNum(t.ablation_mean)} uses=${t.uses} helped=${t.helped}`,
+    `Totals: artifacts=${t.artifacts} transfer_rate=${fmtNum(t.transfer_rate)} sessions=${t.sessions} ablation_mean=${fmtNum(t.ablation_mean)} uses=${t.uses} helped=${t.helped}${notAssessed}`,
   );
   const rows = data.items.map((i) => [
     i.type,

@@ -14,6 +14,18 @@ function bases(i: MeUsageItem): string {
   return parts.length ? `${S.usageBasis} ${parts.join(" · ")}` : "";
 }
 
+/** «helped N of M» is over assessed uses; with none of them there is nothing to say about help. */
+function counts(i: MeUsageItem): string {
+  const S = STR.ws.overview;
+  const unassessed = i.unassessed_uses ?? 0;
+  const assessed = i.uses - unassessed;
+  const silent = assessed === 0 && (i.assigned_uses || unassessed);
+  const head = silent
+    ? S.usageReportCount(i.reports)
+    : S.usageCounts(i.reports, i.helped, assessed);
+  return unassessed ? `${head} · ${S.usageUnassessed(unassessed)}` : head;
+}
+
 function UsageRow({ item }: { item: MeUsageItem }) {
   const S = STR.ws.overview;
   return (
@@ -31,9 +43,7 @@ function UsageRow({ item }: { item: MeUsageItem }) {
           {item.type}/{item.name}
         </Link>
         <span className="text-ink-2">
-          {item.uses === 0 && item.assigned_uses
-            ? S.usageReportCount(item.reports)
-            : S.usageCounts(item.reports, item.helped, item.uses)}
+          {counts(item)}
           {item.assigned_uses ? (
             <span className="text-muted"> · {S.usageAssignedUses(item.assigned_uses)}</span>
           ) : null}

@@ -6,7 +6,7 @@ related: pages/publish, actions/publish/issue-help
 
 ## What it means
 
-Blocking error: required frontmatter block is missing (skills without ---; agents missing required fence/keys). Severity label: **Blocking**. Issue codes are stable across API, UI, and import. On Publish, Blocking errors prevent a successful parse; Warnings annotate the result and should still be reviewed.
+Blocking error: required frontmatter block is missing (skills without ---; agents missing required fence/keys; a rule, SETTINGS.md, MCP.md or A2A.md without the block). Severity label: **Blocking**. Issue codes are stable across API, UI, and import. On Publish, Blocking errors prevent a successful parse; Warnings annotate the result and should still be reviewed.
 
 ## Common causes
 

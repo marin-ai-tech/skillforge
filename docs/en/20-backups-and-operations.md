@@ -23,7 +23,7 @@ SkillForge runs as a single Node process. Everything it keeps is under one data 
 
 ### Creating a backup
 
-Open **Backups** in the user menu (`/admin/backups`, admins only) and choose **Create backup**, or call the
+Open **Backups** in the user menu, under **Administration** (`/admin/backups`, admins only) and choose **Create backup**, or call the
 API with an admin session or token:
 
 ```bash
@@ -161,11 +161,15 @@ Every response carries an `x-request-id` header. When a request fails with `500`
 `SKILLFORGE_SAFE_ERRORS=true`) a `500` response hides internal details and returns only `internal_error` and
 the request id.
 
+When the server stops, the log says why: `server_stopping`, `server_crashed` or `server_exit`
+([Self-hosting](03-self-hosting.md)). A failed background task, such as a schedule, a sweep or a mirror check, is logged
+as `background_task_failed` with the name of the task.
+
 ## Connecting a language model
 
 SkillForge can use any OpenAI-compatible chat API — a hosted provider such as OpenAI or OpenRouter, or a local
-server such as Ollama or vLLM — for two things: the read-only **help assistant** in the Help center, and
-optional **skill checks** by the `review-assistant` plugin. Both are off until an admin sets them up on
+server such as Ollama or vLLM — for three things: the read-only **help assistant** in the Help center,
+optional **skill checks** by the `review-assistant` plugin, and **release notes** a person left empty. All are off until an admin sets them up on
 **Assistant and LLM** (`/admin/assistant`).
 
 ### The API key stays in the environment
@@ -200,6 +204,14 @@ use a local model for sensitive content. The first time a connection is set up, 
 a connection set up before checks existed stays off until an admin turns them on. **Check published skills**
 queues older skills within today's budget. Checks need the `review-assistant` plugin to be loaded (see
 [Server plugins](14-plugins.md)).
+
+**Release notes** share the switch, the daily limit and the timeout of skill checks. When the task is on, a person may
+leave the release notes of a next version empty and the model writes them, marked as generated; the changed files of the
+version go to the provider. The page shows whether the task is on and how many requests are left today. See
+[Versions and channels](10-versions-and-channels.md).
+
+When the operator sets `SKILLFORGE_BUDGET_SOCKET`, requests go through a budget broker that holds the key instead of the
+server ([Self-hosting](03-self-hosting.md)).
 
 ### Connecting step by step
 

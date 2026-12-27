@@ -14,7 +14,7 @@ A hosted MCP server nobody has approved yet; an internal image while the policy 
 
 ## How to fix
 
-Ask an admin to review the origin or package type and add it on the lifecycle page (`mcp-policy`), or describe a server the policy already allows. The message names the field and the origin, never the path.
+Ask an admin to review the origin or package type and add it on Registry policies (`mcp-policy`), or describe a server the policy already allows. The message names the field and the origin, never the path.
 
 ```json
 { "registry_types": ["npm", "pypi", "oci"], "remote_origins": ["https://mcp.sentry.dev", "https://*.acme.example"] }

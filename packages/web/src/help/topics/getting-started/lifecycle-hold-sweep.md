@@ -22,3 +22,11 @@ Set a hold during a release freeze or while investigating a false low_transfer s
 
 > [!TIP]
 > Prefer dry-run before enabling a new threshold or after bulk imports.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `hold_invalid` | The reason is shorter than 5 characters, or the end date is missing, in the past or more than 365 days ahead. | Give a reason and a date within the next year. A longer hold is renewed later. |

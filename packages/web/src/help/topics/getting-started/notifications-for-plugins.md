@@ -39,3 +39,11 @@ The helper inserts `kind: "plugin"` rows for users who can view the artifact (wh
 > Plugins must not assume HTML is safe — send plain titles/text. Do not use notifications to exfiltrate secrets.
 
 Prefer linking to registry paths (`/artifacts/...`) over external URLs when possible.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `notification_invalid` | `send` got a wrong title, text, link or list of recipients, or named an artifact that does not exist. | Compare the call with the limits above and check the artifact. |

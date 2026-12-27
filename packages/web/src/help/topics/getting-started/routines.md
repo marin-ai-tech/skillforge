@@ -50,3 +50,12 @@ The operator can stop all new scheduled fires by setting
 `SKILLFORGE_ROUTINES_DISABLED=true` (or `1`) — the flag is read at server
 startup, so restart the server to apply it. Manual run-now still works while
 the switch is set.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `invalid_routine_id` | The routine id is not kebab-case, is longer than 64 characters, or is the reserved word `runs`. | Use lowercase letters, digits and hyphens. |
+| `invalid_definition` | The schedule, the command or another field did not pass the check; `errors` lists the problems. | Fix them and save again. |

@@ -33,3 +33,16 @@ Teams want to adopt a whole way of working â€” how they plan, build and review â
 ## Permissions
 
 Everyone signed in can see packs and install them. Contributors and above can publish a new pack; a new version of an existing pack is published by its owner or an admin. Anonymous visitors are sent to sign in.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `version_not_newer` | The pack already has this version or a higher one; `message` names it. | Give the pack a higher version. |
+| `unknown_item` | The registry has no such artifact or version, or you may not see it. | Check the type, the name and the exact version. |
+| `item_not_active` | The artifact is not active, for example it still waits for review. | Ask a reviewer to promote it, or take another artifact. |
+| `item_not_org` | The artifact is visible only to a team, and a pack is for everyone. | Ask its owner to open the artifact to everyone, or leave it out. |
+| `item_type_not_allowed` | A pack cannot hold artifacts of this type; the list `allowed` in the answer names the types it can. | Remove the item. |
+| `item_security_not_cleared` | The version has security findings that no reviewer has cleared. | Open the Quality tab of that version; a reviewer clears the findings, or a new version fixes them. |

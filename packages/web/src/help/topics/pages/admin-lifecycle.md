@@ -41,3 +41,11 @@ Route /admin/lifecycle holds the policies of the registry: what the security sca
 ## Permissions
 
 Admin role required. Reviewers use holds and the cleanup board but cannot open this page. MCP tokens cannot call mutating admin sweep routes beyond normal admin session or API token auth rules already enforced by the server.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `invalid_policy` | A policy was not saved because of a wrong value: a package type that is not in the list, or an address that is not an origin such as `https://example.com`. The import source policy on the Import page answers with the same code and names the `field`. | Read the `message`, correct the value and save again. The previous policy still applies. |

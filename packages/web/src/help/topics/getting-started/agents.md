@@ -61,3 +61,13 @@ Administrators can register **server** agents that live on the SkillForge host i
 - `skillforge agent rm --name <agent>`
 
 Use `--json` for machine-readable output. Exit codes follow the CLI table (0 success, 1 bad input, 2 conflict, 4 unauthorized, 6 not found). Plugin authors can subscribe to `agent.scanned` whenever a snapshot is saved.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `rescan_required` | You publish from a snapshot whose file content is not stored on the server. | Scan the agent again, then publish. |
+| `too_many_files` | The agent folder has over 2000 files or 32 MiB, or one file over 16 MiB. | Point the agent at a smaller folder or move large files out of it. |
+| `conflict` | You already have an agent with this name. | Choose another name or scan the existing agent again. |

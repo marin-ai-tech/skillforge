@@ -61,3 +61,15 @@ Exit codes: 0 success, 2 invalid arguments, 4 not signed in or not allowed, 6 no
 
 > [!CAUTION]
 > Never put secrets, tokens or private URLs with credentials into a summary, a link or a report id: they are shown to every reader of the registry.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `url_invalid` | The link of the evidence breaks the rules above. | Give an `https://` address or a registry path that starts with `/`. |
+| `kind_invalid` | The evidence kind is not in the list above. | Use one of the listed kinds in lowercase. |
+| `summary_invalid` | The summary is longer than 500 characters or is not a text. | Shorten it and keep the details behind the link. |
+| `document_invalid` | Both a link and a document were sent, or the document is over 64 KiB, is not UTF-8 text, or its file name is over 128 characters or has anything but Latin letters, digits and `.`, `_`, `-`. | Send either a link or a document; rename or shorten the file. |
+| `ablation_invalid` | Evidence of the kind `ablation` has no correct numbers: 1 to 1000 tasks, and passed counts from 0 to the number of tasks. The numbers do not go with another kind or with a document either. | Send the numbers together with a link, only for `ablation`. |

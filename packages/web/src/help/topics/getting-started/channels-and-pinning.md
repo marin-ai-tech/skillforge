@@ -30,3 +30,13 @@ Any spec other than `latest` is saved as `pin` in the lock file. `install` witho
 
 > [!NOTE]
 > SkillForge never downgrades silently: `sync` skips the artifact and `install` exits with code 5 unless you pass `--allow-downgrade`.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `channel_invalid` | The channel is neither `stable` nor `beta`, or a prerelease such as `1.2.0-rc.1` was sent to `stable`. | Publish a prerelease to `beta`. For `stable`, publish a version without a prerelease part. |
+| `no_matching_version` | The spec is correct, but no version fits it, for example `@latest` when everything is still in `beta`. | Look at the Versions tab, then ask for `@beta`, an exact number or a wider range. |
+| `purged` | The exact version you asked for was purged by an admin, and its files are gone. | Install another version and move the pin to it. |

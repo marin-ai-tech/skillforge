@@ -48,3 +48,18 @@ A task answer may also carry `usage` (`input_tokens`, `output_tokens`), `cost_us
 The Evals tab shows a cost table built from the latest finished compare and ablation run of each runner: one row per runner and side, with solved tasks, tokens, cost and cost per solved task (`GET …/evals/cost`), cheapest per solved task first. A model that is cheaper per task can still cost more per solved task when it solves fewer. If any task of a row has no data, its sums are a dash rather than a partial number; with no solved tasks the cost per solved task is a dash too.
 
 Across all skills, reviewers compare runtimes in **Agents and models in evals** at the bottom of `/metrics` (`GET /api/v1/evals/summary`): one row per runtime from the latest ablation run of each skill. See [How to read metrics](getting-started/reading-metrics).
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `timeout` | The runner did not answer for a case in time. | Make the case smaller, or ask the operator to raise `timeout_s`. |
+| `failed` | The runner process ended with an error on a case. | Read `output_excerpt` of the case and tell the operator. |
+| `invalid_output` | The runner answered with something other than the expected JSON. | The operator checks the runner against the protocol. |
+| `run_invalid` | The request for a run has an unknown kind or scope, or the version is not an exact number. | Use the kinds and scopes above and a version such as `1.2.0`. |
+| `batch_invalid` | The same problem in a request for a batch of runs. | Correct the kind, the scope or the version. |
+| `against_required` | A compare run has nothing to compare with: there is no stable version, or it is the version under test. | Name the other version in `against`. |
+| `runner_unknown` | The runner is not in the runners file. A queued run fails with the same code when its runner was removed. | Choose a runner from the list, or ask the operator to add it. |
+| `runners_invalid` | The list of runners for a batch is empty or is not a list of names. | Choose at least one runner, or leave the field out to use all of them. |

@@ -30,3 +30,11 @@ Comment bodies are plain text up to 4000 characters. The web UI renders them as 
 
 > [!CAUTION]
 > Do **not** paste secrets, tokens, or passwords into comments — treat the thread as shared registry text.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `comment_invalid` | The comment is empty, longer than 4000 characters, or the request for it is malformed. | Shorten the text or split it into several comments. |

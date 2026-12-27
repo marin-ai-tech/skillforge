@@ -32,3 +32,11 @@ Versions also carry changelog, `model_compat[]`, `evidence[{kind,url}]`, `publis
 ## Practice
 
 Keep the detected source (for example reckon for learned skills from a Reckon agent) so reviewers can prioritize evaluation. Mark bulk git intakes as import. Leave human for hand-written packages. Accurate provenance makes the delete-today board and audit trail meaningful when deciding what to age, retire, or keep active.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `kind_not_allowed` | A relation added through the API after publishing has a `kind` other than `derive`. | Send `derive` with the parent artifact. Other sources are set only when the version is published. |

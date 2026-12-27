@@ -42,3 +42,14 @@ Import scans a zip archive, a local folder, or a git repository for skill, comma
 ## Permissions
 
 Requires sign-in with contributor, reviewer, or admin. Viewers see `import-forbidden`. Anonymous users are redirected to Sign in with `next=/import`. Preview and run APIs return 401/403 for anonymous and viewer callers. Git and zip imports respect server env flags (`SKILLFORGE_IMPORT_GIT`, `SKILLFORGE_IMPORT_ALLOW_FILE_URLS`) and TTL for the temporary import id.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `import_too_large` | The source has over 5000 files or 64 MB. | Set a folder inside the repository in `path`, or split the import. |
+| `import_expired` | The preview is no longer stored: it has expired, or its import was already done. | Run the preview again and import from it. |
+| `import_git_failed` | The repository could not be cloned, or the `path` is not in it. The field `message` has the answer of git. | Check the address, the `ref` and the `path`, and that the server has access to the repository. |
+| `import_unsafe_path` | A file in the archive or folder has a path that leads outside it, for example with `..`. | Pack the files again with ordinary relative paths. Do not import an archive you do not trust. |

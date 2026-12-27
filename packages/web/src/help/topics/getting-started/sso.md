@@ -56,3 +56,11 @@ Wrong password, unknown user, and empty password all return the same `401 invali
 ## Security notes
 
 OIDC login state and nonce are random, stored server-side for ten minutes, and bound to the HttpOnly `sf_oidc` cookie. ID tokens must be RS256 or ES256. Client secrets and LDAP bind passwords never appear in provider listings or server logs.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `sso_provider` | The provider is not in the settings, its discovery document cannot be read, or the server works in local mode. | Try again later. If it repeats, the operator checks the `issuer` address and the network of the server. |

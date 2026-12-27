@@ -142,6 +142,31 @@ test("questions about the rating, shadow skills, A2A agents and the server find 
   }
 });
 
+// chore-help-error-codes: an error code of the API is explained in the topic of the page or action where it appears.
+test("a question that names an error code finds the topic that explains it and shows the explanation", () => {
+  for (const lang of LANGS) {
+    const corpus = loadCorpus(config, lang);
+    for (const [code, id] of [
+      ["owner_changed", "getting-started/ownership"],
+      ["not_team_member", "getting-started/teams"],
+      ["invalid_transition", "getting-started/lifecycle"],
+      ["self_clearance_forbidden", "getting-started/quality"],
+      ["confirm_mismatch", "getting-started/purge"],
+      ["release_notes_invalid", "getting-started/versions-and-digests"],
+      ["assistant_daily_limit", "getting-started/assistant"],
+      ["item_not_org", "pages/packs"],
+      ["import_expired", "pages/import"],
+      ["misdirected_host", "getting-started/error-codes"],
+      ["internal_error", "getting-started/error-codes"],
+    ] as const) {
+      const ask = lang === "en" ? `What does the error ${code} mean and how do I fix it?` : code;
+      const ids = topTopics(corpus, ask, 3).map((t) => t.id);
+      assert.ok(ids.includes(id), `${lang}: ${code} -> ${ids.join(", ")}`);
+      assert.match(block(system(corpus, ask, lang), id), new RegExp(`\\| \`${code}\` \\|`));
+    }
+  }
+});
+
 test("a short topic goes to the model in full", () => {
   const corpus = loadCorpus(config, "en");
   const t = corpus.find((x) => x.id === "getting-started/a2a-agents")!;

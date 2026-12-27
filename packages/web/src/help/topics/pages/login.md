@@ -39,3 +39,12 @@ Sign in creates a server-side session and sets cookie `sf_session` (HttpOnly, Sa
 ## Permissions
 
 No sign-in is required to view this page. Successful authentication grants viewer, contributor, reviewer, or admin as stored on the user (or mapped from IdP/LDAP groups). Logout via the user menu calls `POST /api/v1/auth/logout` and clears the session (hidden in local mode). API tokens are separate credentials managed after you sign in. See Single sign-on (OIDC and LDAP) for provider configuration.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `disabled` | The password is correct, but an admin has disabled this account. | Ask an admin to enable it. |
+| `providers_failed` | The page could not load the list of sign-in providers, so their buttons are missing. | Reload the page. Password sign-in still works. |

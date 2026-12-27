@@ -55,3 +55,13 @@ The level is **high** when the description costs more than 200 tokens or the bod
 An admin can set company rules on the lifecycle admin page: a threshold from 0 to 100, a mode (off, warn, block), weights for quality checks and the company's own criteria — a required section heading, a required file such as `README.md`, or a forbidden phrase. The score is 100 minus the weights of everything not met; a failed check without a weight costs 15 (warning) or 5 (note). In block mode a version below the threshold is refused with `E_RUBRIC_BLOCKED`; in warn mode it is published and the score is shown. The score is kept with the version and shown on the Quality tab.
 
 A team lead can add rules for the team's artifacts on the team page. They can only be stricter: the threshold, mode and weights cannot go below the company's, otherwise the server answers `rubric_looser`. An artifact of a team gets both rule sets together. Every change of the rules is recorded in the audit log.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `self_clearance_forbidden` | You published this version, so you cannot clear its security findings. | Ask another reviewer or an admin. |
+| `nothing_to_clear` | The stored security scan of the version did not fail, so there is nothing to clear. | Nothing is needed: this version is not blocked by the scan. |
+| `already_cleared` | The version already has a clearance that covers its current findings. | Reload the page to see who cleared it and why. |

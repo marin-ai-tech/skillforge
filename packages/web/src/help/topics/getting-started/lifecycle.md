@@ -35,3 +35,13 @@ Open `/lifecycle?tab=delete` (or Home `home-delete-board`) to see aging and zomb
 ## Replacing an artifact
 
 When an artifact is outdated, point it at its successor of the same type with **Save successor** on its page (`replacement`). Whoever may publish versions of the artifact can set it, and the change goes to the audit log. The catalog card shows **Replaced**, the page links to the successor, `skillforge install` warns, and `skillforge sync` installs the successor and removes the replaced artifact unless the user's team requires it. Successors cannot form a cycle. Retire the old artifact separately when nobody needs it.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `invalid_transition` | The status cannot change this way: `from` and `to` in the answer name both statuses. A retired artifact, for example, returns only to candidate. Often someone has already changed the status. | Reload the page and choose one of the buttons it offers. |
+| `reason_required` | A reason is needed: for zombie and retired, for the promotion of your own version by an admin, for a security clearance and for a purge. | Write a reason. A purge needs 10 to 500 characters. |
+| `replacement_invalid` | The successor does not exist, has another type, is the artifact itself, or already leads back to it. | Name an existing artifact of the same type that does not point here. |

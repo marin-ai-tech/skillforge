@@ -53,3 +53,13 @@ Artifacts created while `authMode=local` belong to the user `local`. After switc
 ## Artifacts without an owner
 
 When an admin disables a person who owns artifacts, every active admin gets a notification, and the Users page lists those artifacts under **Artifacts without an owner** (`orphans`), together with artifacts whose owner no longer exists. Each row suggests the first active co-author; **Hand over** makes the chosen person the owner and records the previous owner in the audit log. Retired and purged artifacts are not listed. Turning the person back on clears their artifacts from the list.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `owner_invalid` | The new owner does not exist, is disabled, has a role below contributor, or already owns the artifact. | Choose another enabled user with the role contributor or higher. |
+| `maintainer_invalid` | The same check for a maintainer: there is no such enabled user with the role contributor or higher, or this is the owner. | Choose another user. The owner does not need to be a maintainer. |
+| `owner_changed` | Someone transferred the artifact while your request was on its way, so nothing was written. | Reload the page, look at the current owner and repeat the action if you still have the right. |

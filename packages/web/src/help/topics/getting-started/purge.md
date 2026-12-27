@@ -25,3 +25,13 @@ Purge cascades into data derived from the erased rows. Deleting the session fact
 Blobs referenced by another unpurged version are **shared** and remain available to that version. The result lists each shared SHA-256 and the referencing versions. Administrators must decide whether those versions also need purge. Deletion failures are reported separately. Earlier backups may still contain the deleted content; the result lists backups predating purge. The optional delete-backups choice removes existing registry archives, but external filesystem snapshots, client caches, clones, and downloaded copies are outside registry control.
 
 After the incident, inspect the result and plan follow-up. Blob garbage collection at `POST /api/v1/admin/blobs/gc` removes orphan blobs after a retention grace period, seven days by default; dry-run can preview the count. GC does not remove shared blobs or existing backups. New publications are guarded against reintroducing a purged digest or a whole purged artifact name. Plugins receive `artifact.purged` and should delete their own associated content. Purge is appropriate only after the secret is revoked and the scope of the leak is understood.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `confirm_mismatch` | Nothing was purged: `confirm_mismatch` means that the confirmation text differs from the target. | Type exactly `type/name@version` for a version or `type/name` for the whole artifact. |
+| `name_purged` | A publication uses the name of an artifact that was purged as a whole. Such a name is closed forever. | Publish under another name. |
+| `content_purged` | A publication has the same files as a purged version. | Remove what caused the purge, usually a secret, and publish the changed files. |

@@ -23,3 +23,12 @@ The `register(ctx)` callback receives a stable context object. Use `logger` for 
 > Prefer the kill-switch environment variable to stop loading without deleting folders.
 
 Enable and disable require a process restart; configuration patches validate against the schema and apply immediately when accepted. Inspect status on `/admin/plugins`, open contributed pages under `/ext/...`, and use artifact tabs after the Install tab. The repository document `docs/en/14-plugins.md` is the full reference for authors.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `plugin_error` | The code of a plugin failed while it prepared a page or a tab. SkillForge itself keeps working. | Tell an admin: the server log has the cause in a line that starts with `[plugin` and the plugin name. |
+| `unknown_purpose` | A plugin asked the model for a task whose name SkillForge does not know. | The author of the plugin corrects the name of the task. |

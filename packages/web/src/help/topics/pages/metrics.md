@@ -43,3 +43,13 @@ The board follows the catalog public-read rule: anonymous and signed-in viewers 
 ## Agents and models in evals
 
 Reviewers and admins see this section at the bottom of `/metrics` (`GET /api/v1/evals/summary`). It compares eval runtimes across the registry on equal terms: each row is one runtime (an agent and a model from the runners file), built from the latest finished ablation run of each skill on it — the same tasks with and without the skill. A row shows the skills and tasks counted, the share solved with and without the skill, the uplift and the cost per solved task. Compare runs of two versions and older runs of the same pair are left out. Runtimes may have evaluated different skills, so compare rows with a similar number of skills. Without eval runs the section explains how to start them: runtimes in the server's runners file (`SKILLFORGE_EVAL_RUNNERS_FILE`) and a task suite on a skill's Evals tab.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `sort_invalid` | The address asks to sort by a column that cannot be sorted. | Remove `sort` from the address and click a column header. |
+| `query_invalid` | Another part of the address is wrong: an unknown type or status, a search text over 64 characters, an order other than `asc` or `desc`, or `limit` outside 1 to 200. | Open `/metrics` without parameters and set the filters again. |
+| `format_invalid` | An export was requested without a format or in an unknown one. | Set `format` to `csv` or `json`, or use the export buttons. |

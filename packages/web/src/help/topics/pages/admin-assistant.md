@@ -47,3 +47,11 @@ The API key is not a setting on this page. The server operator sets it in `SKILL
 ## Permissions
 
 Requires role admin. Viewer, contributor and reviewer see `admin-forbidden` on this page and receive 403 from `GET /api/v1/admin/llm`, `PUT /api/v1/admin/llm` and `POST /api/v1/admin/llm/test`. Anonymous users are redirected to `/login?next=/admin/assistant`. Each settings change is written to the server log with the admin's name and the changed fields, never with the key. An admin can neither read nor set the key through the interface or the API: only the server operator changes it, in the environment, followed by a restart. The assistant itself is open to any signed-in user; conversations are not stored on the server, so this page shows only counters.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `invalid_settings` | A setting is outside its limits, the address is not accepted, or the field is unknown. The answer with `invalid_settings` names it in `field`. | Correct the highlighted field and save again. Nothing was saved, the other fields included. |

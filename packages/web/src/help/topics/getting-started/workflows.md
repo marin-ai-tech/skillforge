@@ -48,3 +48,17 @@ replay approved definitions. See `docs/en/18-orchestration.md`.
 
 > [!WARNING]
 > Processes run as the server OS user with no filesystem isolation; the env allowlist is hygiene, not a security boundary. Enable the contour only on trusted installs.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `invalid_workflow_id` | The workflow id is not kebab-case, is longer than 64 characters, or is the reserved word `runs`. | Use lowercase letters, digits and hyphens, for example `nightly-check`. |
+| `invalid_definition` | The definition did not pass the check. The field `errors` lists each problem with its place. | Fix the listed places and save again. |
+| `invalid_template` | The parameters for the workflow template are wrong; `errors` says which. | Correct the parameters and create the workflow again. |
+| `input_too_large` | The input of a run is larger than 64 KiB. | Pass a link or a path instead of the data itself. |
+| `run_finished` | You cancel a run that has already ended. | Nothing is needed; to run it again, replay it. |
+| `not_waiting` | The gate you decide on is not waiting: someone has already decided, or the run is at another step. | Reload the run and look at its current step. |
+| `not_stopped` | Only a failed or cancelled run that has a current step can be resumed. | Wait for the run to end, or start a new one. |

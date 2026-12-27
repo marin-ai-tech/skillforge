@@ -60,3 +60,12 @@ The owner, a maintainer or an admin can turn tracking off (a disabled source is 
 
 > [!NOTE]
 > The archive transport calls `SKILLFORGE_GITHUB_API_URL`. Without `SKILLFORGE_GITHUB_TOKEN` GitHub allows about 60 requests an hour from one address; the token is sent only to that address.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `no_source` | The artifact has no tracked source: its latest version did not come from git. | Import it from its repository; the registry then remembers the source. |
+| `import_failed` | The check found a new version, but the import refused it without a more exact reason. | Import the same address by hand on the Import page and read the messages of the preview. |

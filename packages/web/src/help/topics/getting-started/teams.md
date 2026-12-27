@@ -37,3 +37,16 @@ On an artifact's page, **Availability for teams** (`availability`) sets the arti
 
 > [!NOTE]
 > Availability guides installation; it does not hide anything. To keep an artifact from other teams, use its visibility.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `name_invalid` | The name of a new team is not kebab-case or is longer than 40 characters. | Use lowercase letters, digits and hyphens. |
+| `team_required` | The artifact is to be visible to a team, but no team is named. | Choose the owner team, or make the artifact visible to everyone. |
+| `team_unknown` | There is no team with this name. | Look up the name on the Teams page; an admin creates a new team. |
+| `not_team_member` | You publish a new artifact for a team you do not belong to. Admins are not limited by this. | Ask a lead of the team or an admin to add you, or choose your own team. |
+| `lead_invalid` | The lead named for a new team does not exist or the account is disabled. | Name an existing user with an enabled account. |
+| `member_invalid` | The user does not exist or is disabled, or the role is neither `member` nor `lead`. | Correct the username or the role. |

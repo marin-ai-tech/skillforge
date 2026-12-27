@@ -38,3 +38,11 @@ Publish is the UI for `POST /api/v1/artifacts`. Contributors upload or paste a p
 ## Permissions
 
 Requires sign-in with contributor, reviewer, or admin. Viewer receives 403 forbidden on publish. Anonymous users must Sign in first. API tokens shaped `sf_…` authenticate CLI publish as the token owner with the same role rules. Lifecycle promotion after publish requires reviewer or admin.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `publish_blocked` | A hook that checks publications on this server refused the version. The answer has the reasons of the hook. | Fix what the hook names. If it is wrong, ask an admin: they manage the hooks of the server. |

@@ -41,3 +41,11 @@ Catalog at `/artifacts` is the searchable, filterable list of every artifact ide
 ## Permissions
 
 Follows API read policy: anonymous when public read is enabled; otherwise viewer and above. Publishing is not done here—use Publish as contributor+. Status transitions need reviewer+. Admin user management is separate.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `agent_invalid` | The catalog answers `agent_invalid` when the parameter `agent` in the address is not an agent the registry knows. | Choose the agent in the filter instead of typing it. |

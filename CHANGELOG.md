@@ -3,6 +3,11 @@
 All notable changes to SkillForge. Versions follow [Semantic Versioning](https://semver.org/); while the major version
 is 0, a minor version may change behavior.
 
+## 0.9.4 — 2026-12-27
+
+### Added
+- The help explains every error code the server can answer with, in both languages: what it means, why it happens and how to fix it. The codes are in the section **Error codes** of the topic about the page or action; a new topic, **API error codes**, describes the general ones and how to read an answer. The help assistant finds them by the name of the code, and a test keeps the help in step with the server.
+
 ## 0.9.3 — 2026-12-27
 
 ### Added

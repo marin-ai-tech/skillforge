@@ -35,3 +35,13 @@ Connecting every repository by hand does not scale: someone has to run `skillfor
 ## Permissions
 
 Requires role admin. Other roles get 403 from the API and see the forbidden state here; anonymous visitors are sent to sign in. Every rollout is recorded in the audit log as `rollout_create`.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `github_not_configured` | The server has no GitHub token. | The operator sets `SKILLFORGE_GITHUB_TOKEN` and restarts the server. |
+| `unknown_artifact` | A line names an artifact that is not in the registry; `message` says which. | Correct the line: `type/name`. |
+| `not_active` | An artifact in the list is not active, so it is not rolled out. | Promote it first, or remove the line. |

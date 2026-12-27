@@ -44,3 +44,11 @@ data; what remains readable is always consistent with the catalog state.
 > Run output is untrusted text produced by host-side commands — the web UI
 > renders it as plain text only, never as HTML. Apply the same care when
 > copying excerpts into terminals or tickets.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `output_gone` | The record is there, but its content is no longer stored on the server. | Run the workflow or the routine again. If the file keeps disappearing, tell the operator: records and files are normally removed together. |

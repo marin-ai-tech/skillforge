@@ -56,3 +56,19 @@ Any signed-in user, whatever the role. Visitors who are not signed in see an inv
 ## When answers can be wrong
 
 The assistant writes its answers with a language model, and models make mistakes. It may misread the help, mix up two similar features or describe a button that does not exist, more often with small local models or with questions the help does not cover. Treat an answer as a pointer: open the linked help topics and check the steps there before you act, especially before irreversible operations such as purging an artifact or deleting a backup. If an answer contradicts the help, the help is right.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `assistant_disabled` | An admin has not turned the assistant on, or has turned it off. | Use the search of the help centre, or ask an admin. |
+| `assistant_not_configured` | The address of the API or the model is not set. | An admin fills them in on the page of the assistant. |
+| `assistant_daily_limit` | You have used your questions for today. | Ask again tomorrow (the day changes by UTC), or ask an admin to raise the limit. |
+| `budget_grant_unsupported` | A task budget grant was sent, but this server does not work with Agent Space. | Ask without the grant. |
+| `llm_unauthorized` | The model provider refused the key of the server. | The operator checks `SKILLFORGE_LLM_API_KEY` and `SKILLFORGE_LLM_KEY_ORIGINS`. |
+| `llm_rate_limited` | The provider answered that there are too many requests. | Try again in a minute. |
+| `llm_timeout` | The model did not answer within the time set by the admin. | Ask a shorter question or try later. If it repeats, an admin raises the timeout. |
+| `llm_upstream_error` | The provider cannot be reached or answered with another error. | Try later. An admin uses **Test connection** on the page of the assistant. |
+| `llm_disabled` | A model task other than the chat, such as writing change notes, is turned off or not set up. | An admin turns the task on in the same settings. |

@@ -48,3 +48,13 @@ a publish through. An admin clears it by disabling the subscription.
 The operator can neutralize the runtime entirely with
 `SKILLFORGE_HOOKS_DISABLED=true` (or `1`): evaluation then answers `allow` without
 executing or auditing anything; the value is read at server startup.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `not_a_hook` | A subscription was requested for an artifact of another type. | Choose an artifact of the type `hook`. |
+| `version_not_found` | The hook has no such version. | Take the exact number from the Versions tab. |
+| `subscription_exists` | This version of the hook already has a subscription. | Change or enable the existing one. |

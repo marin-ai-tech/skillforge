@@ -53,3 +53,11 @@ Check **Allow agents to load active skills via MCP** to mint a token that can ca
 ## Permissions
 
 Requires sign-in as any role; each user manages only their own tokens. Admin cannot read another user's raw token secret. Publishing with a token still requires the owner's role to be contributor or higher. No sign-in alternative exists for creating tokens—you must use a browser session first.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `session_required` | A token, or the Atom link of the news, was requested with an API token. Only a person who is signed in can create them. | Sign in, then create the token on this page or the link on the [Notifications](pages/notifications) page. |

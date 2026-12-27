@@ -98,6 +98,7 @@ const GUIDE_ORDER = [
   "getting-started/notifications-for-plugins",
   "getting-started/self-hosting",
   "getting-started/server-update-and-stops",
+  "getting-started/error-codes",
   "getting-started/purge",
 ];
 

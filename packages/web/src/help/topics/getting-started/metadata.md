@@ -26,3 +26,12 @@ The CLI equivalent is `skillforge metadata set skill/name --description "New cap
 
 > [!CAUTION]
 > The audit log records changed fields, so keep descriptions and tags free of secrets. If data has leaked in a version, editing a caption cannot remove that version's files; see the purge guidance instead.
+
+## Error codes
+
+The API and the CLI return these codes, the interface shows a sentence instead. General codes: [API error codes](getting-started/error-codes).
+
+| Code | Why it happens | Fix |
+|---|---|---|
+| `agents_invalid` | The list of agents names an unknown agent, one this type does not install into, or a wrong version range. The field `detail` says which. | Correct the list, or leave it empty for every agent. |
+| `metadata_invalid` | The change is empty or has an unknown field, the display name is over 100 characters, the description is over 1024 characters or has control characters, or the tags are wrong: more than 20, repeated, over 40 characters, or with anything but lowercase letters, digits and `.`, `_`, `-`. | Correct the field and save again. To return to the value from the package, reset the field. |

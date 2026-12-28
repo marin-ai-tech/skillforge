@@ -2,6 +2,7 @@ import { isArtifactType } from "@skillforge/core";
 import type { Database } from "../repo.ts";
 import { isStatus } from "../lifecycle/machine.ts";
 import { visibleClause } from "../visibility/sql.ts";
+import { textMatch } from "../lib/text-search.ts";
 import type { Viewer } from "../visibility/index.ts";
 import {
   ablationReportsFromEvidenceJson,
@@ -102,10 +103,6 @@ export type MetricsQuery = {
 
 export type ParseQueryResult =
   { ok: true; query: MetricsQuery } | { ok: false; error: "sort_invalid" | "query_invalid" };
-
-function escapeLike(q: string): string {
-  return q.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
-}
 
 function isSortField(v: string): v is SortField {
   return (SORT_FIELDS as readonly string[]).includes(v);
@@ -272,11 +269,9 @@ function overviewFilter(viewer: Viewer, query: MetricsQuery): OverviewFilter {
     params.push(query.team);
   }
   if (query.q) {
-    const like = `%${escapeLike(query.q)}%`;
-    where.push(
-      "(artifacts.name LIKE ? ESCAPE '\\' COLLATE NOCASE OR artifacts.description LIKE ? ESCAPE '\\' COLLATE NOCASE)",
-    );
-    params.push(like, like);
+    const match = textMatch(["artifacts.name", "artifacts.description"], query.q);
+    where.push(match.sql);
+    params.push(...match.params);
   }
 
   return { whereSql: where.join(" AND "), params };

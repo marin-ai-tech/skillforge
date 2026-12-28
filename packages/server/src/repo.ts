@@ -28,6 +28,7 @@ import {
 } from "./evidence/evidence.ts";
 import { usageStats, type UsageStats } from "./evidence/usage.ts";
 import { visibleClause } from "./visibility/sql.ts";
+import { textMatch } from "./lib/text-search.ts";
 import type { Viewer } from "./visibility/index.ts";
 
 export type Database = DatabaseSync;
@@ -575,10 +576,6 @@ export function maxSemver(versions: string[]): string | null {
   return versions.slice().sort((a, b) => semver.rcompare(a, b))[0]!;
 }
 
-function escapeLike(q: string): string {
-  return q.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
-}
-
 export function incrementDownloads(db: Database, artifactId: string): void {
   db.prepare(`UPDATE artifacts SET download_count = download_count + 1 WHERE id = ?`).run(
     artifactId,
@@ -668,11 +665,9 @@ export function listArtifacts(
   }
   if (filters.agent) agentClause(filters.agent, where, params);
   if (filters.q) {
-    const like = `%${escapeLike(filters.q)}%`;
-    where.push(
-      "(name LIKE ? ESCAPE '\\' COLLATE NOCASE OR description LIKE ? ESCAPE '\\' COLLATE NOCASE OR tags LIKE ? ESCAPE '\\' COLLATE NOCASE)",
-    );
-    params.push(like, like, like);
+    const match = textMatch(["name", "description", "tags"], filters.q);
+    where.push(match.sql);
+    params.push(...match.params);
   }
 
   const whereSql = `WHERE ${where.join(" AND ")}`;

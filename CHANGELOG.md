@@ -3,6 +3,11 @@
 All notable changes to SkillForge. Versions follow [Semantic Versioning](https://semver.org/); while the major version
 is 0, a minor version may change behavior.
 
+## 0.9.5 — 2026-12-28
+
+### Fixed
+- The search ignores letter case in every alphabet, not only in Latin: a Russian word is found whether it starts a sentence or not. This holds for the catalog, `skillforge search`, the MCP tool `search_artifacts` and the metrics board. Latin queries answer as before.
+
 ## 0.9.4 — 2026-12-27
 
 ### Added

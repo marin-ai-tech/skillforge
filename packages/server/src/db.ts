@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
+import { registerTextSearch } from "./lib/text-search.ts";
 
 export type Database = DatabaseSync;
 
@@ -17,6 +18,7 @@ export function openDatabase(dataDir: string): Database {
   const db = new DatabaseSync(dbPath);
   db.exec("PRAGMA journal_mode = WAL");
   db.exec("PRAGMA secure_delete = ON");
+  registerTextSearch(db);
   return db;
 }
 
